@@ -1,0 +1,13 @@
+date: 2026-07-30T21:32:00Z
+status: BLOCKED
+bead: go-foundry-cli-o60.1
+reason: Live macOS E3 preflight+known-race requires a Darwin host with Xcode CLT.
+owner_peer: roberts-macbook-pro (100.125.202.118) — Tailscale offline; ssh ConnectTimeout; tailscale ping no reply.
+prep:
+  - integration/hostile/e3/scripts/e3-darwin-race.sh (Linux-guarded; writes machine.txt + go-test.txt + knownrace-race.txt + summary.txt here)
+  - Darwin preflight order clang>gcc>cc already in preflight.go
+  - GOOS=darwin GOARCH=arm64 go test -c of e3 + knownrace PASS (../darwin-crosscompile.txt)
+  - Linux E3 matrix CONFIRMS §44.3 (../go-test.txt)
+when_online: ssh to peer (or use CI macos-latest), from repo root run:
+  ./integration/hostile/e3/scripts/e3-darwin-race.sh
+then: update docs/evidence/E3-race-prerequisites.md macOS table to PASS; close go-foundry-cli-o60.1

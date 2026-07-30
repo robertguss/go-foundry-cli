@@ -1,0 +1,51 @@
+# Minimal Foundry CI (P1.0 scaffold).
+# Full Section 47 matrix (macOS, race, hostile, Staticcheck, catalog-digest)
+# expands in later beads (P3.2 cic).
+#
+# Action pins from catalog/versions.toml (REQ-224). Full commit SHAs only.
+
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: linux-unit
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: "0"
+      # Ensure goldens cannot update in CI even if a test mishandles flags.
+      CI: "true"
+    steps:
+      - name: Checkout
+        # actions/checkout v5.1.0
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Set up Go
+        # actions/setup-go v6.5.0 — toolchain from go.mod (1.26.5)
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Format check
+        run: |
+          out="$(gofmt -l .)"
+          if [ -n "$out" ]; then
+            echo "gofmt needed on:"
+            echo "$out"
+            exit 1
+          fi
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test -count=1 ./...

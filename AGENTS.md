@@ -1,5 +1,15 @@
 # Agent Instructions
 
+## Specification authority
+
+**SPEC-FOUNDRY-002** is the sole implementation authority for Foundry behavior:
+
+- [`docs/02-definitive-foundry-specification-revised-fable-5.md`](docs/02-definitive-foundry-specification-revised-fable-5.md)
+
+Do not invent product behavior outside that document. Testing conventions:
+[`docs/dev/testing.md`](docs/dev/testing.md). Examples (when present):
+[`examples/`](examples/).
+
 This project uses **bd** (beads) for issue tracking. Run `bd prime` for full workflow context.
 
 > **Architecture in one line:** Issues live in a local Dolt database
