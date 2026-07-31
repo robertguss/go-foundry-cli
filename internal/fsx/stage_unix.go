@@ -48,6 +48,20 @@ func (s *Stage) Name() string {
 	return s.name
 }
 
+// Path returns the diagnostic stage location: authored parent path joined with
+// the stage basename (Section 31.6). For reporting only — never use for
+// pathname-based mutation of the destination namespace.
+func (s *Stage) Path() string {
+	if s == nil {
+		return ""
+	}
+	parentPath := ""
+	if s.parent != nil {
+		parentPath = s.parent.authored
+	}
+	return StageLocation(parentPath, s.name)
+}
+
 // Identity returns the recorded stage device/inode (SV-03 continuity).
 func (s *Stage) Identity() FileID {
 	if s == nil {

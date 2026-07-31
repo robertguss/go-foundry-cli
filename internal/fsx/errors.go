@@ -32,22 +32,26 @@ func errParentMoved(path, msg string) *diagnostic.FoundryError {
 // any entry was created). There is no separate stage_create_failed identifier
 // in Appendix D; commit_failed is the fail-closed fs.* bucket for non-commit
 // transaction failures that preserve staging state (step 9, Section 29.2).
+//
+// Remediation always includes RSK-310 manual inspect/remove text (Section 31.6).
 func errStageCreate(path, msg string) *diagnostic.FoundryError {
-	return diagnostic.New(diagnostic.IDFSCommitFailed, msg, diagnostic.PathLocation(path)).
-		WithRemediation(
-			"Inspect any preserved stage under the destination parent (basename .foundry-<name>-<random>, mode 0700). " +
-				"Remove conflicting entries manually if needed, then re-run generate. Foundry never auto-deletes stages.",
-		)
+	return attachPreserveRemediation(
+		diagnostic.New(diagnostic.IDFSCommitFailed, msg, diagnostic.PathLocation(path)),
+		path,
+	)
 }
 
 // errStageIdentity maps mid-transaction stage identity mismatches to
 // fs.commit_failed (exit 1; stop mutation; stage state reported).
+//
+// Remediation always includes RSK-310 manual inspect/remove text (Section 31.6).
 func errStageIdentity(path, msg string) *diagnostic.FoundryError {
-	return diagnostic.New(diagnostic.IDFSCommitFailed, msg, diagnostic.PathLocation(path)).
+	base := diagnostic.New(diagnostic.IDFSCommitFailed, msg, diagnostic.PathLocation(path)).
 		WithRemediation(
 			"Stop and inspect the stage basename under the destination parent before any further mutation. " +
 				"A stage identity change indicates a concurrent rename or replacement; Foundry will not delete the stage.",
 		)
+	return attachPreserveRemediation(base, path)
 }
 
 // wrapCause attaches a low-level cause without changing the identifier.

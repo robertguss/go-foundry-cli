@@ -27,6 +27,18 @@ func (s *Stage) Name() string {
 	return s.name
 }
 
+// Path implements the unix API surface (diagnostic stage location).
+func (s *Stage) Path() string {
+	if s == nil {
+		return ""
+	}
+	parentPath := ""
+	if s.parent != nil {
+		parentPath = s.parent.AuthoredPath()
+	}
+	return StageLocation(parentPath, s.name)
+}
+
 // Identity implements the unix API surface.
 func (s *Stage) Identity() FileID {
 	if s == nil {

@@ -7,7 +7,7 @@
 // descriptor for the transaction's life, and performs all existence checks,
 // stage creation, and commit relative to that handle.
 //
-// Implemented (P2.1.a–c):
+// Implemented (P2.1.a–d):
 //
 //   - No-follow parent component walk (Section 31.2)
 //   - Namespace custody: reject shared-writable non-sticky → fs.namespace_not_private (31.3)
@@ -22,8 +22,10 @@
 //   - Post-syscall identity classification + Section 31.9 CommitResult matrix
 //     (REQ-131); EEXIST → fs.destination_exists (exit 2, stage preserved);
 //     unsupported/EXDEV fail closed; never guess on ambiguity
-//
-// Later leaves add preservation reporting (P2.1.d).
+//   - Stage preservation policy + reporting hooks (Section 31.6 / REQ-130, RSK-310):
+//     no unlink/remove/scavenge API; every uncommitted CommitResult carries
+//     StagePath + RSK-310 manual inspect/remove remediation; PreserveReport
+//     for human/JSON; static audit forbids production stage deletion
 //
 // Explicitly forbidden:
 //
@@ -36,9 +38,9 @@
 //
 // Errors use internal/diagnostic identifiers (Appendix D). Logging records
 // component basenames, open flags, custody verdicts, refusal classes, stage
-// basenames, attempt counts, identities (dev/ino), rename syscall name/errno,
-// CommitResult class, and preserved stage basenames — never secrets or host
-// home paths in golden streams.
+// basenames/paths, attempt counts, identities (dev/ino), rename syscall
+// name/errno, CommitResult class, preserved stage basenames, and RSK-310 —
+// never secrets or host home paths in golden streams.
 //
 // Layering (Section 42.3): may import diagnostic only among product packages.
 // Must not import plan, render, toolrun, generate, cli, or testutil.

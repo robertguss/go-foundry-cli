@@ -10,6 +10,7 @@ type CommitResult struct {
 	Exit        int
 	Err         error
 	StageName   string
+	StagePath   string
 	DestName    string
 	Message     string
 	Syscall     string

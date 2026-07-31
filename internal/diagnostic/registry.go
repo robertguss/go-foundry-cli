@@ -140,35 +140,40 @@ func buildRegistry() *registry {
 			ExitCode: ExitUsage,
 			Meaning:  "Destination exists in any form (incl. commit-time EEXIST); losing stage preserved",
 			Remediation: "Choose a path that does not exist, or remove/rename the existing destination after inspecting it. " +
-				"Foundry never overwrites an existing destination. If a stage was preserved, its location is reported for manual inspection.",
+				"Foundry never overwrites an existing destination. If a stage was preserved, its location is reported " +
+				"for manual inspection/removal (RSK-310; Foundry never auto-deletes stages).",
 		},
 		{
 			ID:       IDFSRenameUnsupported,
 			ExitCode: ExitFailure,
 			Meaning:  "Filesystem lacks exclusive no-replace rename, or unexpected EXDEV; stage preserved",
 			Remediation: "Use a destination on a filesystem that supports exclusive no-replace rename within one mount. " +
-				"The preserved stage location is reported; you may manually `mv` it after verifying identity.",
+				"The preserved stage location is reported; after identity check you may manually `mv` it into place " +
+				"or remove it (RSK-310; Foundry never auto-deletes stages).",
 		},
 		{
 			ID:       IDFSParentMoved,
 			ExitCode: ExitFailure,
 			Meaning:  "Pre-commit diagnostic reobservation shows the retained parent no longer at its pathname; stage preserved",
 			Remediation: "Do not move or replace the destination parent while Foundry is running. " +
-				"Inspect the preserved stage at the reported location and re-run against a stable parent path.",
+				"Inspect the preserved stage at the reported location and re-run against a stable parent path " +
+				"(RSK-310; Foundry never auto-deletes stages).",
 		},
 		{
 			ID:       IDFSCommitFailed,
 			ExitCode: ExitFailure,
 			Meaning:  "Commit rename failed (other); stage preserved",
 			Remediation: "Inspect the preserved stage at the reported location and the underlying OS error. " +
-				"After verifying the stage tree, you may manually move it into place or re-run generate.",
+				"After verifying the stage tree, manually `mv` it into place or remove it, then re-run generate " +
+				"(RSK-310; Foundry never auto-deletes stages).",
 		},
 		{
 			ID:       IDFSCommitAmbiguous,
 			ExitCode: ExitFailure,
 			Meaning:  "Contradictory post-syscall identity observations; all mutation stopped; stage state reported",
 			Remediation: "Stop and inspect both paths named in the error before any further mutation. " +
-				"Do not delete stages automatically; resolve identity manually, then decide whether to keep or remove objects.",
+				"Do not delete stages automatically; resolve identity manually, then decide whether to keep or remove objects " +
+				"(RSK-310; Foundry never auto-deletes stages).",
 		},
 		{
 			ID:       IDRenderFailed,

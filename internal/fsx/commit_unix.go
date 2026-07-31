@@ -19,8 +19,12 @@ var exclusiveRenameFn = exclusiveRename
 
 // CommitResult is the Section 31.9 classified outcome of an exclusive
 // no-replace commit. It carries identity-classification detail and the
-// preserved stage basename when the stage was not consumed by a successful
+// preserved stage location when the stage was not consumed by a successful
 // rename. There is never automatic stage deletion (Section 31.6 / REQ-130).
+//
+// Reporting hooks (human + JSON): callers pass StagePath into
+// report.Encoder.Failure / GenerateResult.StagePath. Use Report() for the
+// full PreserveReport (RSK-310 remediation + class + ids).
 type CommitResult struct {
 	// Class is the Section 31.8 identity classification.
 	Class CommitClass
@@ -28,11 +32,16 @@ type CommitResult struct {
 	// Cancellation (130) is classified by generate before Commit is called.
 	Exit int
 	// Err is a *diagnostic.FoundryError when Class is not committed; nil on success.
+	// Non-committed errors always carry RSK-310 manual-removal remediation.
 	Err error
 	// StageName is the stage basename under the parent. Always set for logging;
 	// when Class is not committed the stage entry is preserved at this name
 	// (when still present — see Observation).
 	StageName string
+	// StagePath is the authored parent path joined with StageName (Section 31.6).
+	// Set whenever StageName is known so every uncommitted outcome reports the
+	// exact preserved location. Reporting surfaces must emit this field.
+	StagePath string
 	// DestName is the destination basename under the parent.
 	DestName string
 	// Message is the classification detail string (no host home paths).
@@ -76,12 +85,17 @@ func Commit(stage *Stage) CommitResult {
 	sysName := renameSyscallName()
 	if stage == nil || stage.fd < 0 {
 		return commitFailClosed(ClassAmbiguous, diagnostic.IDFSCommitAmbiguous,
-			"stage handle is closed or nil", "", "", sysName, nil, CommitObservation{})
+			"stage handle is closed or nil", "", "", "", sysName, nil, CommitObservation{})
 	}
 	parent := stage.parent
+	parentPath := ""
+	if parent != nil {
+		parentPath = parent.authored
+	}
+	stagePath := StageLocation(parentPath, stage.name)
 	if parent == nil || parent.fd < 0 {
 		return commitFailClosed(ClassAmbiguous, diagnostic.IDFSCommitAmbiguous,
-			"parent handle is closed or nil", stage.name, "", sysName, nil, CommitObservation{
+			"parent handle is closed or nil", stage.name, stagePath, "", sysName, nil, CommitObservation{
 				RecordedStage: stage.id,
 			})
 	}
@@ -95,13 +109,17 @@ func Commit(stage *Stage) CommitResult {
 
 	// Diagnostic parent reobservation (31.7) — not a pathname mutation path.
 	if err := parent.Reobserve(); err != nil {
+		// Preserve stage; report exact location + RSK-310 (Section 31.6).
+		err = withPreserveRemediation(err, stagePath)
 		logStep(log, "commit", "parent_reobserve", "fail",
-			fmt.Sprintf("stage=%q dest=%q id=%s", stageName, destName, diagnostic.IDFSParentMoved))
+			fmt.Sprintf("stage=%q stage_path=%q dest=%q id=%s rsk=%s",
+				stageName, stagePath, destName, diagnostic.IDFSParentMoved, RSK310))
 		return CommitResult{
 			Class:     ClassUncommitted,
 			Exit:      diagnostic.ExitFailure,
 			Err:       err,
 			StageName: stageName,
+			StagePath: stagePath,
 			DestName:  destName,
 			Message:   "parent reobservation failed; stage preserved; rename not issued",
 			Syscall:   sysName,
@@ -109,8 +127,8 @@ func Commit(stage *Stage) CommitResult {
 	}
 
 	logStep(log, "commit", "rename", "info",
-		fmt.Sprintf("syscall=%s stage=%q dest=%q stage_identity=%s",
-			sysName, stageName, destName, stage.id))
+		fmt.Sprintf("syscall=%s stage=%q stage_path=%q dest=%q stage_identity=%s",
+			sysName, stageName, stagePath, destName, stage.id))
 
 	sysErr := exclusiveRenameFn(parent.fd, stageName, destName)
 	obs := observeCommit(parent, stageName, destName, stage.id, sysErr)
@@ -119,6 +137,7 @@ func Commit(stage *Stage) CommitResult {
 	res := CommitResult{
 		Class:       class,
 		StageName:   stageName,
+		StagePath:   stagePath,
 		DestName:    destName,
 		Message:     detail,
 		Syscall:     sysName,
@@ -130,6 +149,7 @@ func Commit(stage *Stage) CommitResult {
 	case ClassCommitted:
 		res.Exit = diagnostic.ExitSuccess
 		res.Err = nil
+		// Stage consumed by rename; StagePath retained for logs only.
 		logStep(log, "commit", "classified", "pass",
 			fmt.Sprintf("syscall=%s errno=%s class=%s outcome=committed exit=0 detail=%s dest=%q",
 				sysName, errnoString(sysErr), class, detail, destName))
@@ -138,8 +158,8 @@ func Commit(stage *Stage) CommitResult {
 		res.Exit = diagnostic.ExitCodeFor(id)
 		res.Err = newCommitError(id, msg, parent, stageName, destName)
 		logStep(log, "commit", "classified", "fail",
-			fmt.Sprintf("syscall=%s errno=%s class=%s id=%s exit=%d stage_preserved=%q detail=%s",
-				sysName, errnoString(sysErr), class, id, res.Exit, stageName, detail))
+			fmt.Sprintf("syscall=%s errno=%s class=%s id=%s exit=%d stage_preserved=%q stage_path=%q rsk=%s detail=%s",
+				sysName, errnoString(sysErr), class, id, res.Exit, stageName, stagePath, RSK310, detail))
 	case ClassConflict:
 		// Destination present with different identity — concurrent winner or
 		// pre-existing object; losing stage preserved (exit 2).
@@ -151,8 +171,8 @@ func Commit(stage *Stage) CommitResult {
 		res.Exit = diagnostic.ExitCodeFor(id)
 		res.Err = newCommitError(id, msg, parent, stageName, destName)
 		logStep(log, "commit", "classified", "fail",
-			fmt.Sprintf("syscall=%s errno=%s class=%s id=%s exit=%d stage_preserved=%q detail=%s",
-				sysName, errnoString(sysErr), class, id, res.Exit, stageName, detail))
+			fmt.Sprintf("syscall=%s errno=%s class=%s id=%s exit=%d stage_preserved=%q stage_path=%q rsk=%s detail=%s",
+				sysName, errnoString(sysErr), class, id, res.Exit, stageName, stagePath, RSK310, detail))
 	case ClassAmbiguous:
 		id := diagnostic.IDFSCommitAmbiguous
 		msg := fmt.Sprintf(
@@ -162,8 +182,8 @@ func Commit(stage *Stage) CommitResult {
 		res.Exit = diagnostic.ExitCodeFor(id)
 		res.Err = newCommitError(id, msg, parent, stageName, destName)
 		logStep(log, "commit", "classified", "fail",
-			fmt.Sprintf("syscall=%s errno=%s class=%s id=%s exit=%d stage=%q dest=%q detail=%s",
-				sysName, errnoString(sysErr), class, id, res.Exit, stageName, destName, detail))
+			fmt.Sprintf("syscall=%s errno=%s class=%s id=%s exit=%d stage=%q stage_path=%q dest=%q rsk=%s detail=%s",
+				sysName, errnoString(sysErr), class, id, res.Exit, stageName, stagePath, destName, RSK310, detail))
 	default:
 		// Defensive: unknown class → fail closed as ambiguous.
 		id := diagnostic.IDFSCommitAmbiguous
@@ -172,8 +192,8 @@ func Commit(stage *Stage) CommitResult {
 		res.Exit = diagnostic.ExitCodeFor(id)
 		res.Err = newCommitError(id, msg, parent, stageName, destName)
 		logStep(log, "commit", "classified", "fail",
-			fmt.Sprintf("syscall=%s class=%s id=%s exit=%d detail=%s",
-				sysName, res.Class, id, res.Exit, detail))
+			fmt.Sprintf("syscall=%s class=%s id=%s exit=%d stage_path=%q rsk=%s detail=%s",
+				sysName, res.Class, id, res.Exit, stagePath, RSK310, detail))
 	}
 	return res
 }
@@ -237,28 +257,46 @@ func mapUncommittedError(err error, stageName, destName string) (diagnostic.Iden
 func newCommitError(id diagnostic.Identifier, msg string, parent *ParentHandle, stageName, destName string) error {
 	// Location: authored parent + dest basename for destination_exists;
 	// stage path for preservation-oriented errors.
-	var locPath string
-	if parent != nil && parent.authored != "" {
-		if id == diagnostic.IDFSDestinationExists {
-			locPath = filepath.Join(parent.authored, destName)
-		} else {
-			locPath = filepath.Join(parent.authored, stageName)
-		}
-	} else if stageName != "" {
-		locPath = stageName
-	} else {
-		locPath = destName
+	parentPath := ""
+	if parent != nil {
+		parentPath = parent.authored
 	}
-	return diagnostic.New(id, msg, diagnostic.PathLocation(locPath))
+	stagePath := StageLocation(parentPath, stageName)
+	var locPath string
+	if id == diagnostic.IDFSDestinationExists && parentPath != "" && destName != "" {
+		locPath = filepath.Join(parentPath, destName)
+	} else if stagePath != "" {
+		locPath = stagePath
+	} else if destName != "" {
+		locPath = destName
+	} else {
+		locPath = stageName
+	}
+	fe := diagnostic.New(id, msg, diagnostic.PathLocation(locPath))
+	// Every uncommitted outcome carries RSK-310 manual inspect/remove text
+	// naming the preserved stage (Section 31.6 / REQ-130).
+	return attachPreserveRemediation(fe, stagePath)
 }
 
-func commitFailClosed(class CommitClass, id diagnostic.Identifier, msg, stageName, destName, sysName string, sysErr error, obs CommitObservation) CommitResult {
+func commitFailClosed(class CommitClass, id diagnostic.Identifier, msg, stageName, stagePath, destName, sysName string, sysErr error, obs CommitObservation) CommitResult {
 	exit := diagnostic.ExitCodeFor(id)
+	if stagePath == "" {
+		stagePath = StageLocation("", stageName)
+	}
+	loc := stagePath
+	if loc == "" {
+		loc = stageName
+	}
+	fe := diagnostic.New(id, msg, diagnostic.PathLocation(loc))
+	if class != ClassCommitted && stageName != "" {
+		fe = attachPreserveRemediation(fe, stagePath)
+	}
 	return CommitResult{
 		Class:       class,
 		Exit:        exit,
-		Err:         diagnostic.New(id, msg, diagnostic.PathLocation(stageName)),
+		Err:         fe,
 		StageName:   stageName,
+		StagePath:   stagePath,
 		DestName:    destName,
 		Message:     msg,
 		Syscall:     sysName,
