@@ -135,7 +135,7 @@ func (r *root) buildGenerateStages(p *plan.Plan, log generate.StepLogger) (
 		}, nil, func() string { return "" }
 	}
 
-	host := r.pipelineHost(p.Git().Init)
+	host := r.generatePipelineHost(p.Git().Init)
 	orch := &generate.Orchestrator{
 		Plan:      p,
 		Catalog:   cat,

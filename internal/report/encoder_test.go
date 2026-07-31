@@ -369,3 +369,35 @@ func itoa(n int) string {
 	}
 	return string(buf[i:])
 }
+
+func TestVerboseAndOptionsAccessors(t *testing.T) {
+	log := testutil.New(t)
+	log.Phase("verbose")
+	opts := textOpts()
+	opts.Verbose = true
+	enc, cap := newEnc(t, opts)
+	got := enc.Options()
+	log.Assert("verbose_opt", got.Verbose, true, got.Verbose)
+	if err := enc.Verbose("detail=host go=/usr/local/go/bin/go"); err != nil {
+		log.Fail("verbose", err.Error())
+	}
+	out := cap.Stdout.String() + cap.Stderr.String()
+	log.Assert("verbose_emitted", strings.Contains(out, "detail=host") || strings.Contains(out, "go="), true, out)
+	if enc.LastStreamError() != nil {
+		t.Fatalf("unexpected stream err: %v", enc.LastStreamError())
+	}
+	// JSON SuccessWithWarnings path
+	cap2 := &capture{}
+	enc2 := report.New(&cap2.Stdout, &cap2.Stderr, jsonOpts())
+	if err := enc2.SuccessWithWarnings("validate", map[string]any{"ok": true}, "validate: ok", []string{"warn-a"}); err != nil {
+		log.Fail("success_warn", err.Error())
+	}
+	js := cap2.Stdout.String()
+	log.Assert("json_ok", strings.Contains(js, `"ok":true`) || strings.Contains(js, `"ok": true`), true, js)
+	// destinationFromResult via post-commit notice: MarkCommitted + broken writer not needed;
+	// GenerateResult path exercised through Format helpers if any.
+	log.Assert("format_validate", report.FormatValidateText("x.toml") != "", true, false)
+	log.Assert("format_plan", report.FormatPlanText("proj", "./proj", 3) != "", true, false)
+	log.Assert("format_version", report.FormatVersionText("0.1.0", "deadbeef", "go1.26.5", "digest") != "", true, false)
+	log.PhaseEnd("verbose", testutil.OutcomeOK)
+}

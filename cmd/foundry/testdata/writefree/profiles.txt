@@ -1,10 +1,10 @@
 # Write-free e2e: unimplemented profile IDs rejected with exact available set.
-# MVP available set is empty []; configuration/local-persistence are recipe-only.
+# Phase 4 available set is [distribution]; configuration/local-persistence are recipe-only.
 
 # configuration (recipe topic, not a profile).
 ! exec foundry validate --spec profile-configuration.toml
 stderr 'resolve.unknown_profile'
-stderr 'available profiles: \[\]'
+stderr 'available profiles: \[distribution\]'
 stderr 'configuration'
 assert_error_id stderr resolve.unknown_profile
 
@@ -12,14 +12,14 @@ assert_error_id stderr resolve.unknown_profile
 ! exec foundry validate --spec profile-local-persistence.toml
 stderr 'resolve.unknown_profile'
 stderr 'local-persistence'
-stderr 'available profiles: \[\]'
+stderr 'available profiles: \[distribution\]'
 assert_error_id stderr resolve.unknown_profile
 
 # typo / invented profile id — exact set only (no fuzzy suggestions).
 ! exec foundry validate --spec profile-typo.toml
 stderr 'resolve.unknown_profile'
 stderr 'typo-profile'
-stderr 'available profiles: \[\]'
+stderr 'available profiles: \[distribution\]'
 assert_error_id stderr resolve.unknown_profile
 
 # plan path same rejection.

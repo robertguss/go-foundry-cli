@@ -243,12 +243,60 @@ func TestReqTraceabilityDetectsGaps(t *testing.T) {
 	log.PhaseEnd("assert_gaps", testutil.OutcomeOK)
 }
 
-// TestReqTraceabilityDoDRejectsPlanned ensures DoD mode lists unverified rows.
+// TestReqTraceabilityDoDRejectsPlanned ensures DoD mode lists unverified rows
+// when any planned/implemented status remains (fixture — production matrix may
+// be fully verified after Stage 6 exit).
 func TestReqTraceabilityDoDRejectsPlanned(t *testing.T) {
 	log := testutil.New(t)
 	root := repoRoot(t)
+	log.Phase("dod_fixture")
+
+	tmp := t.TempDir()
+	if err := os.WriteFile(filepath.Join(tmp, "go.mod"), []byte("module github.com/robertguss/go-foundry-cli\n\ngo 1.26.5\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	specSrc := filepath.Join(root, archtest.SpecAuthorityPath)
+	specData, err := os.ReadFile(specSrc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	specDst := filepath.Join(tmp, archtest.SpecAuthorityPath)
+	if err := os.MkdirAll(filepath.Dir(specDst), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(specDst, specData, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	doc, err := archtest.LoadReqTraceDoc(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.Requirements) == 0 {
+		t.Fatal("need seeded matrix")
+	}
+	// Force one row back to planned so DoD must fail closed.
+	doc.Requirements[0].Status = "planned"
+	plannedID := doc.Requirements[0].ID
+
+	raw, err := jsonMarshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	matPath := filepath.Join(tmp, archtest.DocReqTraceJSONPath)
+	if err := os.MkdirAll(filepath.Dir(matPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(matPath, raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(tmp, archtest.DocReqTraceMDPath), []byte("# stub\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	log.PhaseEnd("dod_fixture", testutil.OutcomeOK)
+
 	log.Phase("dod")
-	rep, err := archtest.CheckReqTraceability(root, archtest.CheckReqTraceabilityOptions{
+	rep, err := archtest.CheckReqTraceability(tmp, archtest.CheckReqTraceabilityOptions{
 		PhaseExit:   "DoD",
 		StrictPaths: false,
 	})
@@ -256,11 +304,13 @@ func TestReqTraceabilityDoDRejectsPlanned(t *testing.T) {
 		log.Fail("check", err.Error())
 	}
 	t.Log("\n" + rep.String())
-	// Seed has planned rows → DoD must not be OK.
 	log.Assert("dod_not_ok_while_planned", !rep.OK, true, !rep.OK)
 	log.Assert("has_unverified", len(rep.Unverified) > 0, true, false)
 	if rep.OK {
-		t.Fatal("DoD mode must fail while planned rows remain (7fm cannot close)")
+		t.Fatalf("DoD mode must fail while planned rows remain (got OK with %s planned)", plannedID)
+	}
+	if !contains(rep.Unverified, plannedID+":planned") {
+		t.Fatalf("expected unverified %s:planned in %v", plannedID, rep.Unverified)
 	}
 	log.PhaseEnd("dod", testutil.OutcomeOK)
 }

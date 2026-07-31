@@ -21,10 +21,11 @@ exec foundry validate --spec examples/appendix-b-private-tui.toml
 stdout 'validate: ok'
 ! stderr .
 
-# Public CLI references distribution profile → resolve.unknown_profile (post-MVP).
-! exec foundry validate --spec examples/appendix-b-public-cli.toml
-stderr 'resolve.unknown_profile'
-assert_error_id stderr resolve.unknown_profile
+# Public CLI + distribution profile is selectable in Phase 4.
+exec foundry validate --spec examples/appendix-b-public-cli.toml
+stdout 'validate: ok'
+stdout 'plan_sha256='
+! stderr .
 
 # Specs exported by d0i (process fixtures mirror examples).
 exec foundry validate --spec specs/valid/minimal-cli.toml

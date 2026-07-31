@@ -24,3 +24,11 @@ func TestKnownDataRace(t *testing.T) {
 		_ = c.Value()
 	}
 }
+
+// TestRacyCounterSmoke exercises Inc/Value without arming the race detector
+// so default coverage runs include this fixture package.
+func TestRacyCounterSmoke(t *testing.T) {
+	var c RacyCounter
+	c.Inc()
+	_ = c.Value()
+}

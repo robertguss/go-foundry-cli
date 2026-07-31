@@ -365,25 +365,25 @@ func destLexicalBase(dest string) (base string, errMsg string) {
 	return base, ""
 }
 
-// pipelineHost returns host capture for plan.Construct. Injected Options
-// override ambient capture so unit tests stay host-independent.
+// pipelineHost returns host capture for the write-free pure path
+// (validate/plan and the pure half of generate). Injected Options override
+// ambient capture so unit tests stay host-independent.
 //
-// Go binary resolution (Section 34.1 / dogfood friction go-foundry-cli-0wc):
+// Go binary resolution is intentionally probe-free (REQ-031 / Section 13.2):
 //
 //  1. Options.PipelineHost.GoBinary (tests / explicit inject)
-//  2. FOUNDRY_GO_BIN (absolute override; preflight still version-checks)
-//  3. toolrun.FindPinnedGoBinary — exact catalog pin under GOTOOLCHAIN=local
-//     (module-cache toolchain, mise, /usr/local/go, PATH when correct)
-//  4. LookPath("go") so tool.wrong_version still fires with a concrete path
-//     when only a nearby version is available
+//  2. FOUNDRY_GO_BIN (absolute override; generate preflight still version-checks)
+//  3. exec.LookPath("go") — path only, no `go version` child process
+//
+// Pin discovery that runs `go version` (FindPinnedGoBinary) is generate-only;
+// see generatePipelineHost. Leaving GoBinary empty yields tool.missing at
+// plan.Construct — agent-actionable, still write-free.
 func (r *root) pipelineHost(gitInit bool) PipelineHost {
 	h := r.opts.PipelineHost
 
 	if h.GoBinary == "" {
 		if env := strings.TrimSpace(os.Getenv(toolrun.EnvFoundryGoBin)); env != "" {
 			h.GoBinary = env
-		} else if p := toolrun.FindPinnedGoBinary(toolrun.DefaultPinnedGoTag); p != "" {
-			h.GoBinary = p
 		} else if p, err := exec.LookPath("go"); err == nil {
 			h.GoBinary = p
 		} else {
@@ -431,6 +431,33 @@ func (r *root) pipelineHost(gitInit bool) PipelineHost {
 	}
 	return h
 }
+
+// generatePipelineHost extends pipelineHost for the mutating generate path.
+// When Options/FOUNDRY_GO_BIN did not set GoBinary, prefer an exact catalog
+// pin via toolrun.FindPinnedGoBinary (probes `go version` under
+// GOTOOLCHAIN=local) over a bare LookPath hit so agents get the pinned
+// toolchain (dogfood friction go-foundry-cli-0wc). Safe only after the pure
+// plan is already constructed — never call from runPurePipeline.
+//
+// Note: the pure plan records whatever path pipelineHost resolved (LookPath
+// or env). Generate preflight re-resolves tools via this host override; plan
+// external_steps binary paths are informational for disclosure/equality of
+// argv shape, while execution uses the preflighted path.
+func (r *root) generatePipelineHost(gitInit bool) PipelineHost {
+	// Detect whether the caller injected an explicit GoBinary before ambient fill.
+	injected := strings.TrimSpace(r.opts.PipelineHost.GoBinary) != ""
+	envSet := strings.TrimSpace(os.Getenv(toolrun.EnvFoundryGoBin)) != ""
+
+	h := r.pipelineHost(gitInit)
+	if injected || envSet {
+		return h
+	}
+	if p := toolrun.FindPinnedGoBinary(toolrun.DefaultPinnedGoTag); p != "" {
+		h.GoBinary = p
+	}
+	return h
+}
+
 
 // captureHostEnv records Section 34.2 allowlist values for plan env maps.
 // Read-only getenv; no subprocess.

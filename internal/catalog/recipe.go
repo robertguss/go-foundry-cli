@@ -125,7 +125,7 @@ func formatAvailableSet(available []string) string {
 // points at Section 21 / docs/recipes/* (REQ-073/075). Other unknowns still
 // fail closed with the available set (no did-you-mean — REQ-101).
 //
-// available may be empty (MVP implements no optional profile). loc is typically
+// available may be empty (no optional profiles implemented). loc is typically
 // a spec field location (profiles[i]); zero location is allowed.
 func UnknownProfileError(requested string, available []string, loc diagnostic.Location) *diagnostic.FoundryError {
 	avail := sortedAvailable(available)
@@ -133,12 +133,6 @@ func UnknownProfileError(requested string, available []string, loc diagnostic.Lo
 		"unknown profile %q; available profiles: %s",
 		requested, formatAvailableSet(avail),
 	)
-	if len(avail) == 0 {
-		msg = fmt.Sprintf(
-			"unknown profile %q; available profiles: [] (MVP implements no optional profile; distribution is post-MVP)",
-			requested,
-		)
-	}
 	fe := diagnostic.New(diagnostic.IDResolveUnknownProfile, msg, loc)
 	return fe.WithRemediation(unknownProfileRemediation(requested, avail))
 }
@@ -158,16 +152,16 @@ func unknownProfileRemediation(requested string, available []string) string {
 		}
 		return fmt.Sprintf(
 			"Profile ID %q is recipe-only (REQ-073/REQ-075, FND-008), not a schema-1 catalog profile. "+
-				"Remove it from the specification profiles array (MVP: profiles = []). "+
+				"Remove it from the specification profiles array (default: profiles = []; optional: distribution). "+
 				"Do not reintroduce it as a generated profile. "+
 				"Post-generation guidance: %s and %s. "+
 				"Available implemented profiles: %s. "+
-				"Run `foundry catalog list` after profiles are implemented.",
+				"Run `foundry catalog list` to inspect catalog units.",
 			requested, section, doc, availText,
 		)
 	}
 	return fmt.Sprintf(
-		"Replace profile %q with one from the available set %s, or remove it (MVP: profiles = []). "+
+		"Replace profile %q with one from the available set %s, or remove it (profiles = [] is always valid). "+
 			"Foundry does not suggest nearby spellings (exact IDs only). "+
 			"configuration and local-persistence are not profiles — see %s recipes under %s/. "+
 			"Run `foundry catalog list` to inspect catalog units.",

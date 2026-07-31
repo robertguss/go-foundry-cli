@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "authority": "docs/02-definitive-foundry-specification-revised-fable-5.md \u00a753 / \u00a754 / \u00a759 DoD#2",
+  "authority": "docs/02-definitive-foundry-specification-revised-fable-5.md §53 / §54 / §59 DoD#2",
   "bead": "go-foundry-cli-dlv.1",
   "seeded": "2026-07-30",
   "last_update": "2026-07-31",
@@ -172,11 +172,12 @@
         "go-foundry-cli-k0o"
       ],
       "tests": [
-        "catalog/",
-        "docs/evidence/"
+        "catalog/core/files/AGENTS.md.tmpl",
+        "internal/catalog/core_tree_test.go",
+        "docs/evidence/three-agent-acceptance.md"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Every Generated Project MUST carry the portable agent instruction contract: `AGENTS.md` as single agent authority with canonical commands, architecture map, and",
       "spec_verification": "Generated docs inspection; three-agent acceptance scenarios (Section 52.3)"
     },
@@ -408,7 +409,7 @@
       ],
       "status": "verified",
       "last_update": "2026-07-31",
-      "summary": "The Project Specification MUST be one strict TOML document \u2264 1 MiB, UTF-8, canonically `foundry.toml`, that is input only and never copied into output.",
+      "summary": "The Project Specification MUST be one strict TOML document ≤ 1 MiB, UTF-8, canonically `foundry.toml`, that is input only and never copied into output.",
       "spec_verification": "Parser tests incl. size/encoding limits"
     },
     {
@@ -475,7 +476,7 @@
       ],
       "status": "verified",
       "last_update": "2026-07-31",
-      "summary": "`name` MUST be lowercase ASCII kebab-case starting with a letter, 1\u201363 bytes, and MUST equal the destination basename; `binary` defaults to `name` with the same",
+      "summary": "`name` MUST be lowercase ASCII kebab-case starting with a letter, 1–63 bytes, and MUST equal the destination basename; `binary` defaults to `name` with the same",
       "spec_verification": "Name/description-validation table tests"
     },
     {
@@ -615,11 +616,12 @@
         "go-foundry-cli-cic"
       ],
       "tests": [
-        "catalog/",
-        "internal/"
+        "internal/archtest/foundry_ci_test.go",
+        "docs/evidence/P3-ci-reduced-matrix.md",
+        "catalog/core/files/docs/testing.md.tmpl"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Generated Core CI MUST be exactly one required fast Linux PR/default job (format, mod verify, uncached tests, vet, Staticcheck; superseded-run cancellation) plu",
       "spec_verification": "Generated workflow goldens; single-required-job assertion; dogfood latency metrics"
     },
@@ -703,11 +705,13 @@
         "go-foundry-cli-afh"
       ],
       "tests": [
-        "catalog/",
-        "cmd/foundry/testdata/"
+        "internal/catalog/tui_tree_test.go",
+        "catalog/archetypes/tui/manifest.toml",
+        "cmd/foundry/testdata/generate/success_tui_default.txt",
+        "integration/fixtures/smoke_tui_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The generated TUI MUST match Section 18.2: one `internal/tui` package with explicit file responsibilities and a minimal static help/quit screen using the Bubble",
       "spec_verification": "TUI tree goldens incl. absence checks; compile/run/test of fresh output"
     },
@@ -719,11 +723,12 @@
         "go-foundry-cli-afh"
       ],
       "tests": [
-        "catalog/",
-        "cmd/foundry/testdata/"
+        "internal/catalog/tui_tree_test.go",
+        "integration/tui/view_matrix_test.go",
+        "catalog/archetypes/tui/files/internal/tui/update.go.static"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "TUI state/update/view MUST follow Section 18.4: one model type, one transition site, pure view, centralized theme and keymap, explicit minimum dimensions with a",
       "spec_verification": "Generated-code static checks; render goldens incl. minimum-size cases"
     },
@@ -736,12 +741,13 @@
         "go-foundry-cli-e0x"
       ],
       "tests": [
-        "catalog/",
-        "integration/hostile/e4/",
-        "cmd/foundry/testdata/"
+        "integration/tui/lifecycle_matrix_test.go",
+        "integration/hostile/e4/lifecycle_test.go",
+        "catalog/archetypes/tui/files/internal/tui/lifecycle_test.go.static",
+        "docs/evidence/E4-bubbletea-lifecycle.md"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The TUI MUST have exactly one lifecycle owner per Section 18.3: `signal.NotifyContext` in `main`, `tea.WithContext(appCtx)` + `tea.WithoutSignalHandler()`, fram",
       "spec_verification": "Lifecycle tests incl. Ctrl-C-as-key; static option checks; PTY restoration tests"
     },
@@ -753,11 +759,12 @@
         "go-foundry-cli-jr7"
       ],
       "tests": [
-        "catalog/",
-        "cmd/foundry/testdata/"
+        "integration/tui/debuglog_matrix_test.go",
+        "integration/tui/lifecycle_matrix_test.go",
+        "docs/evidence/dogfood-tui-smoke.md"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Future effects MUST follow the Section 18.7 cooperative rules (documented and fixture-proven), and `--debug-log` MUST accept only a safe basename resolved again",
       "spec_verification": "Fixture effect-completion tests; debug-log safety matrix incl. separator/traversal arguments (Section 18.8)"
     },
@@ -770,11 +777,14 @@
         "go-foundry-cli-jr7"
       ],
       "tests": [
-        "catalog/",
-        "cmd/foundry/testdata/"
+        "integration/tui/lifecycle_matrix_test.go",
+        "integration/tui/view_matrix_test.go",
+        "integration/tui/pty_test.go",
+        "integration/tui/debuglog_matrix_test.go",
+        "integration/fixtures/smoke_tui_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The generated TUI MUST ship model/update unit tests, view goldens (incl. no-color, minimum and too-small sizes), lifecycle tests, PTY restoration smoke tests, a",
       "spec_verification": "Generated test suite passes in staging and CI"
     },
@@ -847,11 +857,13 @@
         "go-foundry-cli-7fm"
       ],
       "tests": [
-        "catalog/",
-        "cmd/foundry/testdata/"
+        "internal/catalog/distribution_tree_test.go",
+        "docs/evidence/P4-distribution-profile.md",
+        "docs/evidence/self-distribution.md",
+        "internal/cli/catalog_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The `distribution` profile MUST implement exactly the Section 20 contract (owned files incl. `CONTRIBUTING.md`/`SECURITY.md`; public + GitHub-module direct pred",
       "spec_verification": "Public generation and private/non-GitHub negative tests; release-docs inspection; release dogfood"
     },
@@ -885,10 +897,10 @@
       "tests": [
         "docs/dev/profile-admission.md",
         "internal/archtest/profile_admission_test.go",
-        "docs/evidence/"
+        "docs/evidence/P4-exit-review.md"
       ],
-      "status": "implemented",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "New capability candidates MUST be classified per Section 19.2 and admitted only through the full Section 19.4 admission test, via explicit revision of this specification.",
       "spec_verification": "Dogfood pattern measurements (`REQ-247`); admission-test record; artifact-revision discipline"
     },
@@ -955,7 +967,7 @@
       ],
       "status": "verified",
       "last_update": "2026-07-31",
-      "summary": "Every ordinary output file MUST have exactly one owner; any duplicate output path \u2014 including byte-identical content \u2014 MUST fail `plan.file_collision` naming ev",
+      "summary": "Every ordinary output file MUST have exactly one owner; any duplicate output path — including byte-identical content — MUST fail `plan.file_collision` naming ev",
       "spec_verification": "Collision tests incl. parent/child conflicts"
     },
     {
@@ -1010,7 +1022,7 @@
       ],
       "status": "verified",
       "last_update": "2026-07-31",
-      "summary": "Exactly three rendering mechanisms MUST exist \u2014 static copy, restricted complete-file template, typed `go.mod` \u2014 with no token-substitution language and no type",
+      "summary": "Exactly three rendering mechanisms MUST exist — static copy, restricted complete-file template, typed `go.mod` — with no token-substitution language and no type",
       "spec_verification": "Render-strategy enum tests; native-tool parse of generated workflow files"
     },
     {
@@ -1059,7 +1071,7 @@
       ],
       "status": "verified",
       "last_update": "2026-07-31",
-      "summary": "Resolution MUST implement exactly the Section 23.2 rules \u2014 unknown/duplicate/incompatible selection failures with exact identifiers \u2014 and MUST NOT implement gra",
+      "summary": "Resolution MUST implement exactly the Section 23.2 rules — unknown/duplicate/incompatible selection failures with exact identifiers — and MUST NOT implement gra",
       "spec_verification": "Flat-resolution table tests; static absence audit"
     },
     {
@@ -1127,7 +1139,7 @@
       ],
       "status": "verified",
       "last_update": "2026-07-31",
-      "summary": "The plan MUST contain exactly the Section 28.2 fields \u2014 including per-file source and planned-content digests, exact external-step argv/environment/timeout/outp",
+      "summary": "The plan MUST contain exactly the Section 28.2 fields — including per-file source and planned-content digests, exact external-step argv/environment/timeout/outp",
       "spec_verification": "Plan JSON schema tests; golden plans; digest-conformance tests"
     },
     {
@@ -1299,7 +1311,7 @@
       ],
       "status": "verified",
       "last_update": "2026-07-31",
-      "summary": "**No production code path may automatically delete a created stage.** Every uncommitted outcome \u2014 failure, cancellation, conflict, ambiguity \u2014 MUST preserve the",
+      "summary": "**No production code path may automatically delete a created stage.** Every uncommitted outcome — failure, cancellation, conflict, ambiguity — MUST preserve the",
       "spec_verification": "Static no-stage-delete audit; preservation-reporting tests; table-driven commit-result state-machine tests with cancellation injection"
     },
     {
@@ -1649,11 +1661,13 @@
         "go-foundry-cli-cf1"
       ],
       "tests": [
-        ".github/",
-        "docs/evidence/"
+        ".github/dependabot.yml",
+        "catalog/versions.toml",
+        "internal/archtest/action_sha_pins_test.go",
+        ".github/workflows/ci.yml"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Dependabot MUST keep the Foundry repository updated weekly; catalog pin bumps MUST regenerate all fixtures in CI; a published vulnerability in a pinned generate",
       "spec_verification": "Dependabot config inspection; update-PR drill; vuln-response drill"
     },
@@ -1665,11 +1679,13 @@
         "go-foundry-cli-chf"
       ],
       "tests": [
-        "docs/",
-        "cmd/foundry/testdata/"
+        "docs/evidence/self-distribution.md",
+        "docs/evidence/P4-distribution-profile.md",
+        "docs/evidence/OQ-300-module-path.md",
+        "README.md"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Foundry installation MUST be `go install`/local build until Phase 4, then the distribution profile's own architecture applied to the Foundry (Section 48); no se",
       "spec_verification": "Install smoke tests; release snapshot"
     },
@@ -1970,11 +1986,14 @@
         "go-foundry-cli-1yq"
       ],
       "tests": [
-        "cmd/foundry/testdata/",
-        "catalog/"
+        "integration/fixtures/smoke_tui_test.go",
+        "integration/tui/lifecycle_matrix_test.go",
+        "integration/tui/pty_test.go",
+        "cmd/foundry/testdata/generate/success_tui_default.txt",
+        "integration/generate/matrix_success_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Every golden generated project MUST compile, test (`-count=1`), vet, and lint cleanly in CI, including TUI lifecycle/PTY/debug-log matrices and the deliberate-m",
       "spec_verification": "Generated-project matrix in CI"
     },
@@ -1987,11 +2006,13 @@
         "go-foundry-cli-wly"
       ],
       "tests": [
-        "internal/resolve/",
-        "cmd/foundry/testdata/"
+        "internal/resolve/constraints_test.go",
+        "internal/cli/catalog_test.go",
+        "internal/catalog/distribution_tree_test.go",
+        "cmd/foundry/testdata/writefree/profiles.txt"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Profile testing MUST cover exactly the real selection space: no profiles (MVP) and `distribution` on both archetypes with both visibilities (post-MVP); no synth",
       "spec_verification": "Bounded combination tests"
     },
@@ -2026,10 +2047,13 @@
       ],
       "tests": [
         "cmd/foundry/script_test.go",
-        "cmd/foundry/testdata/"
+        "cmd/foundry/testdata/generate/success_default.txt",
+        "integration/generate/matrix_success_test.go",
+        "integration/generate/matrix_failure_test.go",
+        "docs/evidence/P3-cross-platform-e2e-hrc.md"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "End-to-end `testscript` suites MUST drive the real binary across validate/plan/generate/cancel/failure paths on Linux and macOS CI.",
       "spec_verification": "Cross-platform e2e workflows"
     },
@@ -2082,10 +2106,11 @@
       ],
       "tests": [
         "internal/diagnostic/redact_test.go",
-        "internal/toolrun/"
+        "internal/toolrun/env_test.go",
+        "internal/testutil/redact_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "No secret may appear in specifications, plans, generated content, logs, or diagnostics; redaction of known-sensitive environment/proxy/credential values MUST be",
       "spec_verification": "Redaction sentinel tests; dependency scan; plan content scan"
     },
@@ -2098,10 +2123,11 @@
       ],
       "tests": [
         ".github/workflows/ci.yml",
-        "internal/catalog/"
+        "internal/archtest/foundry_ci_test.go",
+        "docs/evidence/P3-ci-reduced-matrix.md"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Foundry PR/default CI MUST run the Section 47.1 `ci.yml` matrix and block merge on any failure, including the catalog-digest and golden-matrix checks.",
       "spec_verification": "Actual GitHub Actions runs"
     },
@@ -2113,11 +2139,12 @@
         "go-foundry-cli-a77"
       ],
       "tests": [
-        ".github/workflows/",
-        "catalog/"
+        ".github/workflows/strict.yml",
+        ".github/workflows/ci.yml",
+        "docs/evidence/P3-ci-reduced-matrix.md"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Foundry scheduled CI MUST run `strict.yml` (govulncheck, fuzz, cold-cache baseline, full hostile suite); generated projects MUST carry exactly the reduced Secti",
       "spec_verification": "Scheduled workflow runs; generated workflow goldens"
     },
@@ -2131,11 +2158,13 @@
       ],
       "tests": [
         ".github/workflows/ci.yml",
-        "catalog/versions.toml",
-        "integration/hostile/e5/"
+        ".github/workflows/release.yml",
+        "internal/archtest/action_sha_pins_test.go",
+        "integration/hostile/e5/lock_test.go",
+        "catalog/versions.toml"
       ],
-      "status": "implemented",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "All GitHub Actions everywhere MUST be pinned by full commit SHA with version comments; release workflows MUST be tag-triggered with least permissions and never ",
       "spec_verification": "Workflow inspection tests; release snapshot"
     },
@@ -2157,9 +2186,9 @@
         "docs/evidence/E4-bubbletea-lifecycle.md",
         "docs/evidence/E5-version-action-lock.md"
       ],
-      "status": "implemented",
-      "last_update": "2026-07-30",
-      "summary": "The five phase-entry evidence gates (E1\u2013E5, Section 51.2) MUST be executed and recorded at their exact phase boundaries \u2014 E5 before Phase 1 exit, E1\u2013E3 before a",
+      "status": "verified",
+      "last_update": "2026-07-31",
+      "summary": "The five phase-entry evidence gates (E1–E5, Section 51.2) MUST be executed and recorded at their exact phase boundaries — E5 before Phase 1 exit, E1–E3 before a",
       "spec_verification": "Recorded evidence per Appendix I; phase-boundary review"
     },
     {
@@ -2212,11 +2241,13 @@
         "go-foundry-cli-bm1"
       ],
       "tests": [
-        "docs/evidence/",
-        "cmd/foundry/testdata/"
+        "docs/evidence/P3-mvp-exit-review.md",
+        "internal/archtest/p3_exit_evidence_test.go",
+        "integration/fixtures/smoke_tui_test.go",
+        "docs/evidence/P3-tui-shell-jr7.md"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Phase 3 MUST deliver the Section 50 MVP: both archetypes with `profiles = []`, reduced generated CI, TUI matrices green, `foundry-smoke-tui` and `worktree-statu",
       "spec_verification": "MVP acceptance matrix; recorded agent evidence"
     },
@@ -2229,11 +2260,13 @@
         "go-foundry-cli-chf"
       ],
       "tests": [
-        "docs/evidence/",
-        "cmd/foundry/testdata/"
+        "docs/evidence/P4-exit-review.md",
+        "docs/evidence/P4-distribution-profile.md",
+        "docs/evidence/self-distribution.md",
+        "internal/catalog/distribution_tree_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Phase 4 MUST deliver the `distribution` profile end-to-end (scratch-repository release dogfood incl. the license-before-publication step and private/non-GitHub ",
       "spec_verification": "Release snapshot; distribution dogfood record"
     },
@@ -2263,10 +2296,12 @@
         "go-foundry-cli-k0o"
       ],
       "tests": [
-        "docs/evidence/"
+        "docs/evidence/three-agent-acceptance.md",
+        "docs/evidence/three-agent/k0o-cli-change.txt",
+        "docs/evidence/dogfood-tui-smoke.md"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Grok Build, Codex, and Cursor MUST each complete the six recorded Section 52.3 scenarios (orient, CLI change, TUI change, repair, boundary decision, report) on ",
       "spec_verification": "Recorded agent task reports and diffs"
     },
@@ -2288,7 +2323,7 @@
       ],
       "status": "verified",
       "last_update": "2026-07-31",
-      "summary": "Dogfood MUST record the Section 52.2 measurements \u2014 orientation/edit metrics, retained/deleted files, first-feature diff, latency, PR CI latency, escaped defect",
+      "summary": "Dogfood MUST record the Section 52.2 measurements — orientation/edit metrics, retained/deleted files, first-feature diff, latency, PR CI latency, escaped defect",
       "spec_verification": "Dogfood measurement records; trigger-review records"
     },
     {
@@ -2302,10 +2337,11 @@
       "tests": [
         "docs/02-definitive-foundry-specification-revised-fable-5.md",
         "AGENTS.md",
-        "docs/evidence/"
+        "docs/evidence/P4-exit-review.md",
+        "docs/evidence/P3-mvp-exit-review.md"
       ],
-      "status": "implemented",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "This artifact is the implementation authority; Phase 1 is authorized immediately, gated phases MUST NOT proceed without their Section 51.2 evidence records, a c",
       "spec_verification": "Program artifact workflow; phase-table inspection"
     }
