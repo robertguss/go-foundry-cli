@@ -125,6 +125,19 @@ lengths, and first/last lines **on failure only**.
   (`archtest.GoldenBulkThreshold`, currently 20 files) require a second
   explicit opt-in (suite-specific; not automatic).
 
+### CLI surface snapshots
+
+Help text and representative command/flag-combination outputs are snapshotted
+in `internal/cli/testdata/`:
+
+- Help: `TestHelpGoldens` captures root and subcommand `--help`.
+- Flag combinations: `TestFlagCombinationGoldens` captures stable outputs such
+  as `version --output json`, `catalog list`, and `catalog show cli --output json`.
+
+Both suites normalize line endings to LF and trim trailing whitespace with
+`normalizeHelp` so cross-platform diffs stay stable. The `golden-matrix` CI job
+validates them and rejects updates when `CI=true`.
+
 ## Architecture / purity / quality tests (P1.8)
 
 `internal/archtest` enforces:
