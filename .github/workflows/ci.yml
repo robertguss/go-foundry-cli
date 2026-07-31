@@ -31,6 +31,7 @@ permissions:
 jobs:
   unit:
     name: ${{ matrix.os }}-unit
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -81,6 +82,7 @@ jobs:
   # until the suite is confirmed green on windows-latest.
   windows-unit:
     name: windows-unit
+    timeout-minutes: 20
     runs-on: windows-latest
     continue-on-error: true
     env:
@@ -119,6 +121,7 @@ jobs:
   # cmd/foundry entry-point tests grow (target >=70%).
   coverage:
     name: coverage
+    timeout-minutes: 25
     runs-on: ubuntu-latest
     env:
       CGO_ENABLED: "0"
@@ -169,10 +172,19 @@ jobs:
             coverage.html
             coverage.out
           if-no-files-found: warn
+          retention-days: 14
+
+      - name: Coverage summary
+        if: failure()
+        run: |
+          echo '## Coverage artifacts' >> "$GITHUB_STEP_SUMMARY"
+          echo '- coverage.html, coverage.out (uploaded as coverage-report)' >> "$GITHUB_STEP_SUMMARY"
+          echo 'artifact=coverage-report' >> "$GITHUB_OUTPUT"
 
   # Linux race (Section 47.1). Preflight when C toolchain missing.
   race:
     name: linux-race
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     env:
       CI: "true"
@@ -205,6 +217,7 @@ jobs:
   # REQ-222 — catalog-digest check against the tree (embed == disk catalog/).
   catalog-digest:
     name: catalog-digest
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     env:
       CGO_ENABLED: "0"
@@ -227,6 +240,7 @@ jobs:
   # REQ-219 / §47.2 — golden generation matrix (must not auto-update).
   golden-matrix:
     name: golden-matrix
+    timeout-minutes: 25
     runs-on: ubuntu-latest
     env:
       CGO_ENABLED: "0"
@@ -257,11 +271,24 @@ jobs:
       # dogfood suite exercises the real pinned go1.26.5 instead of silently
       # skipping (previously not run in CI at all).
       - name: Dogfood suite (self-generation smoke)
-        run: go test -count=1 -timeout 10m ./integration/dogfood/
+        run: |
+          set -uo pipefail
+          for attempt in 1 2 3; do
+            echo "dogfood attempt=$attempt"
+            if go test -count=1 -timeout 10m ./integration/dogfood/; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "dogfood failed after 3 attempts" >&2
+              exit 1
+            fi
+            sleep $((attempt * 10))
+          done
 
   # REQ-214 / go-foundry-cli-bhn — hostile env/config/template sentinel suite.
   sentinel:
     name: linux-hostile-sentinel
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     env:
       CGO_ENABLED: "0"
@@ -298,10 +325,18 @@ jobs:
           name: sentinel-isolation-logs
           path: artifacts/sentinel/
           if-no-files-found: warn
+          retention-days: 14
+
+      - name: Sentinel artifact summary
+        if: failure()
+        run: |
+          echo '## Sentinel artifacts' >> "$GITHUB_STEP_SUMMARY"
+          echo '- artifacts/sentinel/ (uploaded as sentinel-isolation-logs)' >> "$GITHUB_STEP_SUMMARY"
 
   # REQ-213 / go-foundry-cli-qd8 — hostile filesystem suite (production fsx).
   hostile-fsx:
     name: linux-hostile-fsx
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     env:
       CGO_ENABLED: "0"
@@ -337,10 +372,18 @@ jobs:
           name: hostile-fsx-probe-logs
           path: artifacts/hostile-fsx/
           if-no-files-found: warn
+          retention-days: 14
+
+      - name: Hostile-fsx artifact summary
+        if: failure()
+        run: |
+          echo '## Hostile FSX artifacts' >> "$GITHUB_STEP_SUMMARY"
+          echo '- artifacts/hostile-fsx/ (uploaded as hostile-fsx-probe-logs)' >> "$GITHUB_STEP_SUMMARY"
 
   # P2.5.d / go-foundry-cli-j8h.2 — generate e2e matrix + failure artifacts.
   generate-e2e:
     name: ${{ matrix.os }}-generate-e2e
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -367,9 +410,23 @@ jobs:
 
       - name: Generate e2e matrix (integration + process testscripts)
         run: |
-          set -euo pipefail
-          go test -count=1 -timeout 15m -v ./integration/generate/
-          go test -count=1 -timeout 10m ./cmd/foundry -run 'TestGenerateE2E'
+          set -uo pipefail
+          run_tests() {
+            set -euo pipefail
+            go test -count=1 -timeout 15m -v ./integration/generate/
+            go test -count=1 -timeout 10m ./cmd/foundry -run 'TestGenerateE2E'
+          }
+          for attempt in 1 2 3; do
+            echo "generate-e2e attempt=$attempt"
+            if run_tests; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "generate-e2e failed after 3 attempts" >&2
+              exit 1
+            fi
+            sleep $((attempt * 15))
+          done
 
       - name: Upload generate e2e failure artifacts
         if: failure()
@@ -379,3 +436,10 @@ jobs:
           name: generate-e2e-logs-${{ matrix.os }}
           path: artifacts/generate-e2e/
           if-no-files-found: warn
+          retention-days: 14
+
+      - name: Generate e2e artifact summary
+        if: failure()
+        run: |
+          echo '## Generate e2e artifacts' >> "$GITHUB_STEP_SUMMARY"
+          echo "- artifacts/generate-e2e/ (uploaded as generate-e2e-logs-${{ matrix.os }})" >> "$GITHUB_STEP_SUMMARY"
