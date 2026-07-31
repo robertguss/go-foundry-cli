@@ -15,6 +15,9 @@ import (
 //
 // Fail-closed on missing required fields, render failures, and invalid verify
 // mode. Does not touch the filesystem, environment, network, or clock.
+//
+// ResolvedProject input invariants and the resulting Plan contract are enforced
+// by TestResolveToPlanContract in contract_test.go.
 func Construct(in Inputs) (*Plan, error) {
 	if in.Resolved == nil {
 		return nil, diagnostic.New(

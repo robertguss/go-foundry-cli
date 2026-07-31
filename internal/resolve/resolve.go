@@ -17,6 +17,10 @@ import (
 //
 // Phase 4: ImplementedProfileIDs includes "distribution". Unknown IDs fail
 // with resolve.unknown_profile and the sorted available set.
+//
+// Catalog shape and resolved-project invariants consumed by plan.Construct are
+// enforced by TestCatalogToResolveManifestShapeContract and
+// TestResolveToPlanResolvedProjectContract in contract_test.go.
 func Resolve(vs *spec.ValidatedSpecification, cat *catalog.Catalog) (*ResolvedProject, error) {
 	return resolveFlat(vs, cat, ImplementedProfileIDs())
 }

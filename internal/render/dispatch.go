@@ -79,6 +79,9 @@ func Render(cat CatalogReader, job Job, w Writer) (*Inventory, error) {
 // Fail-closed: the first error aborts with no partial inventory returned.
 // Duplicate output paths across jobs fail closed (render.failed).
 // When w is non-nil, each successful file is written before the next job.
+//
+// Inventory contract invariants are enforced by TestRenderInventoryContract
+// and TestGeneratedProjectRequiredFilesContract in contract_test.go.
 func RenderAll(cat CatalogReader, jobs []Job, w Writer) (*Inventory, error) {
 	entries := make([]Entry, 0, len(jobs))
 	content := make(map[string][]byte, len(jobs))

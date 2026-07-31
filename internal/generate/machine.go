@@ -138,6 +138,9 @@ func (m *Machine) Transition(to LifecycleState) error {
 // Run executes all Section 29.2 stages in order. It is the sole entry for a
 // full generate lifecycle. Stage functions are invoked with ctx; cancel is
 // classified per REQ-036.
+//
+// GenerationEvent shape invariants consumed by report are enforced by
+// TestGenerationEventShapeContract in contract_test.go.
 func (m *Machine) Run(ctx context.Context) Result {
 	if m == nil {
 		return Result{
