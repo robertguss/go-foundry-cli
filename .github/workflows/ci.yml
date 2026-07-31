@@ -3,6 +3,7 @@
 #
 # Jobs:
 #   - linux-unit / macos-unit: format, test, vet, Staticcheck
+#   - windows-unit: format, vet, test (soft gate, continue-on-error until green)
 #   - linux-race: preflighted -race (CGO_ENABLED=1)
 #   - catalog-digest: embedded digest matches on-disk catalog/
 #   - golden-matrix: catalog inventory + plan/render goldens (CI refuses updates)
@@ -70,6 +71,43 @@ jobs:
 
       - name: Staticcheck
         run: go tool staticcheck ./...
+
+  # go-foundry-cli-wet.5.2 — Windows unit job. Soft gate (allowed to fail)
+  # until the suite is confirmed green on windows-latest.
+  windows-unit:
+    name: windows-unit
+    runs-on: windows-latest
+    continue-on-error: true
+    env:
+      CGO_ENABLED: "0"
+      CI: "true"
+    steps:
+      - name: Checkout
+        # actions/checkout v5.1.0
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Set up Go
+        # actions/setup-go v6.5.0 — toolchain from go.mod (1.26.5)
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Format check
+        shell: bash
+        run: |
+          out="$(gofmt -l .)"
+          if [ -n "$out" ]; then
+            echo "gofmt needed on:"
+            echo "$out"
+            exit 1
+          fi
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test -count=1 ./...
 
   # Linux race (Section 47.1). Preflight when C toolchain missing.
   race:
