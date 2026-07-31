@@ -1,8 +1,9 @@
-# Foundry CI (P1 scaffold + P2 hostile sentinel/fsx suites).
-# Full Section 47 matrix (macOS race/strict, Staticcheck, catalog-digest)
+# Foundry CI (P1 scaffold + P2 hostile sentinel/fsx + generate e2e matrix).
+# Full Section 47 matrix (race/strict, Staticcheck, catalog-digest)
 # expands in later beads (P3.2 cic).
 #
 # Action pins from catalog/versions.toml (REQ-224). Full commit SHAs only.
+# Generate e2e (j8h.2) hard-blocks Phase 2 exit; soft-related to dogfood only.
 
 name: ci
 
@@ -138,4 +139,51 @@ jobs:
         with:
           name: hostile-fsx-probe-logs
           path: artifacts/hostile-fsx/
+          if-no-files-found: warn
+
+  # P2.5.d / go-foundry-cli-j8h.2 — generate e2e matrix + failure artifacts.
+  # Hard-blocks Phase 2 exit (5pr); soft-related only to dogfood (vu8).
+  # Failure dumps name stage + cause under FOUNDRY_GENERATE_E2E_ARTIFACT_DIR.
+  generate-e2e:
+    name: ${{ matrix.os }}-generate-e2e
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      CGO_ENABLED: "0"
+      CI: "true"
+      FOUNDRY_GENERATE_E2E_ARTIFACT_DIR: ${{ github.workspace }}/artifacts/generate-e2e
+    steps:
+      - name: Checkout
+        # actions/checkout v5.1.0
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Set up Go
+        # actions/setup-go v6.5.0 — toolchain from go.mod (1.26.5)
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Prepare generate e2e artifact directory
+        run: mkdir -p "${FOUNDRY_GENERATE_E2E_ARTIFACT_DIR}"
+
+      - name: Generate e2e matrix (integration + process testscripts)
+        run: |
+          set -euo pipefail
+          # Permanent matrix: verify×git success, double-gen, cancel, stream,
+          # disclosure, quiet/progress, process-tree, failure artifacts.
+          go test -count=1 -timeout 15m -v ./integration/generate/
+          # Process-boundary scripts (real foundry binary via testscript.Main).
+          go test -count=1 -timeout 10m ./cmd/foundry -run 'TestGenerateE2E'
+
+      - name: Upload generate e2e failure artifacts
+        if: failure()
+        # actions/upload-artifact v5.0.0
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: generate-e2e-logs-${{ matrix.os }}
+          path: artifacts/generate-e2e/
           if-no-files-found: warn

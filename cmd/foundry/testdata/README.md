@@ -65,9 +65,30 @@ go test ./internal/cli -run TestPlanGenerateByteEquality -count=2
 go test ./integration/fixtures -run TestPlanGeneratePackageByteEquality -count=2
 ```
 
-## Later beads
+## Generate e2e (`generate/`) — P2.5.d / `j8h.2`
 
-- **`j8h.2`** — generate e2e (cancel/failure/double-generation paths)
-- Phase 3 — cross-platform expansion (REQ-218 full matrix)
+Process-boundary scripts for real `foundry generate`. Full matrix (cancel,
+stream injection, REQ-133, go test of generated tree, failure artifacts) lives
+in [`integration/generate/`](../../../integration/generate/).
+
+| Script | Covers |
+| ------ | ------ |
+| `success_default.txt` | clean commit, default verify, network disclosure |
+| `success_strict.txt` | strict verify + govulncheck disclosure |
+| `double_generation.txt` | plan_sha256 equality across two generates (REQ-010 smoke) |
+| `preexisting_dest.txt` | exit 2 `fs.destination_exists` |
+| `quiet_progress.txt` | `--quiet` + Section 29.2 progress names |
+
+Run:
+
+```bash
+go test ./cmd/foundry -run TestGenerateE2E -count=1
+go test -count=1 -timeout 15m ./integration/generate/
+```
+
+CI: `ubuntu-latest-generate-e2e` / `macos-latest-generate-e2e` with
+`FOUNDRY_GENERATE_E2E_ARTIFACT_DIR` failure dumps (stage+cause in filenames).
+
+Phase 3 — cross-platform expansion (REQ-218 full matrix).
 
 `scaffold.txt` is a historical placeholder and is not executed.

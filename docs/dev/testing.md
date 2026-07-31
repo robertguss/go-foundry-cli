@@ -18,7 +18,8 @@ Implementation authority:
 | REQ→test matrix (DoD #2) | `internal/archtest` (`TestReqTraceability*`) | always-on completeness vs §53; phase-exit: `FOUNDRY_MATRIX_PHASE_EXIT=P1\|P2\|P3\|P4\|S6\|DoD`; register at `docs/evidence/req-traceability.md` |
 | Profile admission process (REQ-078 / §19.4) | `internal/archtest` (`TestProfileAdmissionDocHeadings`) | always-on heading/content check; process doc at `docs/dev/profile-admission.md` |
 | Section 21 recipes (REQ-073–075) | `internal/archtest` (`TestSection21Recipe*`) + `internal/catalog/recipe_test.go` | recipe docs at `docs/recipes/`; remediation paths; not catalog profiles |
-| testscript e2e (write-free) | `cmd/foundry/testdata/writefree/` | `go test ./cmd/foundry -run TestWriteFree` (5an.1); generate e2e later (`j8h.2`) |
+| testscript e2e (write-free) | `cmd/foundry/testdata/writefree/` | `go test ./cmd/foundry -run TestWriteFree` (5an.1) |
+| Generate e2e matrix (j8h.2) | `integration/generate/` + `cmd/foundry/testdata/generate/` | CI jobs `*-generate-e2e`; `go test ./integration/generate/`; `go test ./cmd/foundry -run TestGenerateE2E`; artifacts via `FOUNDRY_GENERATE_E2E_ARTIFACT_DIR` |
 | Hostile / evidence | `integration/hostile/e{1..5}` | `go test -count=1 ./integration/...` |
 | REQ-214 sentinel (permanent) | `integration/hostile/sentinel` + `internal/toolrun` Sentinel* | CI job `linux-hostile-sentinel`; `FOUNDRY_SENTINEL_ARTIFACT_DIR` for redacted dumps |
 | REQ-213 hostile FS (permanent) | `integration/hostile/fsx` + `internal/fsx` (`//go:build hostile`) | CI job `linux-hostile-fsx`; `go test -tags=hostile ./integration/hostile/fsx/`; `FOUNDRY_HOSTILE_FSX_ARTIFACT_DIR` for probe JSON; multi-FS via `FOUNDRY_FSX_ROOTS` / `scripts/fsx-mount-matrix.sh` |
@@ -159,12 +160,39 @@ MUST be byte-equal to the plan `generate` executes under the same flags
 On inequality, tests dump a redacted unified plan JSON diff
 (`testutil.AssertPlanJSONEqual` / `RedactPlanJSONForDiff`).
 
+## Generate e2e matrix (`j8h.2` / P2.5.d)
+
+Permanent regression shield for real `generate` (default+strict, git on/off,
+commit outcomes, cancel, stream failure, disclosure, double-generation,
+quiet/progress, process-tree ids, REQ-133 scans). Soft-related to dogfood
+(`vu8`); **hard-blocks Phase 2 exit (`5pr`)**.
+
+| Layer | Path | Run |
+| ----- | ---- | --- |
+| Integration matrix | `integration/generate/` | `go test -count=1 -timeout 15m ./integration/generate/` |
+| Process testscripts | `cmd/foundry/testdata/generate/` | `go test ./cmd/foundry -run TestGenerateE2E -count=1` |
+
+On intentional failure fixtures, step logs and optional artifacts under
+`FOUNDRY_GENERATE_E2E_ARTIFACT_DIR` name **stage + cause** (filename
+`*__stage-<id>__cause-<token>__*.txt`). Never logs secret-bearing env values.
+
+CI: `.github/workflows/ci.yml` jobs `ubuntu-latest-generate-e2e` and
+`macos-latest-generate-e2e` (matrix OS), artifact upload on failure.
+
+```bash
+FOUNDRY_GENERATE_E2E_ARTIFACT_DIR=/tmp/gen-e2e \
+  go test -count=1 -timeout 15m -v ./integration/generate/
+go test ./cmd/foundry -run TestGenerateE2E -count=1
+```
+
 ## Canonical commands
 
 ```bash
 go test -count=1 ./...
 go test ./cmd/foundry -run TestWriteFree -count=1
 go test ./cmd/foundry -run TestPlanGenerateEquality -count=1
+go test ./cmd/foundry -run TestGenerateE2E -count=1
+go test -count=1 -timeout 15m ./integration/generate/
 go vet ./...
 gofmt -l .
 CGO_ENABLED=0 go build -o /tmp/foundry ./cmd/foundry

@@ -1,7 +1,7 @@
 // Process-boundary testscript harness for the real foundry binary (REQ-218).
 //
 // Write-free e2e lives under testdata/writefree/ and is owned by bead
-// go-foundry-cli-5an.1 (P1.8.a). Generate e2e lands later (j8h.2).
+// go-foundry-cli-5an.1 (P1.8.a). Generate e2e matrix: testdata/generate/ (j8h.2).
 package main_test
 
 import (
@@ -96,6 +96,34 @@ func TestPlanGenerateEquality(t *testing.T) {
 	})
 }
 
+// TestGenerateE2E runs process-boundary generate matrix scripts (j8h.2 / P2.5.d).
+//
+// Coverage (testdata/generate/*.txt):
+//
+//	clean success default/strict, double-generation plan equality,
+//	pre-existing destination exit 2, quiet/progress names.
+//
+// Full matrix (cancel/stream/injection/REQ-133/go test) lives under
+// integration/generate/. Requires a working Go toolchain on PATH.
+// Run: go test ./cmd/foundry -run TestGenerateE2E
+func TestGenerateE2E(t *testing.T) {
+	repo, err := findRepoRoot()
+	if err != nil {
+		t.Fatalf("repo root: %v", err)
+	}
+	t.Logf("STEPLOG package=cmd/foundry test=%s level=PHASE name=generate_e2e_setup outcome=start detail=repo=%s",
+		t.Name(), filepath.Base(repo))
+
+	testscript.Run(t, testscript.Params{
+		Dir: filepath.Join("testdata", "generate"),
+		Setup: func(e *testscript.Env) error {
+			return generateE2ESetup(e, repo)
+		},
+		Cmds:                writeFreeCmds(),
+		RequireExplicitExec: true,
+	})
+}
+
 // planGenerateSetup seeds examples/ + smoke fixture for mutating e2e.
 // Destinations must sit under a custody-safe parent (fsx 31.3): sticky /tmp
 // plus a 0700 child — $WORK itself is typically 0775 and is refused.
@@ -103,7 +131,7 @@ func TestPlanGenerateEquality(t *testing.T) {
 // testscript defaults HOME=/no-home which empties module caches in the plan
 // tool env; restore a real HOME + GO* cache roots so go mod tidy can run.
 func planGenerateSetup(e *testscript.Env, repo string) error {
-	if err := writeFreeSetup(e, repo); err != nil {
+	if err := generateHostSetup(e, repo, "foundry-eq-"); err != nil {
 		return err
 	}
 	// Integration smoke-cli fixture (plan golden source for Section 13.3).
@@ -112,19 +140,52 @@ func planGenerateSetup(e *testscript.Env, repo string) error {
 	if err := copyDir(src, dst); err != nil {
 		return fmt.Errorf("copy smoke-cli fixture: %w", err)
 	}
-	// Private parent tree under sticky /tmp for exclusive generate placement.
-	eqRoot, err := os.MkdirTemp("/tmp", "foundry-eq-")
-	if err != nil {
-		return fmt.Errorf("mktemp equality parent: %w", err)
-	}
-	if err := os.Chmod(eqRoot, 0o700); err != nil {
-		_ = os.RemoveAll(eqRoot)
-		return fmt.Errorf("chmod equality parent: %w", err)
-	}
-	e.Setenv("EQ_ROOT", eqRoot)
-	e.Defer(func() { _ = os.RemoveAll(eqRoot) })
+	e.Setenv("EQ_ROOT", e.Getenv("GEN_ROOT"))
+	return nil
+}
 
-	// Real host identity for closed tool envs (Section 34.2 / generate tools).
+// generateE2ESetup is planGenerateSetup + nogit fixture for j8h.2 scripts.
+func generateE2ESetup(e *testscript.Env, repo string) error {
+	if err := generateHostSetup(e, repo, "foundry-gen-"); err != nil {
+		return err
+	}
+	// nogit-cli fixture for double-generation / git.init=false cells.
+	nogit := filepath.Join(e.WorkDir, "fixtures", "nogit-cli.toml")
+	if err := os.MkdirAll(filepath.Dir(nogit), 0o755); err != nil {
+		return err
+	}
+	body := []byte(`schema = 1
+name = "nogit-cli"
+module = "github.com/example/nogit-cli"
+description = "generate e2e git.init=false"
+archetype = "cli"
+destination = "./nogit-cli"
+profiles = []
+[git]
+init = false
+`)
+	if err := os.WriteFile(nogit, body, 0o644); err != nil {
+		return err
+	}
+	return nil
+}
+
+// generateHostSetup shares custody-safe GEN_ROOT + real HOME/GO* for generate e2e.
+func generateHostSetup(e *testscript.Env, repo, tmpPrefix string) error {
+	if err := writeFreeSetup(e, repo); err != nil {
+		return err
+	}
+	genRoot, err := os.MkdirTemp("/tmp", tmpPrefix)
+	if err != nil {
+		return fmt.Errorf("mktemp generate parent: %w", err)
+	}
+	if err := os.Chmod(genRoot, 0o700); err != nil {
+		_ = os.RemoveAll(genRoot)
+		return fmt.Errorf("chmod generate parent: %w", err)
+	}
+	e.Setenv("GEN_ROOT", genRoot)
+	e.Defer(func() { _ = os.RemoveAll(genRoot) })
+
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
 		home = "/tmp"
@@ -155,8 +216,7 @@ func planGenerateSetup(e *testscript.Env, repo string) error {
 	} else {
 		e.Setenv("GOSUMDB", "sum.golang.org")
 	}
-	// Prefer a writable TMPDIR under EQ_ROOT (avoids WORK permission noise).
-	tmp := filepath.Join(eqRoot, "tmp")
+	tmp := filepath.Join(genRoot, "tmp")
 	if err := os.MkdirAll(tmp, 0o700); err != nil {
 		return err
 	}
