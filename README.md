@@ -85,6 +85,39 @@ UPDATE_GOLDEN=1 go test ./internal/foo -run TestName
 - Go toolchain: **1.26.5** exact (`catalog/versions.toml`)
 - Platforms: macOS and Linux; product builds `CGO_ENABLED=0`
 
+### Exact `go1.26.5` for generate / dogfood
+
+Foundry tool preflight requires the **exact** catalog pin (`go1.26.5` under
+`GOTOOLCHAIN=local`). Nearby versions (for example mise `go@latest` → 1.26.4)
+fail closed with `tool.wrong_version`.
+
+**Resolution order** at startup:
+
+1. `FOUNDRY_GO_BIN` — absolute path to a `go` that reports `go1.26.5`
+2. Auto-discovery — module-cache toolchain, mise install of 1.26.5, `/usr/local/go`, then `PATH` (only if version matches)
+3. `PATH` lookup — still used so failures name a concrete binary and remediation
+
+```bash
+# Option A — point Foundry at a known pin (module-cache toolchain from cmd/go)
+export FOUNDRY_GO_BIN="$HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.5.$(go env GOOS)-$(go env GOARCH)/bin/go"
+
+# Option B — put the pin first on PATH for this shell
+export PATH="$(dirname "$FOUNDRY_GO_BIN"):$PATH"
+export GOTOOLCHAIN=local
+
+# Option C — install the pin via mise (optional dogfood-machine default)
+mise install go@1.26.5
+mise use -g go@1.26.5   # or project-local: mise use go@1.26.5
+
+# Build and generate (auto-discovery usually enough when the pin exists on disk)
+CGO_ENABLED=0 go build -o foundry ./cmd/foundry
+./foundry generate --spec examples/minimal-cli.toml --dest /tmp/minimal-cli
+```
+
+When preflight still fails, the remediation names `FOUNDRY_GO_BIN` and, when a
+matching binary is nearby, its **absolute path**. Dogfood details:
+[`dogfood/README.md`](dogfood/README.md).
+
 ## License
 
 See repository license when published. Until Phase 4, install via local build

@@ -189,24 +189,28 @@ func Preflight(ctx context.Context, opts PreflightOptions) PreflightResult {
 		res.FailClass = FailClassWrongVersion
 		res.FailStep = StepGoPreflight
 		res.GoVersion = strings.TrimSpace(string(stdout))
+		nearby := FindPinnedGoBinary(res.RequiredGo)
 		res.err = diagnostic.Newf(
 			diagnostic.IDToolWrongVersion,
 			diagnostic.StepLocation(StepGoPreflight),
 			"could not parse go version from %q (stdout %q): %v",
 			goPath, truncateForMsg(string(stdout), 120), perr,
-		).WithRemediation(wrongVersionRemediation(res.RequiredGo))
+		).WithRemediation(WrongVersionRemediation(res.RequiredGo, goPath, nearby))
 		return res
 	}
 	res.GoVersion = observed
 	if observed != res.RequiredGo {
 		res.FailClass = FailClassWrongVersion
 		res.FailStep = StepGoPreflight
+		// Name a nearby matching binary when present so agents need not hunt
+		// the module-cache toolchain path (dogfood friction go-foundry-cli-0wc).
+		nearby := FindPinnedGoBinary(res.RequiredGo)
 		res.err = diagnostic.Newf(
 			diagnostic.IDToolWrongVersion,
 			diagnostic.StepLocation(StepGoPreflight),
 			"go version %s at %q does not match pinned toolchain %s",
 			observed, goPath, res.RequiredGo,
-		).WithRemediation(wrongVersionRemediation(res.RequiredGo))
+		).WithRemediation(WrongVersionRemediation(res.RequiredGo, goPath, nearby))
 		return res
 	}
 
@@ -354,11 +358,10 @@ func missingToolError(step, name string, cause error) error {
 	)
 }
 
+// wrongVersionRemediation is retained for older call sites; prefer
+// WrongVersionRemediation which can name a nearby pin path.
 func wrongVersionRemediation(required string) string {
-	return fmt.Sprintf(
-		"Install or select the exact Go toolchain %s (see catalog/versions.toml). Foundry does not accept nearby versions.",
-		required,
-	)
+	return WrongVersionRemediation(required, "", "")
 }
 
 func firstLine(s string) string {

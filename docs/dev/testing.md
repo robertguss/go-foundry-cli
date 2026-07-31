@@ -199,11 +199,19 @@ e2e matrix or hostile suite. Phase 2 exit (`5pr`) still requires both.
 | Inputs | `dogfood/repo-map/` + smoke fixture | specs + post-generate overlays only |
 | Evidence | `docs/evidence/dogfood-cli-*.md` | plan_sha256, timings, REQ-247 seeds |
 
-Requires pinned **go1.26.5** on `PATH` (or resolvable via
-`$HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.5.*`). Set
-`FOUNDRY_DOGFOOD_ARTIFACT_DIR` to capture script logs.
+Requires pinned **go1.26.5** (catalog exact). Resolution:
+
+- `FOUNDRY_GO_BIN` absolute override, or
+- auto-discovery under `$GOMODCACHE` / `$HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.5.*`, or
+- matching `PATH` entry (probed with `GOTOOLCHAIN=local`)
+
+See root README “Exact go1.26.5” and [`dogfood/README.md`](../../dogfood/README.md).
+Set `FOUNDRY_DOGFOOD_ARTIFACT_DIR` to capture script logs.
 
 ```bash
+# Optional when PATH has only a nearby version (e.g. mise 1.26.4):
+# export FOUNDRY_GO_BIN=$HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.5.linux-amd64/bin/go
+
 FOUNDRY_DOGFOOD_ARTIFACT_DIR=docs/evidence/dogfood-cli-logs \
   ./scripts/dogfood-cli.sh --with-repo-map
 go test -count=1 -timeout 10m -v ./integration/dogfood/

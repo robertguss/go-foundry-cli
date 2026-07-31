@@ -107,7 +107,7 @@ Raw: [`dogfood-cli-logs/timings.env`](dogfood-cli-logs/timings.env), [`dogfood-c
 
 | Friction | Severity | Disposition |
 | -------- | -------- | ----------- |
-| Host `PATH` often has go1.26.4 via mise while Foundry preflight requires exact go1.26.5 | Medium | Script + tests resolve pinned toolchain; friction bead `go-foundry-cli-0wc` |
+| Host `PATH` often has go1.26.4 via mise while Foundry preflight requires exact go1.26.5 | Medium | **Resolved** (`go-foundry-cli-0wc`): `FOUNDRY_GO_BIN` + auto-discovery of module-cache pin; preflight remediation names exact binary path; documented in root README + `dogfood/README.md`; scripts probe with `GOTOOLCHAIN=local` |
 | `plan_sha256` varies with absolute destination path | Low | By design; double-gen goldens use content digests |
 
 ## Independence check

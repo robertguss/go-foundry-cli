@@ -125,7 +125,7 @@ Go-test wall clock generate→green: **~37.7 s** (dominated by `go test` downloa
 
 | Friction | Severity | Disposition |
 | -------- | -------- | ----------- |
-| Exact go1.26.5 required; host mise default is 1.26.4 | Medium | Documented in smoke evidence; friction bead `go-foundry-cli-0wc` |
+| Exact go1.26.5 required; host mise default is 1.26.4 | Medium | **Resolved** (`go-foundry-cli-0wc`): see smoke friction list + README / `dogfood/README.md` |
 | Absolute dest in plan_sha256 | Low | Expected |
 
 ## Related

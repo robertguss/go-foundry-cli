@@ -36,6 +36,11 @@
 //	tool.timeout       — plan-declared step timeout exceeded
 //	tool.failed        — non-zero exit, cancel, start failure, cwd faults
 //
+// Pinned go discovery (FOUNDRY_GO_BIN / module-cache / mise / PATH) lives in
+// FindPinnedGoBinary and ProbeGoVersionLocal. CLI pipelineHost prefers a
+// matching pin before bare LookPath so agents can generate without hunting.
+// tool.wrong_version remediation names FOUNDRY_GO_BIN and any nearby pin path.
+//
 // Logging contract: emit resolved binary paths, observed version strings,
 // allowlist key names, and allowlist SHA-256 hash — never env values.
 // Bound starts log binary basename, stage identity (dev/ino), lock wait ms,

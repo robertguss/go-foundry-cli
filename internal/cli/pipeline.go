@@ -11,6 +11,7 @@ import (
 	"github.com/robertguss/go-foundry-cli/internal/diagnostic"
 	"github.com/robertguss/go-foundry-cli/internal/plan"
 	"github.com/robertguss/go-foundry-cli/internal/spec"
+	"github.com/robertguss/go-foundry-cli/internal/toolrun"
 )
 
 // Abs-path normalization policy (plan.destination.path; REQ-032/033):
@@ -366,11 +367,24 @@ func destLexicalBase(dest string) (base string, errMsg string) {
 
 // pipelineHost returns host capture for plan.Construct. Injected Options
 // override ambient capture so unit tests stay host-independent.
+//
+// Go binary resolution (Section 34.1 / dogfood friction go-foundry-cli-0wc):
+//
+//  1. Options.PipelineHost.GoBinary (tests / explicit inject)
+//  2. FOUNDRY_GO_BIN (absolute override; preflight still version-checks)
+//  3. toolrun.FindPinnedGoBinary — exact catalog pin under GOTOOLCHAIN=local
+//     (module-cache toolchain, mise, /usr/local/go, PATH when correct)
+//  4. LookPath("go") so tool.wrong_version still fires with a concrete path
+//     when only a nearby version is available
 func (r *root) pipelineHost(gitInit bool) PipelineHost {
 	h := r.opts.PipelineHost
 
 	if h.GoBinary == "" {
-		if p, err := exec.LookPath("go"); err == nil {
+		if env := strings.TrimSpace(os.Getenv(toolrun.EnvFoundryGoBin)); env != "" {
+			h.GoBinary = env
+		} else if p := toolrun.FindPinnedGoBinary(toolrun.DefaultPinnedGoTag); p != "" {
+			h.GoBinary = p
+		} else if p, err := exec.LookPath("go"); err == nil {
 			h.GoBinary = p
 		} else {
 			// Leave empty — plan.Construct fails with tool.missing (agent-actionable).

@@ -73,19 +73,27 @@ log() {
   printf '[perf] %s\n' "$*" >&2
 }
 
-# Prefer pinned go1.26.5 (catalog / Section 12).
+# Prefer pinned go1.26.5 (catalog / Section 12). Probe with GOTOOLCHAIN=local.
 resolve_go() {
+  local goos goarch ver_dir
+  goos="$(uname -s | tr '[:upper:]' '[:lower:]')"
+  goarch="$(uname -m)"
+  case "$goarch" in
+    x86_64) goarch=amd64 ;;
+    aarch64|arm64) goarch=arm64 ;;
+  esac
+  ver_dir="${HOME}/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.5.${goos}-${goarch}/bin/go"
   local candidates=(
     "${FOUNDRY_GO_BIN:-}"
-    "${HOME}/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.5.linux-amd64/bin/go"
-    "${HOME}/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.5.linux-arm64/bin/go"
+    "$ver_dir"
+    "${HOME}/.local/share/mise/installs/go/1.26.5/bin/go"
     "/usr/local/go/bin/go"
     "$(command -v go || true)"
   )
   local c
   for c in "${candidates[@]}"; do
     [[ -z "$c" || ! -x "$c" ]] && continue
-    if "$c" version 2>/dev/null | grep -q 'go1\.26\.5'; then
+    if env -u GOTOOLCHAIN GOTOOLCHAIN=local GOENV=off "$c" version 2>/dev/null | grep -q 'go1\.26\.5'; then
       echo "$c"
       return 0
     fi
@@ -93,7 +101,9 @@ resolve_go() {
   return 1
 }
 
-GO_BIN="$(resolve_go)" || fail "pinned go1.26.5 not found; set FOUNDRY_GO_BIN"
+GO_BIN="$(resolve_go)" || fail "pinned go1.26.5 not found; set FOUNDRY_GO_BIN (see dogfood/README.md)"
+# Re-export so the Foundry child prefers the resolved pin (overrides a stale ambient FOUNDRY_GO_BIN).
+export FOUNDRY_GO_BIN="$GO_BIN"
 export GOROOT
 GOROOT="$(cd "$(dirname "$GO_BIN")/.." && pwd)"
 export PATH="$(dirname "$GO_BIN"):/usr/bin:/bin"
