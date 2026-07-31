@@ -5,6 +5,9 @@
 spec.parse_error
 spec.unsupported_schema
 spec.unknown_field
+spec.duplicate_key
+spec.too_large
+spec.invalid_encoding
 spec.invalid_field
 spec.duplicate_profile
 resolve.unknown_profile

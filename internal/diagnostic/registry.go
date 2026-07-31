@@ -49,6 +49,27 @@ func buildRegistry() *registry {
 				"Foundry uses strict TOML decoding — unknown keys are errors. See Section 14 of the specification.",
 		},
 		{
+			ID:       IDSpecDuplicateKey,
+			ExitCode: ExitUsage,
+			Meaning:  "Duplicate TOML key or table (strict decoding)",
+			Remediation: "Remove or rename the duplicate key/table at the reported file:line:column. " +
+				"Each key path may appear only once in the Project Specification.",
+		},
+		{
+			ID:       IDSpecTooLarge,
+			ExitCode: ExitUsage,
+			Meaning:  "Project Specification exceeds the 1 MiB size cap",
+			Remediation: "Reduce the specification to at most 1 MiB (1048576 bytes). " +
+				"Remove comments, unused keys, or oversized description text, then re-run `foundry validate`.",
+		},
+		{
+			ID:       IDSpecInvalidEncoding,
+			ExitCode: ExitUsage,
+			Meaning:  "Project Specification is not UTF-8 (or has a leading BOM)",
+			Remediation: "Save the specification as UTF-8 without a byte-order mark (BOM). " +
+				"Remove non-UTF-8 bytes and re-run `foundry validate`.",
+		},
+		{
 			ID:       IDSpecInvalidField,
 			ExitCode: ExitUsage,
 			Meaning:  "Field violates its Section 14.3 rule",
@@ -67,8 +88,9 @@ func buildRegistry() *registry {
 			ExitCode: ExitUsage,
 			Meaning:  "Profile ID not an implemented built-in; sorted available set named",
 			Remediation: "Replace the unknown profile ID with one from the available set listed in the error, " +
-				"or remove it. Run `foundry catalog list` to see implemented profiles. " +
-				"Unimplemented IDs (e.g. configuration, local-persistence) are always rejected.",
+				"or remove it (MVP: profiles = []). Run `foundry catalog list` to see implemented profiles. " +
+				"configuration and local-persistence are not schema-1 profiles — they are Section 21 recipes " +
+				"(docs/recipes/configuration.md, docs/recipes/local-persistence.md). Exact IDs only; no fuzzy matching.",
 		},
 		{
 			ID:       IDResolveUnknownArchetype,

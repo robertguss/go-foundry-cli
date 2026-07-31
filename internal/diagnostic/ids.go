@@ -8,11 +8,14 @@ type Identifier string
 // domain even before owning packages implement emission.
 const (
 	// spec.* — specification parse/validate (exit 2)
-	IDSpecParseError         Identifier = "spec.parse_error"
-	IDSpecUnsupportedSchema  Identifier = "spec.unsupported_schema"
-	IDSpecUnknownField       Identifier = "spec.unknown_field"
-	IDSpecInvalidField       Identifier = "spec.invalid_field"
-	IDSpecDuplicateProfile   Identifier = "spec.duplicate_profile"
+	IDSpecParseError        Identifier = "spec.parse_error"
+	IDSpecUnsupportedSchema Identifier = "spec.unsupported_schema"
+	IDSpecUnknownField      Identifier = "spec.unknown_field"
+	IDSpecDuplicateKey      Identifier = "spec.duplicate_key"
+	IDSpecTooLarge          Identifier = "spec.too_large"
+	IDSpecInvalidEncoding   Identifier = "spec.invalid_encoding"
+	IDSpecInvalidField      Identifier = "spec.invalid_field"
+	IDSpecDuplicateProfile  Identifier = "spec.duplicate_profile"
 
 	// resolve.* — flat resolution (exit 2)
 	IDResolveUnknownProfile    Identifier = "resolve.unknown_profile"
@@ -69,6 +72,9 @@ var allIdentifiers = []Identifier{
 	IDSpecParseError,
 	IDSpecUnsupportedSchema,
 	IDSpecUnknownField,
+	IDSpecDuplicateKey,
+	IDSpecTooLarge,
+	IDSpecInvalidEncoding,
 	IDSpecInvalidField,
 	IDSpecDuplicateProfile,
 	IDResolveUnknownProfile,
