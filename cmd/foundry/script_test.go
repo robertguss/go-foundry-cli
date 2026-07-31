@@ -9,12 +9,15 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -405,6 +408,38 @@ func writeFreeCmds() map[string]func(ts *testscript.TestScript, neg bool, args [
 					args[0], want, got)
 			}
 			ts.Logf("STEPLOG level=ASSERT name=tree_unchanged outcome=ok detail=dir=%s", args[0])
+		},
+		// assert_exit_code want_code foundry_args... — real process-boundary
+		// exec via the registered "foundry" test command, asserting the
+		// exact numeric exit code (not just zero/nonzero). stdout/stderr are
+		// populated for subsequent stdout/stderr/assert_error_id directives,
+		// same as a plain `exec` (bead go-foundry-cli-wet.2.6).
+		"assert_exit_code": func(ts *testscript.TestScript, neg bool, args []string) {
+			if neg {
+				ts.Fatalf("assert_exit_code does not support !")
+			}
+			if len(args) < 2 {
+				ts.Fatalf("usage: assert_exit_code <want_code> foundry <args...>")
+			}
+			want, err := strconv.Atoi(args[0])
+			if err != nil {
+				ts.Fatalf("bad want_code %q: %v", args[0], err)
+			}
+			runErr := ts.Exec(args[1], args[2:]...)
+			got := 0
+			if runErr != nil {
+				var exitErr *exec.ExitError
+				if errors.As(runErr, &exitErr) {
+					got = exitErr.ExitCode()
+				} else {
+					ts.Fatalf("assert_exit_code: %v", runErr)
+				}
+			}
+			if got != want {
+				ts.Fatalf("exit code mismatch: want %d got %d (argv=%v)\nstdout=%s\nstderr=%s",
+					want, got, args[1:], ts.ReadFile("stdout"), ts.ReadFile("stderr"))
+			}
+			ts.Logf("STEPLOG level=ASSERT name=exit_code outcome=ok detail=code=%d argv=%v", got, args[1:])
 		},
 		// snapshot_tree dir out_file — write sorted relative listing.
 		"snapshot_tree": func(ts *testscript.TestScript, neg bool, args []string) {
