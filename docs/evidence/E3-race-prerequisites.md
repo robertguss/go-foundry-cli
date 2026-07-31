@@ -63,7 +63,7 @@ Harness writes:
 
 After a green live run: flip the macOS table row to **PASS**, paste probe excerpts below, set bead `go-foundry-cli-o60.1` closed.
 
-**Blocker (2026-07-30):** `roberts-macbook-pro` (100.125.202.118) not reachable from evidence host `dev-box` (`tailscale ping` timeout; ssh ConnectTimeout; status `offline, last seen ~12m`). No live Darwin `DATA RACE` log can be recorded until that host (or a CI `macos-latest` runner with this tree checked out) executes the harness.
+**Live Darwin (2026-07-31):** Recorded on GitHub-hosted `macos-latest` via `.github/workflows/darwin-evidence.yml` (run `30626462718`, job `macos-e3-race`). Owner Tailscale Mac remained offline; CI path is the documented alternate in bead `go-foundry-cli-o60.1`. Logs under `e3-logs/darwin/` with `acceptance=PASS`.
 
 **Equivalent CI macOS runner (documented path):** when Section 47 expands (P3.2), a `runs-on: macos-latest` job should invoke the same harness (or the two `go test` commands above) and upload `e3-logs/darwin/*` as artifacts. That is the non-owner-Mac acceptance alternate in bead `go-foundry-cli-o60.1`. Current minimal CI (`.github/workflows/ci.yml`) is Linux-only unit tests and does not yet exercise race.
 
@@ -122,7 +122,7 @@ Captured verbose run: [`e3-logs/go-test.txt`](e3-logs/go-test.txt) (`EXIT:0`).
 | Skip-notice never silent | table empty-path / cgo-zero | **PASS** |
 | End-to-end matrix | preflight + race + gate + cgo0 + golden | **PASS** (5/5) |
 | Darwin cross-compile | `GOOS=darwin GOARCH=arm64 go test -c` | **PASS** |
-| Live macOS race | owner Darwin host / CI `macos-latest` | **BLOCKED** (host offline; harness ready — `scripts/e3-darwin-race.sh`) |
+| Live macOS race | GitHub Actions `macos-latest` (run 30626462718) + harness | **PASS** — preflight clang; DATA RACE under FOUNDRY_KNOWN_RACE=1 (see `e3-logs/darwin/`) |
 
 All `E3PROBE` outcomes for required Linux contracts: **pass** (0 fail). Full log: [`e3-logs/go-test.txt`](e3-logs/go-test.txt).
 

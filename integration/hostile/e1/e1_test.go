@@ -279,27 +279,33 @@ func TestE1_SharedWritableNonSticky_NamespaceNotPrivate(t *testing.T) {
 }
 
 func TestE1_StickyWorldWritable_Permitted(t *testing.T) {
-	// /tmp is typically 1777; custody must allow it (SV-05).
-	// On Darwin, /tmp is usually a symlink into /private/tmp (also sticky).
+	// Sticky world-writable parents (SV-05) must be permitted. Prefer a real
+	// sticky directory, not a directory-symlink alias: on Darwin /tmp is a
+	// symlink to /private/tmp and O_NOFOLLOW refuses the /tmp component.
 	log := NewProbeLog()
-	tmp, err := os.MkdirTemp("/tmp", "e1-sticky-")
+	stickyRoot := "/tmp"
+	if runtime.GOOS == "darwin" {
+		stickyRoot = "/private/tmp"
+	}
+	tmp, err := os.MkdirTemp(stickyRoot, "e1-sticky-")
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Note: we create a private subdir under /tmp for the actual parent.
-	// The walk includes /tmp which is sticky world-writable — must pass.
+	// Resolve any residual symlink hops so the no-follow walk matches the
+	// real sticky directory object (authored path may still be under /tmp).
+	if resolved, err := filepath.EvalSymlinks(tmp); err == nil {
+		tmp = resolved
+	}
 	if err := os.Chmod(tmp, 0700); err != nil {
 		t.Fatal(err)
 	}
-	// Do not RemoveAll the stage later via production API; test harness may
-	// remove the private subdir it owns after probes (not a Foundry stage).
 	t.Cleanup(func() { _ = os.RemoveAll(tmp) })
 
 	dest := filepath.Join(tmp, "proj")
 	fsLabel := detectFS(t, tmp)
 	parent, _, err := AcquireParent(dest, log, fsLabel)
 	if err != nil {
-		t.Fatalf("sticky /tmp walk: %v", err)
+		t.Fatalf("sticky tmp walk (root=%s): %v", stickyRoot, err)
 	}
 	_ = parent.Close()
 }

@@ -32,10 +32,17 @@ echo "uname: $(uname -a)"
 echo "go: $($GOTOOLCHAIN go version 2>/dev/null || go version)"
 
 # Private 0700 work dir on the default volume (APFS for standard Macs).
-WORK="${E1_WORK_DIR:-$(mktemp -d -t e1-apfs)}"
+# Resolve through /private/... so the O_NOFOLLOW parent walk never hits the
+# /tmp and /var directory-symlink aliases (Darwin: /tmp → /private/tmp).
+if [[ -n "${E1_WORK_DIR:-}" ]]; then
+  WORK="$E1_WORK_DIR"
+  mkdir -p "$WORK"
+else
+  WORK="$(mktemp -d -t e1-apfs)"
+fi
+WORK="$(cd "$WORK" && /bin/pwd -P)"
 # Ensure ownership chain is private for custody checks.
 chmod 0700 "$WORK" 2>/dev/null || true
-# Walk parents we own under $TMPDIR and tighten if possible (best-effort).
 cleanup() {
   set +e
   # Harness scratch only — never a Foundry stage delete API.
@@ -103,7 +110,9 @@ set -e
   echo "rename_syscall_lines:"
   grep -E 'RenameatxNp|renameatx_np|syscall=Rename' "$LOG_DIR/darwin-apfs-go-test.txt" | head -40 | sed 's/^/  /' || true
   echo "probe_outcomes:"
-  grep -E '--- (PASS|FAIL)|PASS:|FAIL:|ok  |FAIL\t' "$LOG_DIR/darwin-apfs-go-test.txt" | sed 's/^/  /' || true
+  # BSD grep treats leading --- as options unless -- is used.
+  grep -E -- '--- (PASS|FAIL)' "$LOG_DIR/darwin-apfs-go-test.txt" | sed 's/^/  /' || true
+  grep -E -- 'PASS:|FAIL:' "$LOG_DIR/darwin-apfs-go-test.txt" | sed 's/^/  /' || true
 } | tee "$LOG_DIR/darwin-apfs-summary.txt"
 
 echo "test_exit=$TEST_EXIT"

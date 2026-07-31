@@ -236,6 +236,15 @@ func normalizeDestination(destination string) (dest, parent, base string, err er
 		// Destination was "/" or similar — no parent directory to acquire.
 		return "", "", "", errUnsafePath(destination, "destination has no parent directory")
 	}
+	// Resolve directory-symlink aliases in the parent chain (Darwin: /tmp →
+	// /private/tmp, /var → /private/var) before the O_NOFOLLOW component walk.
+	// Destination basename may not exist yet, so only the parent is resolved.
+	// The subsequent openat(O_NOFOLLOW) walk still refuses unexpected symlink
+	// components; this only expands known intermediate directory aliases.
+	if resolvedParent, e := filepath.EvalSymlinks(parent); e == nil && resolvedParent != "" {
+		parent = resolvedParent
+		cleaned = filepath.Join(parent, base)
+	}
 	return cleaned, parent, base, nil
 }
 

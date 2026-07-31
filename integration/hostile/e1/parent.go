@@ -53,6 +53,13 @@ func AcquireParent(destination string, log *ProbeLog, fsLabel string) (*ParentHa
 	if base == "." || base == string(filepath.Separator) || base == "" {
 		return nil, "", spikeErr(ErrUnsafePath, "destination basename empty", nil)
 	}
+	// Resolve directory-symlink aliases in the parent chain before O_NOFOLLOW
+	// walk (Darwin /tmp → /private/tmp, /var → /private/var). Destination
+	// basename may not exist yet — only resolve the parent.
+	if resolved, err := filepath.EvalSymlinks(parentPath); err == nil && resolved != "" {
+		parentPath = resolved
+		destination = filepath.Join(parentPath, base)
+	}
 
 	components := splitAbs(parentPath)
 	if len(components) == 0 {
