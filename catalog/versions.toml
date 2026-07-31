@@ -104,13 +104,13 @@ origin_hash = "fc707bb7ea0161405bb6c653ec93f6a9c6a72fe1"
 
 [[modules]]
 id = "bubbles"
-path = "github.com/charmbracelet/bubbles/v2"
+path = "charm.land/bubbles/v2"
 version = "v2.1.1"
 scope = ["archetype:tui"]
 section = "12.4"
-primary_source = "https://proxy.golang.org/github.com/charmbracelet/bubbles/v2/@v/v2.1.1.info"
+primary_source = "https://proxy.golang.org/charm.land/bubbles/v2/@v/v2.1.1.info"
 origin_hash = "d2b2217d6352ce04183623d66d4266115419733c"
-note = "charm.land/bubbles/v2@v2.1.1 resolves to the same origin hash (canonical path per Section 12.4 is github.com/charmbracelet/bubbles/v2)."
+note = "Module path is charm.land/bubbles/v2 (go.mod module line). Section 12.4 also names the GitHub mirror github.com/charmbracelet/bubbles/v2; same origin hash d2b2217d."
 
 [[modules]]
 id = "lipgloss"

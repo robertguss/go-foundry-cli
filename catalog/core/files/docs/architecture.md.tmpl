@@ -35,8 +35,12 @@ completion are the minimal working shell; grow by adding constructor-built
 subcommands and responsibility packages.
 [[ else if eq .Archetype "tui" -]]
 This is a **TUI** project: the Elm-style model/update/view cycle lives under
-`internal/tui` (or the package names generated for the archetype). Keep pure
-update/view functions free of I/O; effects are explicit messages.
+`internal/tui` with the Section 18.2 file set (`app`, `state`, `update`, `view`,
+`keymap`, `theme`, lifecycle tests). Keep pure update/view functions free of
+I/O. The generated shell has **no** `effects.go` / `messages.go` — add them only
+with the first real asynchronous feature. Lifecycle authority (single signal
+owner, exit mapping, debug-log exclusive-create, cooperative effects) is
+documented in `docs/ui-architecture.md`.
 [[ else -]]
 Archetype: `[[.Archetype]]`. Follow the interaction-model packages under
 `internal/` without introducing peer command frameworks unless the archetype

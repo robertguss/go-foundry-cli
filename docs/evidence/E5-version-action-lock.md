@@ -100,7 +100,7 @@ Captured:
 | TV-06 | go-cmp **v0.7.0** | `go list -m -json` + proxy info | **PASS** |
 | TV-07 | testscript (go-internal **v1.15.0**) | `go list -m -json` + proxy info | **PASS** |
 | TV-08 | Bubble Tea **v2.0.8** (`charm.land/bubbletea/v2`) | `go list -m -json` + proxy info | **PASS** |
-| TV-09 | Bubbles **v2.1.1** (`github.com/charmbracelet/bubbles/v2`) | `go list -m -json` (+ charm.land alias same hash) | **PASS** |
+| TV-09 | Bubbles **v2.1.1** (`charm.land/bubbles/v2`; GitHub mirror path same origin hash) | `go list -m -json` | **PASS** |
 | TV-10 | Lip Gloss **v2.0.5** (`charm.land/lipgloss/v2`) | `go list -m -json` + proxy info | **PASS** |
 | TV-11 | Staticcheck **v0.7.0 / 2026.1** | Origin ref `refs/tags/2026.1` hash `ff63afaf…` | **PASS** |
 | TV-12 | govulncheck **v1.6.0** (`golang.org/x/vuln`) | `go list -m -json` + proxy info | **PASS** |
@@ -157,7 +157,7 @@ All required `E5PROBE` outcomes: **pass** (0 fail). Full log: [`e5-logs/go-test.
 | go_cmp | `github.com/google/go-cmp` | v0.7.0 | `9b12f366…` | **OK** |
 | testscript | `github.com/rogpeppe/go-internal` | v1.15.0 | `8b1dcd46…` | **OK** |
 | bubbletea | `charm.land/bubbletea/v2` | v2.0.8 | `fc707bb7…` | **OK** |
-| bubbles | `github.com/charmbracelet/bubbles/v2` | v2.1.1 | `d2b2217d…` | **OK** |
+| bubbles | `charm.land/bubbles/v2` | v2.1.1 | `d2b2217d…` | **OK** |
 | lipgloss | `charm.land/lipgloss/v2` | v2.0.5 | `5bd778d0…` | **OK** |
 | staticcheck | `honnef.co/go/tools` | v0.7.0 / 2026.1 | `ff63afaf…` | **OK** |
 | govulncheck | `golang.org/x/vuln` | v1.6.0 | `19b0bb6a…` | **OK** |

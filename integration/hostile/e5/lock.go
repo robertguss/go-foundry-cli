@@ -25,7 +25,7 @@ var ExpectedSection12 = []struct {
 	{ID: "go_cmp", Kind: "module", Path: "github.com/google/go-cmp", Version: "v0.7.0"},
 	{ID: "testscript", Kind: "module", Path: "github.com/rogpeppe/go-internal", Version: "v1.15.0"},
 	{ID: "bubbletea", Kind: "module", Path: "charm.land/bubbletea/v2", Version: "v2.0.8"},
-	{ID: "bubbles", Kind: "module", Path: "github.com/charmbracelet/bubbles/v2", Version: "v2.1.1"},
+	{ID: "bubbles", Kind: "module", Path: "charm.land/bubbles/v2", Version: "v2.1.1"},
 	{ID: "lipgloss", Kind: "module", Path: "charm.land/lipgloss/v2", Version: "v2.0.5"},
 	{ID: "staticcheck", Kind: "tool", Path: "honnef.co/go/tools", Version: "v0.7.0"},
 	{ID: "govulncheck", Kind: "tool", Path: "golang.org/x/vuln", Version: "v1.6.0"},

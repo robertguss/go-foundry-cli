@@ -373,8 +373,12 @@ func renderTemplateOne(cat CatalogReader, job TemplateJob) (Entry, []byte, error
 
 // rejectForbiddenNodes walks the parse tree and fails closed on partials,
 // includes, and nested template invocations (REQ-097).
+//
+// Typed-nil parse nodes (for example a nil *parse.ListNode stored in an
+// interface when an if has no else branch) are treated as absent: a plain
+// `n == nil` check is not enough for those values.
 func rejectForbiddenNodes(tmplName string, n parse.Node) error {
-	if n == nil {
+	if n == nil || parseNodeIsNil(n) {
 		return nil
 	}
 	switch n := n.(type) {
@@ -417,18 +421,12 @@ func rejectForbiddenNodes(tmplName string, n parse.Node) error {
 			n.Name,
 		))
 	case *parse.PipeNode:
-		if n == nil {
-			return nil
-		}
 		for _, c := range n.Cmds {
 			if err := rejectForbiddenNodes(tmplName, c); err != nil {
 				return err
 			}
 		}
 	case *parse.CommandNode:
-		if n == nil {
-			return nil
-		}
 		// Reject identifiers outside the admitted custom set that look like
 		// exec/reflection escapes. Built-ins (eq, and, len, …) are language
 		// features and remain; undefined names fail at execute. We hard-reject
@@ -446,9 +444,6 @@ func rejectForbiddenNodes(tmplName string, n parse.Node) error {
 			}
 		}
 	case *parse.ChainNode:
-		if n == nil {
-			return nil
-		}
 		return rejectForbiddenNodes(tmplName, n.Node)
 	case *parse.BranchNode:
 		// Embedded by If/Range/With; also reachable if type-asserted broadly.
@@ -461,6 +456,57 @@ func rejectForbiddenNodes(tmplName string, n parse.Node) error {
 		return rejectForbiddenNodes(tmplName, n.ElseList)
 	}
 	return nil
+}
+
+// parseNodeIsNil reports whether n is a typed-nil parse node pointer. A nil
+// *parse.ListNode (common for IfNode.ElseList when there is no else) is a
+// non-nil interface value and must not be range'd or field-dereferenced.
+func parseNodeIsNil(n parse.Node) bool {
+	if n == nil {
+		return true
+	}
+	switch v := n.(type) {
+	case *parse.ListNode:
+		return v == nil
+	case *parse.ActionNode:
+		return v == nil
+	case *parse.IfNode:
+		return v == nil
+	case *parse.RangeNode:
+		return v == nil
+	case *parse.WithNode:
+		return v == nil
+	case *parse.TemplateNode:
+		return v == nil
+	case *parse.PipeNode:
+		return v == nil
+	case *parse.CommandNode:
+		return v == nil
+	case *parse.ChainNode:
+		return v == nil
+	case *parse.BranchNode:
+		return v == nil
+	case *parse.TextNode:
+		return v == nil
+	case *parse.StringNode:
+		return v == nil
+	case *parse.IdentifierNode:
+		return v == nil
+	case *parse.FieldNode:
+		return v == nil
+	case *parse.VariableNode:
+		return v == nil
+	case *parse.DotNode:
+		return v == nil
+	case *parse.NilNode:
+		return v == nil
+	case *parse.NumberNode:
+		return v == nil
+	case *parse.BoolNode:
+		return v == nil
+	default:
+		return false
+	}
 }
 
 // forbiddenFuncReason returns a non-empty message when ident is an explicitly

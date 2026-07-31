@@ -1,6 +1,6 @@
 id=core kind=core schema=1
 manifest_path=core/manifest.toml
-catalog_digest=fba7cd432c37bbe7e30fe5e4ff46034d381a14ff6e48ee7085e957ab028985d8
+catalog_digest=b884138d0d86aea3825ead591e37b98cf5d4fdbda6e55caddcb905775bfed349
 description=Core toolchain, module layout, docs, CI, Dependabot, and AGENTS for every Generated Project
 files:
   .github/dependabot.yml render=static source=files/dependabot.yml.static mode=0644

@@ -10,6 +10,16 @@ archetypes/cli/files/internal/cli/testdata/script/version.txt.tmpl
 archetypes/cli/files/internal/cli/version.go.tmpl
 archetypes/cli/files/main.go.tmpl
 archetypes/cli/manifest.toml
+archetypes/tui/files/docs/ui-architecture.md.tmpl
+archetypes/tui/files/internal/tui/app.go.tmpl
+archetypes/tui/files/internal/tui/keymap.go.static
+archetypes/tui/files/internal/tui/lifecycle_test.go.static
+archetypes/tui/files/internal/tui/state.go.tmpl
+archetypes/tui/files/internal/tui/theme.go.static
+archetypes/tui/files/internal/tui/update.go.static
+archetypes/tui/files/internal/tui/update_test.go.tmpl
+archetypes/tui/files/internal/tui/view.go.static
+archetypes/tui/files/internal/tui/view_test.go.tmpl
 archetypes/tui/files/main.go.tmpl
 archetypes/tui/manifest.toml
 core/files/AGENTS.md.tmpl

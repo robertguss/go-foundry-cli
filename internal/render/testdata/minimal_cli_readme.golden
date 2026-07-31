@@ -28,7 +28,6 @@ go tool staticcheck ./...
 | [`docs/architecture.md`](docs/architecture.md) | Package layout and growth rules |
 | [`docs/commands.md`](docs/commands.md) | Command reference |
 | [`docs/testing.md`](docs/testing.md) | Testing conventions |
-
 ## CI
 
 - **PR/default:** one Linux job (format, mod verify, tests, vet, Staticcheck)

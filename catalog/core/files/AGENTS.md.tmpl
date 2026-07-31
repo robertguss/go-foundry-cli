@@ -38,9 +38,24 @@ with exact pinned versions.
 | `README.md` | Human entry point |
 | `.github/workflows/ci.yml` | One required Linux PR/default job |
 | `.github/workflows/strict.yml` | Weekly/manual strict checks (not a PR gate) |
+[[ if eq .Archetype "tui" -]]
+| `internal/tui/` | Bubble Tea model/update/view (single TUI package) |
+| `docs/ui-architecture.md` | Lifecycle owner, effect rules, debug-log contract |
+[[ end -]]
 
 Archetype: **[[.Archetype]]**. Visibility: **[[.Visibility]]**. Module:
 `[[.Module]]`.
+[[ if eq .Archetype "tui" ]]
+
+### Single lifecycle owner (TUI)
+
+`cmd/[[.Binary]]/main.go` is the **only** signal/cancellation owner:
+`signal.NotifyContext` + `tea.WithContext` + `tea.WithoutSignalHandler`.
+Quit paths cancel before `tea.Quit`. Exit mapping: `q`→0, signal/Ctrl-C→130,
+failure→1. Full rules: `docs/ui-architecture.md`. Startup flags are exactly
+`--version`, `--no-color`, and `--debug-log <safe-basename>` (exclusive-create
+0600; no path separators).
+[[ end ]]
 
 ### Placement rules
 
