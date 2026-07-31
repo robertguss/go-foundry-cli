@@ -109,6 +109,62 @@ jobs:
       - name: Test
         run: go test -count=1 ./...
 
+  # go-foundry-cli-wet.5.1 — coverage gate. Thresholds are pinned to the
+  # current measured baseline; raise COVERAGE_CMDFOUNDRY_THRESHOLD as the
+  # cmd/foundry entry-point tests grow (target >=70%).
+  coverage:
+    name: coverage
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: "0"
+      CI: "true"
+      COVERAGE_TOTAL_THRESHOLD: "85.0"
+      COVERAGE_CMDFOUNDRY_THRESHOLD: "50.0"
+    steps:
+      - name: Checkout
+        # actions/checkout v5.1.0
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Set up Go
+        # actions/setup-go v6.5.0
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Generate coverage profile and HTML report
+        run: |
+          set -euo pipefail
+          # Serial execution keeps the merged coverage profile deterministic and
+          # avoids shared temp-directory races between testscript suites.
+          go test -count=1 -timeout 15m -p 1 -parallel 1 -coverprofile=coverage.out ./... > coverage.log
+          go tool cover -html=coverage.out -o coverage.html
+
+      - name: Check coverage thresholds
+        run: |
+          set -euo pipefail
+          total=$(go tool cover -func=coverage.out | awk '/^total:/{gsub(/%/,"",$3); print $3}')
+          cmd_line=$(grep -E 'github.com/robertguss/go-foundry-cli/cmd/foundry.*coverage:' coverage.log | tail -1 || true)
+          cmd=0
+          if [ -n "$cmd_line" ]; then
+            cmd=$(echo "$cmd_line" | sed -E 's/.*coverage: ([0-9.]+)%.*/\1/')
+          fi
+          echo "total coverage: ${total}% (threshold: ${COVERAGE_TOTAL_THRESHOLD}%)"
+          echo "cmd/foundry coverage: ${cmd}% (threshold: ${COVERAGE_CMDFOUNDRY_THRESHOLD}%)"
+          awk -v got="$total" -v want="$COVERAGE_TOTAL_THRESHOLD" 'BEGIN { if (got+0 < want+0) { printf "FAIL: total coverage %s%% < %s%%\n", got, want; exit 1 } }'
+          awk -v got="$cmd" -v want="$COVERAGE_CMDFOUNDRY_THRESHOLD" 'BEGIN { if (got+0 < want+0) { printf "FAIL: cmd/foundry coverage %s%% < %s%%\n", got, want; exit 1 } }'
+
+      - name: Upload coverage HTML report
+        if: always()
+        # actions/upload-artifact v5.0.0
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: coverage-report
+          path: |
+            coverage.html
+            coverage.out
+          if-no-files-found: warn
+
   # Linux race (Section 47.1). Preflight when C toolchain missing.
   race:
     name: linux-race
