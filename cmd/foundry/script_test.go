@@ -101,7 +101,8 @@ func TestPlanGenerateEquality(t *testing.T) {
 // Coverage (testdata/generate/*.txt):
 //
 //	clean success default/strict, double-generation plan equality,
-//	pre-existing destination exit 2, quiet/progress names.
+//	pre-existing destination exit 2, quiet/progress names,
+//	TUI smoke success + TUI double-generation (hrc / afh).
 //
 // Full matrix (cancel/stream/injection/REQ-133/go test) lives under
 // integration/generate/. Requires a working Go toolchain on PATH.
@@ -144,7 +145,7 @@ func planGenerateSetup(e *testscript.Env, repo string) error {
 	return nil
 }
 
-// generateE2ESetup is planGenerateSetup + nogit fixture for j8h.2 scripts.
+// generateE2ESetup is planGenerateSetup + nogit + TUI smoke fixtures (j8h.2 / hrc).
 func generateE2ESetup(e *testscript.Env, repo string) error {
 	if err := generateHostSetup(e, repo, "foundry-gen-"); err != nil {
 		return err
@@ -165,6 +166,37 @@ profiles = []
 init = false
 `)
 	if err := os.WriteFile(nogit, body, 0o644); err != nil {
+		return err
+	}
+	// TUI smoke fixture (afh / hrc) — git init true for success path.
+	smokeTUI := filepath.Join(e.WorkDir, "fixtures", "smoke-tui.toml")
+	tuiBody := []byte(`schema = 1
+name = "foundry-smoke-tui"
+module = "github.com/example/foundry-smoke-tui"
+description = "generate e2e TUI smoke"
+archetype = "tui"
+destination = "./foundry-smoke-tui"
+profiles = []
+[git]
+init = true
+initial_branch = "main"
+`)
+	if err := os.WriteFile(smokeTUI, tuiBody, 0o644); err != nil {
+		return err
+	}
+	// TUI double-generation with git.init=false.
+	tuiNogit := filepath.Join(e.WorkDir, "fixtures", "smoke-tui-nogit.toml")
+	tuiNogitBody := []byte(`schema = 1
+name = "foundry-smoke-tui"
+module = "github.com/example/foundry-smoke-tui"
+description = "generate e2e TUI double-generation git.init=false"
+archetype = "tui"
+destination = "./foundry-smoke-tui"
+profiles = []
+[git]
+init = false
+`)
+	if err := os.WriteFile(tuiNogit, tuiNogitBody, 0o644); err != nil {
 		return err
 	}
 	return nil
