@@ -1,4 +1,4 @@
-.PHONY: build test fmt vet hostile sentinel race integration perf
+.PHONY: build test fmt vet hostile sentinel race integration perf flaky
 
 # Default fast feedback loop (mirrors CI unit job).
 build:
@@ -37,6 +37,12 @@ race:
 integration:
 	go test -count=1 -timeout 15m ./integration/generate/
 	go test -count=1 -timeout 10m ./integration/dogfood/
+
+# Non-blocking flaky-test detector: runs key suites with -count=5, uploads a
+# JSON/text report, and exits non-zero only when a flake is found. CI runs this
+# with continue-on-error: true; locally it is informational.
+flaky:
+	./scripts/flaky-detect.sh
 
 perf:
 	./scripts/perf/capture-baselines.sh
