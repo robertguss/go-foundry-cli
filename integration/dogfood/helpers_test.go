@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -69,16 +70,50 @@ func privateParent(t *testing.T) string {
 	return dir
 }
 
-// pinnedGoBinary returns an absolute go that reports go1.26.5, or "".
+// pinnedGoBinary returns an absolute go1.26.x toolchain binary usable for
+// integration tests, or "" if none is discoverable (bead go-foundry-cli-wet.3.1).
+//
+// FOUNDRY_GO_BIN, when set, is trusted directly (docs/dev/testing.md /
+// dogfood/README.md "Exact go1.26.5" override) — no version probing, so an
+// operator-provided toolchain always wins. Otherwise this probes toolchain
+// module-cache installs (any GOOS/GOARCH, any go1.26 patch — not just the
+// exact go.mod-pinned go1.26.5) plus common system install locations, then
+// falls back to PATH. Accepting the whole go1.26.x line here (rather than
+// only go1.26.5) avoids spurious skips on typical dev machines running a
+// slightly different 1.26 patch; catalog/versions.toml + go.mod remain the
+// single source of truth for the exact generated-project pin.
 func pinnedGoBinary(t *testing.T) string {
 	t.Helper()
-	candidates := []string{
-		filepath.Join(os.Getenv("HOME"), "go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.5.linux-amd64/bin/go"),
-		"/usr/local/go/bin/go",
+	home := os.Getenv("HOME")
+	if override := os.Getenv("FOUNDRY_GO_BIN"); override != "" {
+		if st, err := os.Stat(override); err == nil && !st.IsDir() {
+			return override
+		}
+		t.Logf("FOUNDRY_GO_BIN=%q is not a usable file; falling back to discovery", override)
 	}
+
+	var candidates []string
+	if home != "" {
+		modCache := os.Getenv("GOMODCACHE")
+		if modCache == "" {
+			modCache = filepath.Join(home, "go", "pkg", "mod")
+		}
+		pattern := filepath.Join(modCache, "golang.org",
+			"toolchain@v0.0.1-go1.26.*."+runtime.GOOS+"-"+runtime.GOARCH, "bin", "go")
+		if matches, err := filepath.Glob(pattern); err == nil {
+			candidates = append(candidates, matches...)
+		}
+	}
+	candidates = append(candidates,
+		"/usr/local/go/bin/go",
+		"/opt/homebrew/bin/go",
+		"/usr/local/bin/go",
+	)
 	if p, err := exec.LookPath("go"); err == nil {
 		candidates = append(candidates, p)
 	}
+
+	verRE := regexp.MustCompile(`go1\.26(\.\d+)?\b`)
 	for _, c := range candidates {
 		if c == "" {
 			continue
@@ -89,14 +124,14 @@ func pinnedGoBinary(t *testing.T) string {
 		cmd := exec.Command(c, "version")
 		cmd.Env = []string{
 			"PATH=" + filepath.Dir(c),
-			"HOME=" + os.Getenv("HOME"),
+			"HOME=" + home,
 			"GOTOOLCHAIN=local",
 		}
 		out, err := cmd.CombinedOutput()
 		if err != nil {
 			continue
 		}
-		if strings.Contains(string(out), "go1.26.5") {
+		if verRE.Match(out) {
 			return c
 		}
 	}
@@ -112,7 +147,7 @@ func dogfoodOpts(t *testing.T, goBin string) cli.Options {
 	// Prepend pinned go so production LookPath and child tools see go1.26.5.
 	path := filepath.Dir(goBin) + string(os.PathListSeparator) + firstNonEmpty(os.Getenv("PATH"), "/usr/bin:/bin")
 	t.Setenv("PATH", path)
-	t.Setenv("GOROOT", filepath.Dir(filepath.Dir(goBin)))
+	t.Setenv("GOROOT", resolveGoroot(goBin))
 	t.Setenv("GOTOOLCHAIN", "local")
 
 	return cli.Options{
@@ -283,12 +318,26 @@ func runBin(t *testing.T, bin string, args ...string) (stdout, stderr string, co
 	return outB.String(), errB.String(), code
 }
 
+// resolveGoroot derives GOROOT from goBin, resolving symlinks first
+// (bead go-foundry-cli-wet.3.1): many system installs (e.g. Homebrew's
+// /opt/homebrew/bin/go) are a symlink into a Cellar path, and naively taking
+// two directories up from the symlink itself yields a bogus GOROOT (e.g.
+// "/opt"), which breaks `go vet`/`go test` ("no such tool"). Falls back to
+// the naive two-dirs-up computation if symlink resolution fails.
+func resolveGoroot(goBin string) string {
+	real, err := filepath.EvalSymlinks(goBin)
+	if err != nil || real == "" {
+		real = goBin
+	}
+	return filepath.Dir(filepath.Dir(real))
+}
+
 func cleanGoEnv(t *testing.T, goBin, home string) []string {
 	t.Helper()
 	return []string{
 		"HOME=" + home,
 		"PATH=" + filepath.Dir(goBin) + string(os.PathListSeparator) + "/usr/bin:/bin",
-		"GOROOT=" + filepath.Dir(filepath.Dir(goBin)),
+		"GOROOT=" + resolveGoroot(goBin),
 		"GOPATH=" + firstNonEmpty(os.Getenv("GOPATH"), filepath.Join(home, "go")),
 		"GOMODCACHE=" + firstNonEmpty(os.Getenv("GOMODCACHE"), filepath.Join(home, "go", "pkg", "mod")),
 		"GOCACHE=" + t.TempDir(),

@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"sort"
 	"strings"
@@ -415,17 +416,58 @@ func nonGitTreeDigest(t *testing.T, root string) (map[string]string, string, []s
 	return digests, hex.EncodeToString(h.Sum(nil)), paths
 }
 
-// pinnedGoBinary returns an absolute go that reports go1.26.5, or "".
+// pinnedGoBinary returns an absolute go1.26.x toolchain binary usable for
+// integration tests, or "" if none is discoverable (bead go-foundry-cli-wet.3.1).
+//
+// FOUNDRY_GO_BIN, when set, is trusted directly (docs/dev/testing.md /
+// dogfood/README.md "Exact go1.26.5" override) — no version probing, so an
+// operator-provided toolchain always wins. Otherwise this probes toolchain
+// module-cache installs (any GOOS/GOARCH, any go1.26 patch — not just the
+// exact go.mod-pinned go1.26.5) plus common system install locations, then
+// falls back to PATH. Accepting the whole go1.26.x line here (rather than
+// only go1.26.5) avoids spurious skips on typical dev machines running a
+// slightly different 1.26 patch; catalog/versions.toml + go.mod remain the
+// single source of truth for the exact generated-project pin.
 func pinnedGoBinary(t *testing.T) string {
 	t.Helper()
-	// Prefer toolchain module install (reliable GOROOT when run with clean env).
-	candidates := []string{
-		filepath.Join(os.Getenv("HOME"), "go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.5.linux-amd64/bin/go"),
-		"/usr/local/go/bin/go",
+	return discoverPinnedGoBinary(t)
+}
+
+var goVersionLineRE = regexp.MustCompile(`go1\.26(\.\d+)?\b`)
+
+// discoverPinnedGoBinary implements pinnedGoBinary's search; factored out so
+// integration/fixtures and integration/dogfood share identical behavior.
+func discoverPinnedGoBinary(t *testing.T) string {
+	t.Helper()
+	if override := os.Getenv("FOUNDRY_GO_BIN"); override != "" {
+		if st, err := os.Stat(override); err == nil && !st.IsDir() {
+			return override
+		}
+		t.Logf("FOUNDRY_GO_BIN=%q is not a usable file; falling back to discovery", override)
 	}
+
+	var candidates []string
+	home := os.Getenv("HOME")
+	if home != "" {
+		modCache := os.Getenv("GOMODCACHE")
+		if modCache == "" {
+			modCache = filepath.Join(home, "go", "pkg", "mod")
+		}
+		pattern := filepath.Join(modCache, "golang.org",
+			"toolchain@v0.0.1-go1.26.*."+runtime.GOOS+"-"+runtime.GOARCH, "bin", "go")
+		if matches, err := filepath.Glob(pattern); err == nil {
+			candidates = append(candidates, matches...)
+		}
+	}
+	candidates = append(candidates,
+		"/usr/local/go/bin/go",
+		"/opt/homebrew/bin/go",
+		"/usr/local/bin/go",
+	)
 	if p, err := exec.LookPath("go"); err == nil {
 		candidates = append(candidates, p)
 	}
+
 	for _, c := range candidates {
 		if c == "" {
 			continue
@@ -437,7 +479,7 @@ func pinnedGoBinary(t *testing.T) string {
 		if err != nil {
 			continue
 		}
-		if strings.Contains(string(out), "go1.26.5") {
+		if goVersionLineRE.Match(out) {
 			return c
 		}
 	}

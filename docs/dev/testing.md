@@ -228,11 +228,30 @@ e2e matrix or hostile suite. Phase 2 exit (`5pr`) still requires both.
 | Inputs | `dogfood/repo-map/` + smoke fixture | specs + post-generate overlays only |
 | Evidence | `docs/evidence/dogfood-cli-*.md` | plan_sha256, timings, REQ-247 seeds |
 
-Requires pinned **go1.26.5** (catalog exact). Resolution:
+Requires pinned **go1.26.5** (catalog exact) for the *generated project's*
+toolchain pin. The Go integration tests' own toolchain-discovery helper
+(`pinnedGoBinary()` in `integration/fixtures/helpers_test.go` and
+`integration/dogfood/helpers_test.go`, bead `go-foundry-cli-wet.3.1`)
+resolves in this order:
 
-- `FOUNDRY_GO_BIN` absolute override, or
-- auto-discovery under `$GOMODCACHE` / `$HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.5.*`, or
-- matching `PATH` entry (probed with `GOTOOLCHAIN=local`)
+- `FOUNDRY_GO_BIN` absolute override — trusted directly, no version probing.
+- toolchain module-cache glob under `$GOMODCACHE` (any `GOOS`/`GOARCH`, any
+  `go1.26.x` patch — not only `.5`), then `/usr/local/go/bin/go`,
+  `/opt/homebrew/bin/go`, `/usr/local/bin/go`, then `PATH` (`exec.LookPath`).
+- accepts any **go1.26.x** patch (not only the exact `.5`) to avoid spurious
+  skips on typical dev machines running a slightly different 1.26 patch;
+  `catalog/versions.toml` + `go.mod` remain the single source of truth for
+  the exact generated-project pin.
+
+GOROOT for the discovered binary is derived by resolving symlinks first
+(`filepath.EvalSymlinks`) before taking two directories up — naively doing
+that on a symlink (e.g. Homebrew's `/opt/homebrew/bin/go` → Cellar) yields a
+bogus GOROOT and breaks `go vet`/`go test` with `no such tool "vet"`.
+
+CI: `actions/setup-go` with `go-version-file: go.mod` already installs the
+exact pinned toolchain for every job (including `golden-matrix`, which now
+also runs the dogfood suite — see below), so these tests exercise the real
+go1.26.5 in CI rather than skipping.
 
 See root README “Exact go1.26.5” and [`dogfood/README.md`](../../dogfood/README.md).
 Set `FOUNDRY_DOGFOOD_ARTIFACT_DIR` to capture script logs.

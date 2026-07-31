@@ -191,6 +191,13 @@ jobs:
           go test -count=1 ./integration/fixtures/ -run 'Golden|Smoke'
           go test -count=1 ./internal/archtest/ -run 'Golden|Quality'
 
+      # go-foundry-cli-wet.3.1: actions/setup-go above already installs the
+      # exact go.mod-pinned toolchain (go-version-file: go.mod), so this
+      # dogfood suite exercises the real pinned go1.26.5 instead of silently
+      # skipping (previously not run in CI at all).
+      - name: Dogfood suite (self-generation smoke)
+        run: go test -count=1 -timeout 10m ./integration/dogfood/
+
   # REQ-214 / go-foundry-cli-bhn — hostile env/config/template sentinel suite.
   sentinel:
     name: linux-hostile-sentinel
