@@ -113,3 +113,10 @@
 {"id":"int-2143e3cb","kind":"field_change","created_at":"2026-07-31T15:32:10.752121Z","actor":"Robert Guss","issue_id":"go-foundry-cli-usa","extra":{"field":"status","new_value":"closed","old_value":"open","reason":"Closed"}}
 {"id":"int-a68346c8","kind":"field_change","created_at":"2026-07-31T15:32:11.386884Z","actor":"Robert Guss","issue_id":"go-foundry-cli-zw9","extra":{"field":"status","new_value":"closed","old_value":"open","reason":"Closed"}}
 {"id":"int-cb71e1d6","kind":"field_change","created_at":"2026-07-31T15:32:12.023822Z","actor":"Robert Guss","issue_id":"go-foundry-cli-ozv","extra":{"field":"status","new_value":"closed","old_value":"open","reason":"Closed"}}
+{"id":"int-fd3f12e0","kind":"field_change","created_at":"2026-07-31T17:58:16.801183Z","actor":"Robert Guss","issue_id":"go-foundry-cli-wet.1.5","extra":{"field":"priority","new_value":"1","old_value":"2"}}
+{"id":"int-e4b42da4","kind":"field_change","created_at":"2026-07-31T17:58:17.269207Z","actor":"Robert Guss","issue_id":"go-foundry-cli-wet.2.4","extra":{"field":"priority","new_value":"1","old_value":"2"}}
+{"id":"int-5f47bc30","kind":"field_change","created_at":"2026-07-31T17:58:17.767712Z","actor":"Robert Guss","issue_id":"go-foundry-cli-wet.2.6","extra":{"field":"priority","new_value":"1","old_value":"2"}}
+{"id":"int-e194dcec","kind":"field_change","created_at":"2026-07-31T17:58:18.28065Z","actor":"Robert Guss","issue_id":"go-foundry-cli-wet.3.4","extra":{"field":"priority","new_value":"1","old_value":"2"}}
+{"id":"int-f8444554","kind":"field_change","created_at":"2026-07-31T17:58:18.799504Z","actor":"Robert Guss","issue_id":"go-foundry-cli-wet.3.5","extra":{"field":"priority","new_value":"1","old_value":"2"}}
+{"id":"int-fd055286","kind":"field_change","created_at":"2026-07-31T17:58:19.312241Z","actor":"Robert Guss","issue_id":"go-foundry-cli-wet.4.6","extra":{"field":"priority","new_value":"1","old_value":"2"}}
+{"id":"int-30d1113e","kind":"field_change","created_at":"2026-07-31T17:58:19.830652Z","actor":"Robert Guss","issue_id":"go-foundry-cli-wet.5","extra":{"field":"priority","new_value":"1","old_value":"2"}}
