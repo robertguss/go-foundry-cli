@@ -1,9 +1,10 @@
 catalog list prints every validated unit in the embedded catalog sorted by id
 (including core, archetypes, and catalogued profiles such as distribution).
 
-Catalog presence is not the same as generation-ready selection: MVP implements
-no optional profile (profiles = []); distribution remains catalogued for
-post-MVP (Phase 4) content and is rejected by resolve until implemented.
+Catalog presence is not the same as generation-ready selection: the only
+selectable optional profile is distribution (Phase 4), which requires
+visibility=public and a github.com/<owner>/<name> module path. Recipes
+(configuration, local-persistence) are never generation-selectable.
 
 Write-free: no network, no filesystem writes, no subprocesses. Output is
 derived only from the embedded catalog.

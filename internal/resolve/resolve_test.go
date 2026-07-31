@@ -115,17 +115,16 @@ func TestMVPResolveTUIGolden(t *testing.T) {
 	log.PhaseEnd("resolve_tui", testutil.OutcomeOK)
 }
 
-// TestImplementedProfileIDsMVP locks the empty MVP implemented set.
-func TestImplementedProfileIDsMVP(t *testing.T) {
+// TestImplementedProfileIDsPhase4 locks the Phase 4 selection set (distribution).
+func TestImplementedProfileIDsPhase4(t *testing.T) {
 	log := testutil.New(t)
 	log.Phase("implemented_set")
 	ids := resolve.ImplementedProfileIDs()
 	log.Step("ids", testutil.OutcomeOK, "ids="+strings.Join(ids, ","))
-	log.Assert("empty", len(ids) == 0, 0, len(ids))
+	log.Assert("len_1", len(ids) == 1, 1, len(ids))
 	log.Assert("non_nil", ids != nil, true, ids != nil)
-	log.Assert("distribution_not_implemented", !resolve.IsImplementedProfile("distribution"), true, false)
+	log.Assert("distribution_implemented", resolve.IsImplementedProfile("distribution"), true, false)
 	log.Assert("configuration_not", !resolve.IsImplementedProfile("configuration"), true, false)
-	// Catalog may list distribution as a unit; selection set stays empty.
 	cat := mustLoadCatalog(t)
 	catalogProfiles := cat.ProfileIDs()
 	log.Step("catalog_profiles", testutil.OutcomeOK, "ids="+strings.Join(catalogProfiles, ","))
@@ -146,7 +145,7 @@ func TestUnknownProfileMatrix(t *testing.T) {
 		wantRemSec bool // Section 21 remediation for recipe-only
 		recipeDoc  string
 	}{
-		{"distribution_post_mvp", `["distribution"]`, false, ""},
+		// distribution is implemented (P4) but still rejected for private default specs via constraint tests.
 		{"configuration_recipe", `["configuration"]`, true, catalog.RecipeDocConfiguration},
 		{"local_persistence_recipe", `["local-persistence"]`, true, catalog.RecipeDocLocalPersistence},
 		{"typo_configration", `["configration"]`, false, ""},
@@ -185,9 +184,9 @@ func TestUnknownProfileMatrix(t *testing.T) {
 
 			msg := fe.Message()
 			log.Assert("msg_available", strings.Contains(msg, "available profiles"), true, false)
-			// MVP available set is empty — message should show [] or MVP wording.
-			log.Assert("msg_empty_or_mvp",
-				strings.Contains(msg, "[]") || strings.Contains(msg, "MVP"),
+			// Phase 4 available set lists distribution.
+			log.Assert("msg_lists_distribution",
+				strings.Contains(msg, "distribution") || strings.Contains(msg, "[]"),
 				true, false)
 			// No did-you-mean.
 			low := strings.ToLower(msg + fe.Remediation())

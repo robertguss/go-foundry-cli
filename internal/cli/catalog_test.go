@@ -270,18 +270,16 @@ func TestCatalogDigestMatchesVersion(t *testing.T) {
 	log.PhaseEnd("digest_match", testutil.OutcomeOK)
 }
 
-// TestCatalogMVPProfilesEmptyDocuments documents that MVP implements no
-// optional profile: distribution is catalogued (list/show) but not selectable
-// (resolve.ImplementedProfileIDs empty) until Phase 4.
-func TestCatalogMVPProfilesEmptyDocuments(t *testing.T) {
+// TestCatalogPhase4DistributionSelectable documents that distribution is
+// catalogued and generation-selectable (Phase 4) while recipes are not.
+func TestCatalogPhase4DistributionSelectable(t *testing.T) {
 	log := testutil.New(t)
-	log.Phase("mvp_profiles")
+	log.Phase("p4_profiles")
 
 	impl := resolve.ImplementedProfileIDs()
-	log.Assert("implemented_empty", len(impl) == 0, 0, len(impl))
-	log.Assert("distribution_not_impl", !resolve.IsImplementedProfile("distribution"), true, false)
+	log.Assert("implemented_has_distribution", resolve.IsImplementedProfile("distribution"), true, false)
+	log.Assert("implemented_len", len(impl) == 1, 1, len(impl))
 
-	// Catalog still lists distribution for post-MVP content discovery.
 	res := runCLI(t, "catalog", "list", "--output", "json")
 	log.Assert("list_0", res.Code == 0, 0, res.Code)
 	log.Assert("lists_distribution", strings.Contains(res.Stdout, `"id":"distribution"`), true, res.Stdout)
@@ -293,17 +291,16 @@ func TestCatalogMVPProfilesEmptyDocuments(t *testing.T) {
 	log.Assert("no_configuration", !strings.Contains(res.Stdout, `"id":"configuration"`), true, false)
 	log.Assert("no_local_persistence", !strings.Contains(res.Stdout, `"id":"local-persistence"`), true, false)
 
-	// Help documents the MVP empty selection boundary.
 	help := runCLI(t, "catalog", "list", "--help")
 	log.Assert("help_0", help.Code == 0, 0, help.Code)
-	log.Assert("help_mvp_empty",
-		strings.Contains(help.Stdout, "profiles = []") || strings.Contains(help.Stdout, "no optional profile"),
+	log.Assert("help_distribution",
+		strings.Contains(help.Stdout, "distribution"),
 		true, help.Stdout)
-	log.Assert("help_post_mvp",
-		strings.Contains(help.Stdout, "post-MVP") || strings.Contains(help.Stdout, "Phase 4"),
+	log.Assert("help_phase4_or_public",
+		strings.Contains(help.Stdout, "Phase 4") || strings.Contains(help.Stdout, "public"),
 		true, help.Stdout)
 
-	log.PhaseEnd("mvp_profiles", testutil.OutcomeOK)
+	log.PhaseEnd("p4_profiles", testutil.OutcomeOK)
 }
 
 // TestCatalogCommandsWriteFree proves list/show are write-free product paths:

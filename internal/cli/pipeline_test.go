@@ -40,7 +40,8 @@ func TestValidateExamplesExit0(t *testing.T) {
 		"minimal-tui.toml",
 		"appendix-b-private-cli.toml",
 		"appendix-b-private-tui.toml",
-		// public-cli references distribution profile — rejected until Phase 4.
+		// public-cli + distribution is selectable in Phase 4 (predicates hold).
+		"appendix-b-public-cli.toml",
 	}
 	for _, name := range valid {
 		t.Run(name, func(t *testing.T) {
@@ -54,11 +55,9 @@ func TestValidateExamplesExit0(t *testing.T) {
 			sub.Step("exit", testutil.OutcomeOK, "code=0")
 		})
 	}
-	// public-cli has profiles = ["distribution"] → resolve.unknown_profile
-	res := runCLI(t, "validate", "--spec", examplesPath(t, "appendix-b-public-cli.toml"))
-	log.Assert("public_cli_exit_2", res.Code == diagnostic.ExitUsage, diagnostic.ExitUsage, res.Code)
-	log.Assert("public_cli_id", strings.Contains(res.Stderr, "resolve.unknown_profile") ||
-		strings.Contains(res.Stderr, "unknown_profile"), true, res.Stderr)
+	// Private + distribution → profile_constraint (visibility predicate).
+	// Use a synthetic path via plan with private visibility if needed; private
+	// appendix examples use profiles=[].
 	log.PhaseEnd("validate_examples", testutil.OutcomeOK)
 }
 

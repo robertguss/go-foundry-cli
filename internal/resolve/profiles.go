@@ -8,18 +8,15 @@ import (
 
 // implementedProfileIDs is the closed generation-selectable profile set.
 //
-// Empty in MVP: only profiles = [] succeeds (Section 14.3, Section 20).
-// distribution is catalogued for post-MVP content but is NOT implemented for
-// selection until Phase 4 (bead: fail closed with available set).
-//
-// Do not derive this from Catalog.ProfileIDs() — catalog presence ≠
-// generation-ready implementation.
+// Phase 4: distribution is selectable when predicates hold (public +
+// github.com module path). Do not derive this from Catalog.ProfileIDs() —
+// catalog presence ≠ generation-ready implementation.
 var implementedProfileIDs = []string{
-	// Phase 4: "distribution",
+	"distribution",
 }
 
 // ImplementedProfileIDs returns a sorted copy of profile IDs that Resolve
-// accepts for generation selection. Empty in MVP.
+// accepts for generation selection.
 func ImplementedProfileIDs() []string {
 	out := make([]string, len(implementedProfileIDs))
 	copy(out, implementedProfileIDs)

@@ -34,7 +34,12 @@ core/files/internal/version/version_test.go.static
 core/files/workflows/ci.yml.tmpl
 core/files/workflows/strict.yml.tmpl
 core/manifest.toml
+profiles/distribution/files/CONTRIBUTING.md.tmpl
+profiles/distribution/files/SECURITY.md.tmpl
+profiles/distribution/files/goreleaser.yaml.tmpl
 profiles/distribution/files/releasing.md
+profiles/distribution/files/workflows/dependency-review.yml.tmpl
+profiles/distribution/files/workflows/release.yml.tmpl
 profiles/distribution/manifest.toml
 schemas/catalog-manifest.md
 versions.toml

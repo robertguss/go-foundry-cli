@@ -15,8 +15,8 @@ import (
 // Pure: no FS/env/subprocess/clock/logging/output. Safe for concurrent use
 // with immutable inputs.
 //
-// MVP: only an empty profiles list succeeds; any non-empty selection fails
-// with resolve.unknown_profile and the sorted available set (empty).
+// Phase 4: ImplementedProfileIDs includes "distribution". Unknown IDs fail
+// with resolve.unknown_profile and the sorted available set.
 func Resolve(vs *spec.ValidatedSpecification, cat *catalog.Catalog) (*ResolvedProject, error) {
 	return resolveFlat(vs, cat, ImplementedProfileIDs())
 }
