@@ -39,6 +39,35 @@ Implementation authority:
 Default `go test ./...` must stay green without extra tags. Product builds use
 `CGO_ENABLED=0`; race is the sole CGO exception (Section 44.3).
 
+### Default-suite policy: hostile fsx & sentinel (`wet.4.6`)
+
+**Decision:** the REQ-214 sentinel suite (`integration/hostile/sentinel`,
+`integration/hostile/e2`, and the `Sentinel*`/`ProcessTree*` cases in
+`internal/toolrun`) stays in the **default** `go test ./...` suite. It is
+constrained only by `//go:build unix`, needs no elevated privileges or
+special mounts, and runs in ~1s on both macOS and Linux — keeping it default
+maximizes coverage on every `go test ./...` invocation without hurting the
+fast feedback loop. The REQ-213 hostile filesystem suite
+(`integration/hostile/fsx` and the `hostile`-tagged cases in
+`internal/fsx`) stays **behind the `hostile` build tag** and is excluded
+from the default suite: it probes ENOSPC/read-only/multi-filesystem
+behavior (`FOUNDRY_FSX_ROOTS`) that on Linux CI runners is exercised via
+scratch mounts, and on developer macOS machines may require `sudo`
+(`hdiutil`/loopback mounts) that we do not want to force on every
+`go test ./...` run.
+
+Given that split:
+
+- Run everything fast-and-default: `go test -count=1 ./...` (includes
+  sentinel/e1-e5, excludes hostile-tagged fsx).
+- Run the hostile fsx suite locally in one command: `make hostile`.
+- Run just the sentinel/E2 slice in isolation: `make sentinel`.
+- CI keeps its dedicated tagged jobs regardless of this policy: `sentinel`
+  (`linux-hostile-sentinel`) and `hostile-fsx` (`linux-hostile-fsx`) in
+  [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml); the `unit`
+  job's `go test -count=1 ./...` on `ubuntu-latest`/`macos-latest` already
+  covers sentinel/e1-e5 as part of the default suite on both platforms.
+
 ## Step logger (`internal/testutil`)
 
 Multi-step tests **must** use the structured step logger. Trivial table rows

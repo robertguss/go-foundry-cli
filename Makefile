@@ -1,0 +1,42 @@
+.PHONY: build test fmt vet hostile sentinel race integration perf
+
+# Default fast feedback loop (mirrors CI unit job).
+build:
+	CGO_ENABLED=0 go build -o /tmp/foundry ./cmd/foundry
+
+test:
+	go test -count=1 ./...
+
+fmt:
+	gofmt -l .
+
+vet:
+	go vet ./...
+
+# go-foundry-cli-wet.4.6 — one-command local runner for the tagged hostile
+# fsx suite. Kept out of the default `make test` / `go test ./...` because
+# REQ-213 probes may exercise multi-FS mounts (FOUNDRY_FSX_ROOTS) that are
+# not universally available on developer machines. See docs/dev/testing.md
+# ("Default-suite policy: hostile fsx & sentinel") for the full rationale.
+hostile:
+	go test -tags=hostile -count=1 -timeout 180s -v ./integration/hostile/fsx/
+	go test -tags=hostile -count=1 -timeout 120s ./internal/fsx/ -run 'Hostile|Commit|Transaction|Preserve|Static|Parent|Stage|Classify'
+
+# Sentinel (REQ-214) already runs under default `go test ./...` on unix
+# (build-constrained by `//go:build unix`, no mounts/sudo required). This
+# target is a convenience for running just the sentinel/E2 slice in
+# isolation, e.g. while iterating on toolrun env construction.
+sentinel:
+	go test -count=1 -timeout 180s ./internal/toolrun/ -run 'Sentinel|ProcessTree|ConstructGoEnv|ConstructGitEnv|Allowlist'
+	go test -count=1 -timeout 180s -v ./integration/hostile/sentinel/
+	go test -count=1 -timeout 180s ./integration/hostile/e2/
+
+race:
+	CGO_ENABLED=1 go test -count=1 -race ./...
+
+integration:
+	go test -count=1 -timeout 15m ./integration/generate/
+	go test -count=1 -timeout 10m ./integration/dogfood/
+
+perf:
+	./scripts/perf/capture-baselines.sh
