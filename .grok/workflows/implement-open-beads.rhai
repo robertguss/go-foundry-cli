@@ -12,8 +12,8 @@
 //   ids             — array of specific bead IDs to implement (skips discover filter
 //                     except claim/show; still processes one at a time)
 //   discover_only   — true: inventory ready work and exit without implementing
-//   allow_git_commit — true: allow git commit after each closed bead (default false;
-//                     matches conservative/minimal Beads profile)
+//   allow_git_commit — true: allow git commit after each closed bead (default true;
+//                     project policy: commit after each completed bead; no push unless asked)
 //   allow_git_push  — true: allow git push (default false; requires allow_git_commit)
 //   include_epics   — true: allow claiming leaf epics with zero open children
 //                     (default false — skip all issue_type=epic)
@@ -85,7 +85,7 @@ let max_beads = 50;
 let max_rounds = 80;
 let max_priority = 4;
 let discover_only = false;
-let allow_git_commit = false;
+let allow_git_commit = true;
 let allow_git_push = false;
 let include_epics = false;
 let forced_ids = [];
@@ -126,8 +126,11 @@ project_rules += "10. Do NOT use TodoWrite/markdown TODOs for tracking; Beads is
 
 let git_rules = "";
 if allow_git_commit {
-    git_rules += "GIT: You MAY commit after a successful close. Use HEREDOC commit messages. ";
-    git_rules += "Never update git config. Never force-push. Never amend unless conditions met.\n";
+    git_rules += "GIT (mandatory): After you close a bead, immediately create ONE git commit for that bead's ";
+    git_rules += "changes only (do not batch multiple beads). Use HEREDOC commit messages that cite the bead id ";
+    git_rules += "and title. Stage only files for this bead; leave unrelated WIP unstaged. ";
+    git_rules += "Never update git config. Never force-push. Never amend unless conditions met. ";
+    git_rules += "Do not commit secrets.\n";
     if allow_git_push {
         git_rules += "GIT: You MAY `git push` after commit when the remote is set up.\n";
     } else {
