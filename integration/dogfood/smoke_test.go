@@ -3,6 +3,7 @@ package dogfood_test
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -133,4 +134,92 @@ func TestDogfoodSmokeCLI(t *testing.T) {
 	log.Step("bypass_demand", testutil.OutcomeInfo, "none")
 	log.Step("preserved_stage_cleanup", testutil.OutcomeInfo, "none_encountered")
 	log.PhaseEnd("measurements_seed", testutil.OutcomeOK)
+}
+
+// isNetworkRelated reports whether a failure message looks like a transient or
+// absent-network failure when running govulncheck. It is intentionally broad so
+// local dev machines without network skip cleanly; CI runs with network.
+func isNetworkRelated(msg string) bool {
+	m := strings.ToLower(msg)
+	for _, tok := range []string{
+		"connection refused", "connection reset", "timeout", "no such host",
+		"temporary failure", "network is unreachable", "x509:", "certificate",
+		"dial tcp", "i/o timeout", "no route to host",
+	} {
+		if strings.Contains(m, tok) {
+			return true
+		}
+	}
+	return false
+}
+
+// TestDogfoodSmokeCLI_StrictVerify exercises the strict verification path
+// (staticcheck + govulncheck) on a real generate. The govulncheck step may
+// require outbound network access to fetch the vulnerability DB; when that
+// fails for network reasons the test skips rather than failing (REQ-247).
+func TestDogfoodSmokeCLI_StrictVerify(t *testing.T) {
+	log := testutil.New(t)
+	goBin := pinnedGoBinary(t)
+	if goBin == "" {
+		log.Skip("pinned go1.26.x toolchain not found on host")
+		return
+	}
+
+	// Confirm govulncheck is on PATH. Do not require network here.
+	if _, err := exec.LookPath("govulncheck"); err != nil {
+		log.Skip("govulncheck not on PATH: " + err.Error())
+		return
+	}
+
+	log.Phase("arrange")
+	log.Fixture("spec", "integration/fixtures/foundry-smoke-cli/foundry.toml")
+	log.Inputs(map[string]string{
+		"project":   "foundry-smoke-cli",
+		"archetype": "cli",
+		"verify":    "strict",
+		"go":        goBin,
+	})
+	opts := dogfoodOpts(t, goBin)
+	parent := privateParent(t)
+	// The destination basename must equal the project name in the spec.
+	dest := filepath.Join(parent, "foundry-smoke-cli")
+	log.NotePath(dest)
+	log.PhaseEnd("arrange", testutil.OutcomeOK)
+
+	log.Phase("generate_strict")
+	res := runCLI(t, t.Context(), opts,
+		"generate",
+		"--spec", smokeSpec(t),
+		"--dest", dest,
+		"--verify", "strict",
+	)
+	logProc(log, "generate_strict", res, 0)
+
+	if res.Code != 0 {
+		if isNetworkRelated(res.Stderr + res.Stdout) {
+			log.Skip("strict verify skipped: govulncheck network dependency unavailable")
+			return
+		}
+		// logProc already failed the test for the non-zero exit.
+		return
+	}
+
+	log.Phase("exercise")
+	if _, err := os.Stat(filepath.Join(dest, "go.mod")); err != nil {
+		log.Fail("dest_go_mod", err.Error())
+	}
+	goTestClean(t, dest, goBin)
+	log.Step("go_test", testutil.OutcomeOK, "green")
+
+	bin := filepath.Join(dest, "foundry-smoke-cli")
+	goBuild(t, dest, goBin, "./cmd/foundry-smoke-cli", bin)
+	log.Step("go_build", testutil.OutcomeOK, "cmd/foundry-smoke-cli")
+
+	helpOut, helpErr, helpCode := runBin(t, bin, "--help")
+	log.Assert("help_exit", helpCode == 0, 0, helpCode)
+	log.Assert("help_has_version", strings.Contains(helpOut, "version"), true, strings.Contains(helpOut, "version"))
+	if helpErr != "" {
+		log.Step("help_stderr", testutil.OutcomeInfo, capBody(helpErr, 200))
+	}
+	log.PhaseEnd("exercise", testutil.OutcomeOK)
 }

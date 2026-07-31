@@ -8,6 +8,10 @@
 #   ./scripts/dogfood-cli.sh
 #   FOUNDRY_DOGFOOD_ARTIFACT_DIR=docs/evidence/dogfood-cli-logs ./scripts/dogfood-cli.sh
 #   ./scripts/dogfood-cli.sh --with-repo-map
+#   ./scripts/dogfood-cli.sh --verify strict
+#
+# Strict verify runs go-staticcheck and go-govulncheck; govulncheck may require
+# outbound network access to fetch the vulnerability database.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -27,16 +31,28 @@ fail() {
 }
 
 WITH_REPO_MAP=0
-for arg in "$@"; do
-  case "$arg" in
+VERIFY=default
+while [[ $# -gt 0 ]]; do
+  case "$1" in
     --with-repo-map) WITH_REPO_MAP=1 ;;
+    --verify)
+      [[ $# -ge 2 ]] || fail "--verify requires an argument (default|strict)"
+      VERIFY="$2"
+      shift
+      ;;
+    --verify=*) VERIFY="${1#*=}" ;;
     -h|--help)
       sed -n '2,12p' "$0"
       exit 0
       ;;
-    *) fail "unknown arg: $arg" ;;
+    *) fail "unknown arg: $1" ;;
   esac
+  shift
 done
+
+if [[ "$VERIFY" != "default" && "$VERIFY" != "strict" ]]; then
+  fail "--verify must be 'default' or 'strict' (got $VERIFY)"
+fi
 
 # Prefer pinned go1.26.5 (catalog / Section 12). Nearby versions fail tool preflight.
 # Probe with GOTOOLCHAIN=local so ambient auto-toolchain does not mask mise 1.26.4.
@@ -103,7 +119,7 @@ SMOKE_DEST="$PARENT/foundry-smoke-cli"
 step generate_smoke_cold "spec=$SMOKE_SPEC dest=$SMOKE_DEST"
 START=$(date +%s%3N)
 set +e
-"$FOUNDRY_BIN" generate --spec "$SMOKE_SPEC" --dest "$SMOKE_DEST" --verify default
+"$FOUNDRY_BIN" generate --spec "$SMOKE_SPEC" --dest "$SMOKE_DEST" --verify "$VERIFY"
 GEN_EC=$?
 set -e
 END=$(date +%s%3N)
@@ -139,7 +155,7 @@ trap 'rm -rf "$PARENT" "$WARM_PARENT"' EXIT
 step generate_smoke_warm "dest=$WARM_PARENT/foundry-smoke-cli"
 START=$(date +%s%3N)
 set +e
-"$FOUNDRY_BIN" generate --spec "$SMOKE_SPEC" --dest "$WARM_PARENT/foundry-smoke-cli" --verify default
+"$FOUNDRY_BIN" generate --spec "$SMOKE_SPEC" --dest "$WARM_PARENT/foundry-smoke-cli" --verify "$VERIFY"
 GEN_EC=$?
 set -e
 END=$(date +%s%3N)
@@ -154,7 +170,7 @@ if [[ "$WITH_REPO_MAP" -eq 1 ]]; then
   step generate_repo_map "spec=$REPO_SPEC dest=$REPO_DEST"
   START=$(date +%s%3N)
   set +e
-  "$FOUNDRY_BIN" generate --spec "$REPO_SPEC" --dest "$REPO_DEST" --verify default
+  "$FOUNDRY_BIN" generate --spec "$REPO_SPEC" --dest "$REPO_DEST" --verify "$VERIFY"
   GEN_EC=$?
   set -e
   END=$(date +%s%3N)

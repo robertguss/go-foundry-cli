@@ -9,10 +9,10 @@ Sections 49, 52, 60; REQ-242, REQ-245, REQ-247.
 
 ## Sequence
 
-| Step | Artifact | Role |
-| ---- | -------- | ---- |
-| 1 | `integration/fixtures/foundry-smoke-cli/` | Disposable generate → build → test → help/version |
-| 2 | [`repo-map/`](repo-map/) | Real project: inventory CLI; first domain command added **manually** after generate |
+| Step | Artifact                                  | Role                                                                                |
+| ---- | ----------------------------------------- | ----------------------------------------------------------------------------------- |
+| 1    | `integration/fixtures/foundry-smoke-cli/` | Disposable generate → build → test → help/version                                   |
+| 2    | [`repo-map/`](repo-map/)                  | Real project: inventory CLI; first domain command added **manually** after generate |
 
 ## Independence (normative)
 
@@ -25,14 +25,14 @@ Sections 49, 52, 60; REQ-242, REQ-245, REQ-247.
 
 Foundry preflight requires **exact** `go1.26.5` (`catalog/versions.toml`). Host
 version managers often expose a nearby patch (e.g. mise `go@latest` → 1.26.4)
-while `cmd/go` under ambient `GOTOOLCHAIN=auto` may *report* 1.26.5 by
+while `cmd/go` under ambient `GOTOOLCHAIN=auto` may _report_ 1.26.5 by
 auto-downloading the module-cache toolchain — Foundry probes with
 `GOTOOLCHAIN=local` and rejects the nearby base.
 
-| Mechanism | Purpose |
-| --------- | ------- |
-| `FOUNDRY_GO_BIN` | Absolute path override; highest priority for the Foundry binary and dogfood/perf scripts |
-| Auto-discovery | `internal/toolrun.FindPinnedGoBinary`: module-cache toolchain, mise `1.26.5`, `/usr/local/go`, then matching `PATH` |
+| Mechanism           | Purpose                                                                                                              |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `FOUNDRY_GO_BIN`    | Absolute path override; highest priority for the Foundry binary and dogfood/perf scripts                             |
+| Auto-discovery      | `internal/toolrun.FindPinnedGoBinary`: module-cache toolchain, mise `1.26.5`, `/usr/local/go`, then matching `PATH`  |
 | Script `resolve_go` | `scripts/dogfood-cli.sh` / `scripts/perf/capture-baselines.sh` — same candidate order with `GOTOOLCHAIN=local` probe |
 
 ```bash
@@ -59,6 +59,10 @@ the pin is present in the module cache or via `FOUNDRY_GO_BIN`. If not, the
 # Script: generate smoke-cli into a temp parent, run its tests, exercise help/version
 # (resolves go1.26.5 via FOUNDRY_GO_BIN / module-cache / PATH)
 ./scripts/dogfood-cli.sh
+
+# Strict verify adds go-staticcheck and go-govulncheck; govulncheck requires
+# outbound network access to fetch the vulnerability database.
+./scripts/dogfood-cli.sh --verify strict
 
 # Go tests with step logger (complements j8h.2; does not replace it)
 go test -count=1 -timeout 10m ./integration/dogfood/
