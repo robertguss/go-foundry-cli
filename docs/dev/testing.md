@@ -17,7 +17,7 @@ Implementation authority:
 | Section 58 red-lines | `internal/archtest` (`CheckRedlines`) | included in `./...`; register at `docs/evidence/section-58-redlines.md` |
 | REQ→test matrix (DoD #2) | `internal/archtest` (`TestReqTraceability*`) | always-on completeness vs §53; phase-exit: `FOUNDRY_MATRIX_PHASE_EXIT=P1\|P2\|P3\|P4\|S6\|DoD`; register at `docs/evidence/req-traceability.md` |
 | Profile admission process (REQ-078 / §19.4) | `internal/archtest` (`TestProfileAdmissionDocHeadings`) | always-on heading/content check; process doc at `docs/dev/profile-admission.md` |
-| testscript e2e | `cmd/foundry/testdata/` | later beads (`5an.1`, `j8h.2`); skeleton only in P1.0 |
+| testscript e2e (write-free) | `cmd/foundry/testdata/writefree/` | `go test ./cmd/foundry -run TestWriteFree` (5an.1); generate e2e later (`j8h.2`) |
 | Hostile / evidence | `integration/hostile/e{1..5}` | `go test -count=1 ./integration/...` |
 | Race | CI / explicit | `CGO_ENABLED=1 go test -race` after compiler preflight |
 | Perf | tagged | `go test -tags=perf` (when benchmarks exist) |
@@ -84,12 +84,14 @@ lengths, and first/last lines **on failure only**.
   ```
 
 - **CI must never auto-update.** `internal/testutil` refuses updates when
-  `CI=true` even if `UPDATE_GOLDEN=1`.
+  `CI=true` even if `UPDATE_GOLDEN=1`. CI workflows must set `CI: "true"` and
+  must never set `UPDATE_GOLDEN` (enforced by `archtest.CheckGoldenDiscipline`).
 - Print every changed path (done by `CompareGolden`).
-- Bulk updates above a suite threshold require a second explicit opt-in
-  (suite-specific; not automatic).
+- Bulk updates above the documented suite threshold
+  (`archtest.GoldenBulkThreshold`, currently 20 files) require a second
+  explicit opt-in (suite-specific; not automatic).
 
-## Architecture tests
+## Architecture / purity / quality tests (P1.8)
 
 `internal/archtest` enforces:
 
@@ -98,6 +100,14 @@ lengths, and first/last lines **on failure only**.
 - Single `os.Exit` site: `cmd/foundry/main.go`
 - Cobra only from `cmd/foundry` / `internal/cli`
 - Section 42.3 layer direction when packages exist
+- Section 58 red-line negatives (`CheckRedlines`, consumed by `Check`)
+- Write-free purity (`CheckPurity`): P1 packages ban `net`/`os/exec`/`syscall`;
+  `internal/cli` allows `exec.LookPath` only (no `Command`/`Start`) — complements
+  write-free e2e purity audits
+- Golden CI discipline (`CheckGoldenDiscipline`)
+- P1 Appendix D registry completeness (`CheckP1RegistryCompleteness`)
+
+Super-suite: `go test ./internal/archtest -run TestP1QualitySuperSuite`.
 
 ## CI (minimal P1.0)
 
@@ -110,10 +120,32 @@ lengths, and first/last lines **on failure only**.
 Actions are full-SHA pinned with version comments (`catalog/versions.toml`).
 Full Section 47 matrix (macOS, race, hostile, Staticcheck) expands later.
 
+## Write-free e2e (`TestWriteFree`)
+
+Process-boundary scripts under `cmd/foundry/testdata/writefree/` exercise the
+real binary (via `testscript.Main` → `foundry`) for:
+
+- `version` / `catalog list|show` / `validate` / `plan`
+- examples/ + `testdata/specs/` fixtures (including invalids)
+- `--spec -` stdin, flag matrix, unimplemented profiles
+- `generate` Phase-1 hard-stop (zero filesystem mutation)
+- purity snapshots (no destination writes)
+
+Verbose step logs and Linux `strace` purity live in
+`cmd/foundry/writefree_e2e_test.go` (`TestWriteFreeVerboseDiagnostics`,
+`TestWriteFreePurityAudit`). Failure output includes argv, exit, stream
+digests, plan_sha256, and error ids so agents can fix without a debugger.
+
+```bash
+go test ./cmd/foundry -run TestWriteFree -count=1
+go test ./cmd/foundry -run 'TestWriteFreeVerbose|TestWriteFreePurity' -count=1 -v
+```
+
 ## Canonical commands
 
 ```bash
 go test -count=1 ./...
+go test ./cmd/foundry -run TestWriteFree -count=1
 go vet ./...
 gofmt -l .
 CGO_ENABLED=0 go build -o /tmp/foundry ./cmd/foundry

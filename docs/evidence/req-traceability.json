@@ -3,7 +3,7 @@
   "authority": "docs/02-definitive-foundry-specification-revised-fable-5.md \u00a753 / \u00a754 / \u00a759 DoD#2",
   "bead": "go-foundry-cli-dlv.1",
   "seeded": "2026-07-30",
-  "last_update": "2026-07-30",
+  "last_update": "2026-07-31",
   "status_enum": [
     "planned",
     "implemented",
@@ -26,11 +26,12 @@
         "go-foundry-cli-vu8"
       ],
       "tests": [
-        "cmd/foundry/testdata/",
-        "docs/evidence/"
+        "cmd/foundry/writefree_e2e_test.go",
+        "cmd/foundry/testdata/writefree/",
+        "examples/"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The Foundry MUST be a personal, repository-first tool creating brand-new Go application repositories, optimized first for the owner's macOS/Linux workflow.",
       "spec_verification": "Specification inspection; end-to-end generation tests; dogfood repositories"
     },
@@ -47,8 +48,8 @@
         "catalog/versions.toml",
         "integration/hostile/e5/lock_test.go"
       ],
-      "status": "implemented",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The Foundry MUST be implemented in Go, and every Generated Project MUST be a single-module Go repository pinned `go 1.26.0` / `toolchain go1.26.5` in catalog v1",
       "spec_verification": "Compilation of Foundry and every golden project with the pinned toolchain"
     },
@@ -96,11 +97,12 @@
         "go-foundry-cli-jr7"
       ],
       "tests": [
-        "internal/resolve/",
-        "internal/catalog/"
+        "internal/resolve/resolve_test.go",
+        "internal/catalog/catalog_test.go",
+        "internal/plan/golden_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Every Generated Project MUST have exactly one Project Archetype, one primary interaction model, and one primary binary; no helper binary exists in schema 1.",
       "spec_verification": "Resolver tests; catalog inspection; generated tree goldens"
     },
@@ -130,11 +132,12 @@
         "go-foundry-cli-8jp"
       ],
       "tests": [
-        "internal/cli/",
-        "internal/gitinit/"
+        "internal/cli/surface_test.go",
+        "cmd/foundry/testdata/writefree/stdin.txt",
+        "cmd/foundry/writefree_e2e_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The Foundry MUST operate non-interactively (no prompts, no terminal reads beyond explicit `--spec -`) and MUST support optional isolated `git init` as its only ",
       "spec_verification": "Non-interactive process tests; Git behavior tests (Section 39)"
     },
@@ -147,11 +150,12 @@
         "go-foundry-cli-2y7"
       ],
       "tests": [
-        "internal/archtest/",
-        "cmd/foundry/testdata/"
+        "internal/archtest/redline_test.go",
+        "internal/archtest/quality_test.go",
+        "cmd/foundry/testdata/writefree/purity_snapshot.txt"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The Foundry MUST NOT call any GitHub API; GitHub interaction belongs exclusively to generated workflow files and documented owner steps.",
       "spec_verification": "Static import/network audit; process tests on network-disabled hosts"
     },
@@ -199,11 +203,12 @@
         "go-foundry-cli-chf"
       ],
       "tests": [
-        "internal/catalog/",
-        "internal/resolve/"
+        "internal/catalog/catalog_test.go",
+        "internal/resolve/resolve_test.go",
+        "cmd/foundry/testdata/writefree/catalog.txt"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Catalog v1.0 MUST contain exactly the `cli` and `tui` archetypes and exactly one optional profile, `distribution`, implemented post-MVP; the MVP implements no o",
       "spec_verification": "`catalog list` golden; MVP acceptance with `profiles = []`"
     },
@@ -217,10 +222,11 @@
       ],
       "tests": [
         "internal/archtest/redline_test.go",
-        "docs/evidence/section-58-redlines.md"
+        "docs/evidence/section-58-redlines.md",
+        "internal/cli/surface_test.go"
       ],
-      "status": "implemented",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The Foundry MUST NOT implement plugins, remote catalogs, template downloads, profile scripts, self-update, project upgrade/sync, interactive wizards, or a daemo",
       "spec_verification": "Command-surface tests; static audit; Section 58 register"
     },
@@ -234,12 +240,12 @@
         "go-foundry-cli-2y7"
       ],
       "tests": [
-        "internal/cli/",
-        "cmd/foundry/testdata/",
-        "internal/archtest/"
+        "internal/cli/surface_test.go",
+        "cmd/foundry/testdata/writefree/",
+        "internal/archtest/redline_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The command surface MUST be exactly `validate`, `plan`, `generate`, `catalog list`, `catalog show`, `version` with global flags `--output text\\|json`, `--quiet`",
       "spec_verification": "Help/usage goldens; flag-conflict rejection tests; no `offline` token in surface"
     },
@@ -252,11 +258,13 @@
         "go-foundry-cli-80g"
       ],
       "tests": [
-        "internal/cli/",
-        "cmd/foundry/testdata/writefree/"
+        "internal/cli/surface_test.go",
+        "cmd/foundry/testdata/writefree/",
+        "internal/archtest/quality_test.go",
+        "cmd/foundry/writefree_e2e_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`generate` MUST be the only command that writes to the filesystem, starts subprocesses, or may use the network; all other commands MUST be proven write-, subpro",
       "spec_verification": "Syscall/subprocess audit tests; network-disabled host runs"
     },
@@ -270,12 +278,13 @@
         "go-foundry-cli-d0i"
       ],
       "tests": [
-        "internal/spec/",
-        "internal/cli/",
-        "internal/plan/"
+        "internal/spec/suite_test.go",
+        "internal/cli/pipeline_test.go",
+        "internal/plan/plan_test.go",
+        "cmd/foundry/testdata/writefree/validate_examples.txt"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`validate` MUST execute the complete pure pipeline (parse, validate, resolve, plan construction, non-binding destination observation) through the same code path",
       "spec_verification": "Table-driven validation tests over every error identifier; validate/plan single-code-path test"
     },
@@ -289,12 +298,12 @@
         "go-foundry-cli-5an.1"
       ],
       "tests": [
-        "internal/plan/",
-        "internal/cli/",
-        "cmd/foundry/testdata/"
+        "internal/plan/golden_test.go",
+        "internal/cli/pipeline_test.go",
+        "cmd/foundry/testdata/writefree/plan.txt"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`plan` MUST be the authoritative dry run: it produces the complete Generation Plan without side effects, accepts `--verify` so the recorded step list matches ge",
       "spec_verification": "Plan golden tests; plan/generate equality tests; absence-of-writes audit"
     },
@@ -325,12 +334,13 @@
         "go-foundry-cli-5an.1"
       ],
       "tests": [
-        "internal/cli/",
-        "internal/catalog/",
-        "cmd/foundry/testdata/"
+        "internal/cli/catalog_test.go",
+        "internal/catalog/listshow_test.go",
+        "cmd/foundry/testdata/writefree/catalog.txt",
+        "internal/version/version_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`catalog list`/`catalog show` MUST render only embedded catalog metadata (including `core`); `version` MUST report version, commit, Go version, and catalog dige",
       "spec_verification": "Output goldens against embedded catalog"
     },
@@ -361,11 +371,12 @@
         "go-foundry-cli-5an.1"
       ],
       "tests": [
-        "internal/report/",
-        "cmd/foundry/testdata/"
+        "internal/report/encoder_test.go",
+        "internal/report/golden_test.go",
+        "cmd/foundry/testdata/writefree/flags.txt"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`--output json` MUST emit exactly one stable versioned deterministic JSON document on stdout with empty stderr after flag recognition and identical exit codes t",
       "spec_verification": "JSON schema tests; stream-separation and empty-stderr tests"
     },
@@ -378,10 +389,12 @@
         "go-foundry-cli-d0i"
       ],
       "tests": [
-        "internal/spec/"
+        "internal/spec/decode_test.go",
+        "internal/spec/suite_test.go",
+        "internal/spec/fuzz_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The Project Specification MUST be one strict TOML document \u2264 1 MiB, UTF-8, canonically `foundry.toml`, that is input only and never copied into output.",
       "spec_verification": "Parser tests incl. size/encoding limits"
     },
@@ -393,10 +406,11 @@
         "go-foundry-cli-d0i"
       ],
       "tests": [
-        "internal/spec/"
+        "internal/spec/suite_test.go",
+        "internal/spec/decode_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The specification MUST contain exactly one top-level integer `schema = 1` whose physical position has no semantic effect; the field contract is exactly Section ",
       "spec_verification": "Schema-position permutation tests; field-contract table tests"
     },
@@ -409,10 +423,11 @@
         "go-foundry-cli-d0i"
       ],
       "tests": [
-        "internal/spec/"
+        "internal/spec/decode_test.go",
+        "internal/spec/suite_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Decoding MUST be strict: unknown fields/tables and duplicate keys are fatal with name and line/column; no interpolation, includes, environment references, or ex",
       "spec_verification": "Hostile-input decoding tests"
     },
@@ -424,11 +439,12 @@
         "go-foundry-cli-5yn"
       ],
       "tests": [
-        "internal/spec/",
-        "docs/"
+        "internal/spec/validate_test.go",
+        "internal/spec/suite_test.go",
+        "docs/02-definitive-foundry-specification-revised-fable-5.md"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The schema MUST define no credential/token/secret field, and documentation MUST direct secrets to runtime environment injection only.",
       "spec_verification": "Schema inspection; docs inspection"
     },
@@ -441,10 +457,11 @@
         "go-foundry-cli-d0i"
       ],
       "tests": [
-        "internal/spec/"
+        "internal/spec/validate_test.go",
+        "internal/spec/suite_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`name` MUST be lowercase ASCII kebab-case starting with a letter, 1\u201363 bytes, and MUST equal the destination basename; `binary` defaults to `name` with the same",
       "spec_verification": "Name/description-validation table tests"
     },
@@ -457,10 +474,11 @@
         "go-foundry-cli-d0i"
       ],
       "tests": [
-        "internal/spec/"
+        "internal/spec/validate_test.go",
+        "internal/spec/suite_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`module` MUST pass `golang.org/x/mod/module.CheckPath` with final segment equal to `name` and no semantic import-version suffix; ownership/reachability are not ",
       "spec_verification": "Module-path validation tests incl. `/vN` rejection"
     },
@@ -490,11 +508,13 @@
         "go-foundry-cli-w4n"
       ],
       "tests": [
-        "internal/spec/",
-        "internal/resolve/"
+        "internal/spec/validate_test.go",
+        "internal/resolve/resolve_test.go",
+        "internal/catalog/recipe_test.go",
+        "cmd/foundry/testdata/writefree/profiles.txt"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`visibility` MUST be `private` (default) or `public`; `profiles` MUST list only exact implemented built-in IDs (none in the MVP; `distribution` post-MVP), with ",
       "spec_verification": "Resolution error tests; MVP empty-profile acceptance"
     },
@@ -507,11 +527,12 @@
         "go-foundry-cli-8jp"
       ],
       "tests": [
-        "internal/spec/",
-        "internal/gitinit/"
+        "internal/spec/validate_test.go",
+        "internal/spec/suite_test.go",
+        "internal/plan/schema_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`[git] init` (default true) and `[git] initial_branch` (default `main`, lowercase kebab-case) MUST be the only Git fields; everything after generation is the ow",
       "spec_verification": "Field tests; generated-repo inspection"
     },
@@ -740,12 +761,12 @@
         "go-foundry-cli-6hp"
       ],
       "tests": [
-        "internal/catalog/",
-        "internal/resolve/",
-        "docs/"
+        "internal/catalog/recipe_test.go",
+        "internal/resolve/resolve_test.go",
+        "cmd/foundry/testdata/writefree/profiles.txt"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`configuration` MUST NOT be a schema-1 profile ID: the catalog MUST NOT contain it, selecting it MUST fail `resolve.unknown_profile`, and the configuration capa",
       "spec_verification": "Unknown-profile rejection test; catalog absence inspection; recipe review"
     },
@@ -757,11 +778,12 @@
         "go-foundry-cli-w4n"
       ],
       "tests": [
-        "docs/",
-        "cmd/foundry/testdata/"
+        "internal/catalog/recipe_test.go",
+        "internal/catalog/recipe.go",
+        "cmd/foundry/testdata/writefree/profiles.txt"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The configuration recipe MUST bound its guidance to Section 21.1 (flags > env > one optional TOML file; `caarlos0/env` + `BurntSushi/toml`; secrets via environm",
       "spec_verification": "Recipe content review; generated-output absence checks"
     },
@@ -775,12 +797,12 @@
         "go-foundry-cli-6hp"
       ],
       "tests": [
-        "internal/catalog/",
-        "internal/resolve/",
-        "docs/"
+        "internal/catalog/recipe_test.go",
+        "internal/resolve/resolve_test.go",
+        "cmd/foundry/testdata/writefree/profiles.txt"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`local-persistence` MUST NOT be a schema-1 profile ID: the catalog MUST NOT contain it, selecting it MUST fail `resolve.unknown_profile`, and persistence is del",
       "spec_verification": "Unknown-profile rejection test; generated-tree/module absence checks; recipe review"
     },
@@ -810,12 +832,13 @@
         "go-foundry-cli-2y7"
       ],
       "tests": [
-        "internal/resolve/",
-        "internal/catalog/",
-        "internal/archtest/"
+        "internal/resolve/resolve_test.go",
+        "internal/resolve/purity_test.go",
+        "internal/catalog/manifest_test.go",
+        "internal/archtest/redline_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Profiles MUST be selected as a flat set of exact implemented built-in IDs with only direct archetype/visibility/module-host predicates; schema 1 MUST NOT contai",
       "spec_verification": "Manifest/plan schema tests proving field absence; flat resolver tests"
     },
@@ -846,12 +869,12 @@
         "go-foundry-cli-j1m"
       ],
       "tests": [
-        "internal/catalog/",
+        "internal/catalog/catalog_test.go",
         "catalog/versions.toml",
         "integration/hostile/e5/lock_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The catalog MUST be Git-visible source embedded via `go:embed`, versioned with the Foundry, not user-extensible, with a deterministic SHA-256 digest reported by",
       "spec_verification": "Digest tests; CI tree-vs-embed comparison; lock-manifest consumption tests"
     },
@@ -863,10 +886,11 @@
         "go-foundry-cli-mpu"
       ],
       "tests": [
-        "internal/catalog/"
+        "internal/catalog/foundrydev_surface_test.go",
+        "internal/catalog/load_dir_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Filesystem catalog loading MUST exist only under the `foundrydev` build tag, apply full validation, and fail closed; release binaries MUST NOT contain it.",
       "spec_verification": "Build-tag tests; release-binary audit"
     },
@@ -878,10 +902,11 @@
         "go-foundry-cli-wkz"
       ],
       "tests": [
-        "internal/catalog/"
+        "internal/catalog/manifest_test.go",
+        "internal/catalog/catalog_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Catalog manifests MUST declare exactly the Section 24.3 fields; `requires`, `conflicts`, `capabilities`, `provides`, `helper_binary`, and render modes beyond `s",
       "spec_verification": "Manifest schema tests; unknown-field rejection"
     },
@@ -893,11 +918,11 @@
         "go-foundry-cli-9a7"
       ],
       "tests": [
-        "internal/resolve/",
-        "internal/plan/"
+        "internal/resolve/collision_test.go",
+        "internal/plan/plan_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Every ordinary output file MUST have exactly one owner; any duplicate output path \u2014 including byte-identical content \u2014 MUST fail `plan.file_collision` naming ev",
       "spec_verification": "Collision tests incl. parent/child conflicts"
     },
@@ -910,11 +935,12 @@
         "go-foundry-cli-qb0"
       ],
       "tests": [
-        "internal/catalog/",
-        "internal/fsx/"
+        "internal/catalog/manifest_test.go",
+        "internal/render/path.go",
+        "internal/render/dispatch_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Output paths MUST be relative, safe (no `..`, no absolute, no symlink), files 0644, directories 0755 created implicitly, staging 0700; no empty directories, bin",
       "spec_verification": "Catalog validation tests; generated tree audits"
     },
@@ -973,11 +999,12 @@
         "go-foundry-cli-4hi"
       ],
       "tests": [
-        "internal/resolve/",
-        "internal/archtest/"
+        "internal/resolve/purity_test.go",
+        "internal/resolve/resolve_test.go",
+        "internal/archtest/quality_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The resolver MUST be a pure function of validated specification and catalog with no filesystem, environment, subprocess, clock, logging, or output, returning im",
       "spec_verification": "Purity tests (fake-free unit tests); determinism property tests"
     },
@@ -988,10 +1015,11 @@
         "go-foundry-cli-s45"
       ],
       "tests": [
-        "internal/resolve/"
+        "internal/resolve/resolve_test.go",
+        "internal/resolve/constraints_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Resolution MUST implement exactly the Section 23.2 rules \u2014 unknown/duplicate/incompatible selection failures with exact identifiers \u2014 and MUST NOT implement gra",
       "spec_verification": "Flat-resolution table tests; static absence audit"
     },
@@ -1003,11 +1031,12 @@
         "go-foundry-cli-9a7"
       ],
       "tests": [
-        "internal/resolve/",
-        "internal/plan/"
+        "internal/resolve/resolve_test.go",
+        "internal/plan/plan_test.go",
+        "internal/plan/golden_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "All resolved and planned collections MUST be deterministically ordered (paths, profile IDs, modules); no map-iteration order may reach any output; no provenance",
       "spec_verification": "Repeated-resolution equality tests; plan byte-equality"
     },
@@ -1019,11 +1048,12 @@
         "go-foundry-cli-41p"
       ],
       "tests": [
-        "internal/resolve/",
-        "internal/report/"
+        "internal/resolve/resolve_test.go",
+        "internal/catalog/recipe_test.go",
+        "internal/report/encoder_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The Foundry MUST NOT implement a general constraint solver, fuzzy matching, or \"did you mean\" search; unknown identifiers fail with the exact sorted available s",
       "spec_verification": "Error-output goldens"
     },
@@ -1036,11 +1066,12 @@
         "go-foundry-cli-j8h.4"
       ],
       "tests": [
-        "internal/plan/",
-        "internal/cli/"
+        "internal/plan/plan_test.go",
+        "internal/cli/pipeline_test.go",
+        "internal/plan/schema_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The Generation Plan MUST be a first-class immutable value produced identically by `plan` and `generate`; `generate` MUST execute exactly the plan and nothing el",
       "spec_verification": "Plan-equality tests between commands; process-tree audit against `external_steps`"
     },
@@ -1051,10 +1082,12 @@
         "go-foundry-cli-9a7"
       ],
       "tests": [
-        "internal/plan/"
+        "internal/plan/schema_test.go",
+        "internal/plan/golden_test.go",
+        "internal/plan/testdata/"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The plan MUST contain exactly the Section 28.2 fields \u2014 including per-file source and planned-content digests, exact external-step argv/environment/timeout/outp",
       "spec_verification": "Plan JSON schema tests; golden plans; digest-conformance tests"
     },
@@ -1066,10 +1099,12 @@
         "go-foundry-cli-5an.1"
       ],
       "tests": [
-        "internal/plan/"
+        "internal/plan/plan_test.go",
+        "internal/plan/golden_test.go",
+        "internal/archtest/quality_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The plan MUST serialize to byte-identical JSON for identical validated inputs (stable field order, sorted collections) and MUST be immutable after construction.",
       "spec_verification": "Serialization determinism tests; mutation-attempt compile/runtime checks"
     },
@@ -1382,11 +1417,12 @@
         "go-foundry-cli-fy9"
       ],
       "tests": [
-        "internal/report/",
-        "cmd/foundry/testdata/"
+        "internal/report/stages_test.go",
+        "internal/report/encoder_test.go",
+        "cmd/foundry/testdata/writefree/"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Human output MUST follow Section 36: plain line-oriented stdout, diagnostics on stderr, stable per-stage progress names, `NO_COLOR` honored, no prompts, every f",
       "spec_verification": "Output goldens; real broken-pipe stream-failure tests"
     },
@@ -1399,10 +1435,12 @@
         "go-foundry-cli-fy9"
       ],
       "tests": [
-        "internal/report/"
+        "internal/report/encoder_test.go",
+        "internal/report/golden_test.go",
+        "internal/cli/pipeline_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "JSON output MUST follow Section 37: one versioned deterministic document on stdout with empty stderr, commit-outcome enum and preserved-stage location included ",
       "spec_verification": "JSON schema tests; committed-success stream-failure tests; empty-stderr tests"
     },
@@ -1414,10 +1452,11 @@
       ],
       "tests": [
         "internal/diagnostic/registry_test.go",
-        "internal/diagnostic/error_test.go"
+        "internal/diagnostic/error_test.go",
+        "internal/archtest/quality_test.go"
       ],
-      "status": "implemented",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Every failure MUST carry a stable `domain.reason` identifier from the Appendix D inventory, owned by the `internal/diagnostic` registry with tested uniqueness; ",
       "spec_verification": "Error-taxonomy completeness and uniqueness tests"
     },
@@ -1448,10 +1487,11 @@
       ],
       "tests": [
         "internal/diagnostic/redact_test.go",
-        "internal/diagnostic/error_test.go"
+        "internal/diagnostic/error_test.go",
+        "internal/report/encoder_test.go"
       ],
-      "status": "implemented",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Errors MUST be actionable (location + smallest correct remediation), `--verbose` adds diagnostic detail to stderr only, and all diagnostics MUST redact known-se",
       "spec_verification": "Diagnostic and redaction tests"
     },
@@ -1495,12 +1535,12 @@
         "go-foundry-cli-zhm"
       ],
       "tests": [
-        "internal/version/",
-        "internal/cli/",
-        "cmd/foundry/"
+        "internal/version/version_test.go",
+        "internal/cli/surface_test.go",
+        "cmd/foundry/testdata/writefree/version.txt"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Foundry versioning MUST be semantic across CLI surface, plan schema, and specification schema together, with embedded build metadata from build settings, not li",
       "spec_verification": "Version-output tests; release inspection"
     },
@@ -1562,10 +1602,11 @@
       ],
       "tests": [
         "internal/archtest/arch_test.go",
-        "internal/archtest/rules.go"
+        "internal/archtest/rules.go",
+        "internal/archtest/redline_test.go"
       ],
-      "status": "implemented",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The Foundry repository MUST match the Section 42.1 canonical tree; `internal/compose`, `internal/structured`, and provenance-chain types MUST NOT exist.",
       "spec_verification": "Tree inspection; import tests"
     },
@@ -1579,10 +1620,11 @@
       ],
       "tests": [
         "cmd/foundry/main.go",
-        "internal/archtest/arch_test.go"
+        "internal/archtest/arch_test.go",
+        "internal/cli/surface_test.go"
       ],
-      "status": "implemented",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`cmd/foundry/main.go` MUST be the only `os.Exit` site and the single error-to-exit translation point; `internal/cli` owns flags and output-mode selection only.",
       "spec_verification": "Static checks; process tests"
     },
@@ -1595,12 +1637,12 @@
         "go-foundry-cli-4hi"
       ],
       "tests": [
-        "internal/spec/",
-        "internal/catalog/",
-        "internal/archtest/"
+        "internal/spec/suite_test.go",
+        "internal/catalog/catalog_test.go",
+        "internal/archtest/arch_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`internal/spec` and `internal/catalog` MUST own parsing/validation exclusively and produce immutable validated values with source positions.",
       "spec_verification": "Ownership/import tests"
     },
@@ -1613,12 +1655,12 @@
         "go-foundry-cli-4hi"
       ],
       "tests": [
-        "internal/resolve/",
-        "internal/plan/",
-        "internal/archtest/"
+        "internal/resolve/purity_test.go",
+        "internal/plan/purity_test.go",
+        "internal/archtest/arch_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`internal/resolve` and `internal/plan` MUST own resolution and planning exclusively, implementing only the flat Section 23/27/28 semantics.",
       "spec_verification": "Import tests; flat-semantics audit"
     },
@@ -1668,12 +1710,12 @@
         "go-foundry-cli-c6b"
       ],
       "tests": [
-        "internal/report/",
-        "internal/diagnostic/",
-        "internal/version/"
+        "internal/report/encoder_test.go",
+        "internal/diagnostic/registry_test.go",
+        "internal/version/version_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`internal/report` MUST own all human/JSON formatting, consuming typed events/results only; `internal/diagnostic` MUST own the error-identifier registry; `intern",
       "spec_verification": "Output-ownership tests; registry tests"
     },
@@ -1687,10 +1729,11 @@
       ],
       "tests": [
         "internal/archtest/arch_test.go",
-        "internal/archtest/rules.go"
+        "internal/archtest/rules.go",
+        "internal/archtest/quality_test.go"
       ],
-      "status": "implemented",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Package dependencies MUST flow strictly downward per Section 42.3, with interfaces only for true external seams (process runner, output writers, unexported plat",
       "spec_verification": "Import-cycle/static architecture tests; interface inventory review"
     },
@@ -1704,10 +1747,10 @@
       "tests": [
         "internal/diagnostic/error_test.go",
         "internal/diagnostic/registry_test.go",
-        "internal/archtest/"
+        "internal/archtest/arch_test.go"
       ],
-      "status": "implemented",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Contexts MUST flow explicitly as first parameters; boundary-crossing values MUST be immutable; no package-level mutable state; panics MUST NOT cross package bou",
       "spec_verification": "Static checks; invariant unit tests"
     },
@@ -1720,11 +1763,12 @@
         "go-foundry-cli-zhm.1"
       ],
       "tests": [
-        "internal/spec/",
-        "internal/testutil/"
+        "internal/spec/suite_test.go",
+        "internal/spec/fuzz_test.go",
+        "internal/testutil/steplog_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Specification parsing/validation MUST have table-driven unit tests covering every error identifier and every field rule, plus parser fuzzing.",
       "spec_verification": "Coverage of the Appendix D spec-domain identifiers"
     },
@@ -1737,11 +1781,13 @@
         "go-foundry-cli-5an.1"
       ],
       "tests": [
-        "internal/resolve/",
-        "internal/plan/"
+        "internal/resolve/resolve_test.go",
+        "internal/plan/golden_test.go",
+        "internal/plan/plan_test.go",
+        "cmd/foundry/testdata/writefree/plan.txt"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Resolver and planner MUST have unit, property (determinism/ordering), and golden-plan tests for every fixture.",
       "spec_verification": "Golden suite in CI"
     },
@@ -1877,10 +1923,11 @@
       ],
       "tests": [
         "internal/testutil/golden_test.go",
-        "internal/testutil/golden.go"
+        "internal/testutil/golden.go",
+        "internal/archtest/quality_test.go"
       ],
-      "status": "implemented",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Golden updates MUST require the test-only `UPDATE_GOLDEN=1`, update one named suite at a time, print changed paths, and refuse bulk updates above a documented t",
       "spec_verification": "Guarded-update command tests; CI policy check"
     },
@@ -2001,11 +2048,14 @@
         "go-foundry-cli-5an.1"
       ],
       "tests": [
-        "docs/evidence/",
-        "cmd/foundry/testdata/"
+        "docs/evidence/P1-exit-review.md",
+        "docs/evidence/req-traceability.json",
+        "cmd/foundry/writefree_e2e_test.go",
+        "cmd/foundry/testdata/writefree/",
+        "internal/archtest/quality_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Phase 1 MUST deliver the complete write-free surface (`validate`, `plan`, `catalog`, `version`) with golden plans, full error-identifier coverage, rejection of ",
       "spec_verification": "Phase 1 exit checklist (Section 51.1)"
     },

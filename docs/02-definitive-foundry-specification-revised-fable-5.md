@@ -3266,6 +3266,9 @@ Abbreviated for length; the normative field contract is Section 28.2.
 | `spec.parse_error`          | TOML syntax error (line/column)                                        | 2    |
 | `spec.unsupported_schema`   | `schema` not in supported set (`1`)                                    | 2    |
 | `spec.unknown_field`        | Unknown field/table (strict decoding)                                  | 2    |
+| `spec.duplicate_key`        | Duplicate TOML key or table (strict decoding)                          | 2    |
+| `spec.too_large`            | Project Specification exceeds the 1 MiB size cap                       | 2    |
+| `spec.invalid_encoding`     | Project Specification is not UTF-8 (or has a leading BOM)              | 2    |
 | `spec.invalid_field`        | Field violates its Section 14.3 rule                                   | 2    |
 | `spec.duplicate_profile`    | Same profile ID listed twice                                           | 2    |
 | `resolve.unknown_profile`   | Profile ID not an implemented built-in; sorted available set named     | 2    |
