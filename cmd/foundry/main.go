@@ -7,10 +7,11 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
+
+	"github.com/robertguss/go-foundry-cli/internal/cli"
 )
 
 func main() {
@@ -26,17 +27,19 @@ func main() {
 		}
 	}()
 
-	code := run(context.Background(), os.Args[1:])
+	// Single signal owner for cancellation (Section 13.6 / REQ-036): SIGINT/SIGTERM.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	code := run(ctx, os.Args[1:])
 	os.Exit(code)
 }
 
-// run is the sole error-to-exit translation point. Product command wiring
-// lands in internal/cli (P1); until then this is a thin scaffold.
+// run is the sole error-to-exit translation point (REQ-181).
 func run(ctx context.Context, args []string) int {
-	_ = ctx
-	_ = args
-	// Scaffold placeholder: full Cobra root command arrives with internal/cli.
-	// Exit 0 so `go run ./cmd/foundry` and CI smoke builds succeed.
-	fmt.Fprintln(os.Stderr, "foundry: scaffold only — commands land in Phase 1 (validate/plan/catalog/version)")
-	return 0
+	return cli.Run(ctx, args, cli.Streams{
+		In:  os.Stdin,
+		Out: os.Stdout,
+		Err: os.Stderr,
+	}, cli.Options{})
 }

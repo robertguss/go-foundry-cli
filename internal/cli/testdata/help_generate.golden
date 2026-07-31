@@ -1,0 +1,29 @@
+generate is the only mutating command. It constructs the same Generation Plan
+as plan (authoritative dry run), discloses network-capable steps, then stages,
+verifies, and commits the destination.
+
+Phase 1 hard-stop: this build parses all generate flags then refuses before any
+filesystem mutation. Use plan to inspect the Generation Plan until Phase 2
+transaction wiring is available.
+
+Requires an explicit --spec <path|->. Optional --dest and --verify match plan.
+
+Examples:
+  foundry plan --spec foundry.toml
+  foundry generate --spec foundry.toml
+  foundry generate --spec foundry.toml --verify strict
+
+Usage:
+  foundry generate [flags]
+
+Flags:
+      --dest string     override specification destination (optional)
+  -h, --help            help for generate
+      --spec string     path to Project Specification, or - for stdin (required)
+      --verify string   verification step list: default|strict (default "default")
+
+Global Flags:
+      --color string    color mode: auto|always|never (text mode only) (default "auto")
+      --output string   output mode: text|json (default "text")
+      --quiet           suppress non-essential human output (text mode only)
+      --verbose         diagnostic detail on stderr (text mode only)

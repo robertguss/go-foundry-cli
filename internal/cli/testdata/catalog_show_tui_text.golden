@@ -1,0 +1,8 @@
+id=tui kind=archetype schema=1
+manifest_path=archetypes/tui/manifest.toml
+catalog_digest=66478b609dc15339efe2e88c747342c61b0b7be28c074c81cbeea75b8ea10c1a
+description=Conventional TUI project archetype (Bubble Tea stack)
+files:
+  cmd/{{binary}}/main.go render=template source=files/main.go.tmpl mode=0644
+dependencies:
+  charm.land/bubbletea/v2 v2.0.8 scope=runtime
