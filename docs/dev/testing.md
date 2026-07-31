@@ -17,9 +17,11 @@ Implementation authority:
 | Section 58 red-lines | `internal/archtest` (`CheckRedlines`) | included in `./...`; register at `docs/evidence/section-58-redlines.md` |
 | REQ→test matrix (DoD #2) | `internal/archtest` (`TestReqTraceability*`) | always-on completeness vs §53; phase-exit: `FOUNDRY_MATRIX_PHASE_EXIT=P1\|P2\|P3\|P4\|S6\|DoD`; register at `docs/evidence/req-traceability.md` |
 | Profile admission process (REQ-078 / §19.4) | `internal/archtest` (`TestProfileAdmissionDocHeadings`) | always-on heading/content check; process doc at `docs/dev/profile-admission.md` |
+| Section 21 recipes (REQ-073–075) | `internal/archtest` (`TestSection21Recipe*`) + `internal/catalog/recipe_test.go` | recipe docs at `docs/recipes/`; remediation paths; not catalog profiles |
 | testscript e2e (write-free) | `cmd/foundry/testdata/writefree/` | `go test ./cmd/foundry -run TestWriteFree` (5an.1); generate e2e later (`j8h.2`) |
 | Hostile / evidence | `integration/hostile/e{1..5}` | `go test -count=1 ./integration/...` |
 | REQ-214 sentinel (permanent) | `integration/hostile/sentinel` + `internal/toolrun` Sentinel* | CI job `linux-hostile-sentinel`; `FOUNDRY_SENTINEL_ARTIFACT_DIR` for redacted dumps |
+| REQ-213 hostile FS (permanent) | `integration/hostile/fsx` + `internal/fsx` (`//go:build hostile`) | CI job `linux-hostile-fsx`; `go test -tags=hostile ./integration/hostile/fsx/`; `FOUNDRY_HOSTILE_FSX_ARTIFACT_DIR` for probe JSON; multi-FS via `FOUNDRY_FSX_ROOTS` / `scripts/fsx-mount-matrix.sh` |
 | Race | CI / explicit | `CGO_ENABLED=1 go test -race` after compiler preflight |
 | Perf | tagged | `go test -tags=perf` (when benchmarks exist) |
 

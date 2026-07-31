@@ -52,3 +52,21 @@ When adding a feature:
 3. Wire the boundary from the archetype package (`internal/cli` or TUI app)
    with explicit dependencies — no package-level globals for registration.
 4. Run the canonical commands in `AGENTS.md` / `docs/commands.md`.
+
+### Configuration and local data (owner-owned)
+
+Foundry does **not** generate configuration loaders or persistence layers.
+Those are **recipes**, not profiles — do not invent Foundry profile IDs for
+them. When this project needs them, add code deliberately:
+
+- **Configuration:** explicit flags > environment variables > one optional
+  TOML file at an explicit path; no automatic multi-path discovery; secrets
+  only via environment; create sensitive files mode 0600.
+- **Local persistence:** ordinary files first (atomic write-rename, versioned
+  schema in content); adopt bbolt only for a demonstrated transactional
+  local key/value need with domain-named buckets and tests — never a generic
+  wrapper.
+
+Place new packages under `internal/` with responsibility names (for example
+`internal/config` or a domain package). Prefer deleting unused scaffolding
+over leaving empty stores “for later.”

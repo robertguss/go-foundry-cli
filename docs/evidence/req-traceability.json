@@ -763,7 +763,9 @@
       "tests": [
         "internal/catalog/recipe_test.go",
         "internal/resolve/resolve_test.go",
-        "cmd/foundry/testdata/writefree/profiles.txt"
+        "cmd/foundry/testdata/writefree/profiles.txt",
+        "docs/recipes/configuration.md",
+        "internal/archtest/recipes_test.go"
       ],
       "status": "verified",
       "last_update": "2026-07-31",
@@ -778,9 +780,10 @@
         "go-foundry-cli-w4n"
       ],
       "tests": [
+        "docs/recipes/configuration.md",
+        "internal/archtest/recipes_test.go",
         "internal/catalog/recipe_test.go",
-        "internal/catalog/recipe.go",
-        "cmd/foundry/testdata/writefree/profiles.txt"
+        "internal/catalog/recipe.go"
       ],
       "status": "verified",
       "last_update": "2026-07-31",
@@ -797,6 +800,8 @@
         "go-foundry-cli-6hp"
       ],
       "tests": [
+        "docs/recipes/local-persistence.md",
+        "internal/archtest/recipes_test.go",
         "internal/catalog/recipe_test.go",
         "internal/resolve/resolve_test.go",
         "cmd/foundry/testdata/writefree/profiles.txt"

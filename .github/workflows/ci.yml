@@ -1,4 +1,4 @@
-# Foundry CI (P1 scaffold + P2.2.c REQ-214 hostile sentinel suite).
+# Foundry CI (P1 scaffold + P2 hostile sentinel/fsx suites).
 # Full Section 47 matrix (macOS race/strict, Staticcheck, catalog-digest)
 # expands in later beads (P3.2 cic).
 #
@@ -93,4 +93,49 @@ jobs:
         with:
           name: sentinel-isolation-logs
           path: artifacts/sentinel/
+          if-no-files-found: warn
+
+  # REQ-213 / go-foundry-cli-qd8 — hostile filesystem suite (production fsx).
+  # Linux required; macOS job added when a Darwin runner is available.
+  # Probe JSON dumps land in artifacts/ when FOUNDRY_HOSTILE_FSX_ARTIFACT_DIR is set.
+  # Multi-FS loopbacks (xfs/btrfs/vfat): scripts/fsx-mount-matrix.sh (sudo; optional).
+  hostile-fsx:
+    name: linux-hostile-fsx
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: "0"
+      CI: "true"
+      FOUNDRY_HOSTILE_FSX_ARTIFACT_DIR: ${{ github.workspace }}/artifacts/hostile-fsx
+    steps:
+      - name: Checkout
+        # actions/checkout v5.1.0
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Set up Go
+        # actions/setup-go v6.5.0 — toolchain from go.mod (1.26.5)
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Prepare probe artifact directory
+        run: mkdir -p "${FOUNDRY_HOSTILE_FSX_ARTIFACT_DIR}"
+
+      - name: Hostile filesystem suite (fsx production + E1 promotion source)
+        run: |
+          set -euo pipefail
+          # Permanent REQ-213 suite against production internal/fsx (Begin/Commit/custody).
+          go test -tags=hostile -count=1 -timeout 180s -v ./integration/hostile/fsx/
+          # Injection matrix (ENOTSUP/EXDEV/ambiguous) — export_test hooks, same tag.
+          go test -tags=hostile -count=1 -timeout 120s ./internal/fsx/ -run 'Hostile|Commit|Transaction|Preserve|Static|Parent|Stage|Classify'
+          # E1 evidence fixtures remain green (promotion source; no rewrite).
+          go test -count=1 -timeout 120s ./integration/hostile/e1/
+
+      - name: Upload hostile-fsx probe artifacts
+        if: failure()
+        # actions/upload-artifact v5.0.0
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: hostile-fsx-probe-logs
+          path: artifacts/hostile-fsx/
           if-no-files-found: warn

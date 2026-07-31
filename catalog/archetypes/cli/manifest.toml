@@ -35,7 +35,7 @@ mode = "0644"
 [[files]]
 path = "internal/cli/completion.go"
 render = "static"
-source = "files/internal/cli/completion.go"
+source = "files/internal/cli/completion.go.static"
 mode = "0644"
 
 [[files]]

@@ -1,6 +1,6 @@
 id=cli kind=archetype schema=1
 manifest_path=archetypes/cli/manifest.toml
-catalog_digest=8612b5c3e453f1bbe6d3b5905b53d48dfb9f05c2c96f720cd0b53815e5e925f1
+catalog_digest=fba7cd432c37bbe7e30fe5e4ff46034d381a14ff6e48ee7085e957ab028985d8
 description=Conventional CLI project archetype (Cobra command tree)
 files:
   cmd/{{binary}}/main.go render=template source=files/main.go.tmpl mode=0644

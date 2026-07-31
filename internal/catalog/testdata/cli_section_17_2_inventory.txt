@@ -1,7 +1,8 @@
-# Section 17.2 CLI archetype inventory: path, render, mode, source (tab-separated).
-# Sorted by path. completion.go is static; remaining shell files are templates.
+# CLI archetype inventory golden (Section 17.2 / REQ-064–067).
+# Columns: path	render	mode	source (unit-relative)
+# Sorted by path. Update when the CLI catalog tree changes.
 cmd/{{binary}}/main.go	template	0644	files/main.go.tmpl
-internal/cli/completion.go	static	0644	files/internal/cli/completion.go
+internal/cli/completion.go	static	0644	files/internal/cli/completion.go.static
 internal/cli/root.go	template	0644	files/internal/cli/root.go.tmpl
 internal/cli/root_test.go	template	0644	files/internal/cli/root_test.go.tmpl
 internal/cli/script_test.go	template	0644	files/internal/cli/script_test.go.tmpl

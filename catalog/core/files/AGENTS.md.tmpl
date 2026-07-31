@@ -49,6 +49,10 @@ Archetype: **[[.Archetype]]**. Visibility: **[[.Visibility]]**. Module:
 - Side-effect boundaries (filesystem, `os/exec`, HTTP) live in named packages
   only when the project needs them — none are pre-generated scaffolding.
 - Prefer deleting dead code over adding abstraction.
+- Configuration and local persistence are **owner-added** after generate (not
+  Foundry profiles). Follow the growth notes in `docs/architecture.md`
+  (flags > env > one optional TOML; files first, bbolt only on demonstrated
+  transactional need).
 
 ## Change-completion report contract
 

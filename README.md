@@ -61,6 +61,9 @@ Do not invent fields or profile IDs; MVP uses `profiles = []`.
 | Doc | Role |
 | --- | ---- |
 | [docs/dev/testing.md](docs/dev/testing.md) | Unit vs e2e, step logger, golden updates, build tags |
+| [docs/dev/profile-admission.md](docs/dev/profile-admission.md) | §19.4 profile admission process |
+| [docs/recipes/configuration.md](docs/recipes/configuration.md) | §21.1 config recipe (not a profile) |
+| [docs/recipes/local-persistence.md](docs/recipes/local-persistence.md) | §21.2 persistence recipe (not a profile) |
 | [catalog/versions.toml](catalog/versions.toml) | Single lock for modules, tools, action SHAs |
 | [docs/evidence/](docs/evidence/) | Phase-entry evidence (E1–E5) |
 
