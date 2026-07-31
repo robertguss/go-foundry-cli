@@ -23,15 +23,18 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	code := run(ctx, os.Args[1:])
-	os.Exit(code)
-}
-
-// run is the sole error-to-exit translation point (REQ-181).
-func run(ctx context.Context, args []string) int {
-	return cli.Run(ctx, args, cli.Streams{
+	code := run(ctx, os.Args[1:], cli.Streams{
 		In:  os.Stdin,
 		Out: os.Stdout,
 		Err: os.Stderr,
-	}, cli.Options{})
+	})
+	os.Exit(code)
+}
+
+// run is the sole error-to-exit translation point (REQ-181). streams is
+// injectable (bead go-foundry-cli-wet.2.5) so unit tests can exercise the
+// process entry point end-to-end with buffers instead of swapping the
+// os.Stdout/os.Stderr globals or spawning a real subprocess.
+func run(ctx context.Context, args []string, streams cli.Streams) int {
+	return cli.Run(ctx, args, streams, cli.Options{})
 }
