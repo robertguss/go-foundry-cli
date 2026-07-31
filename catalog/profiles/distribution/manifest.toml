@@ -1,0 +1,15 @@
+# distribution profile — public binary-release scaffolding (Section 20).
+# Present in the catalog tree; enabled post-MVP (Phase 4). MVP resolution
+# rejects this profile ID until implementation lands.
+schema = 1
+id = "distribution"
+kind = "profile"
+description = "Complete public binary-release scaffolding (post-MVP)"
+compatible_archetypes = ["cli", "tui"]
+requires_visibility = "public"
+
+[[files]]
+path = "docs/releasing.md"
+render = "static"
+source = "files/releasing.md"
+mode = "0644"

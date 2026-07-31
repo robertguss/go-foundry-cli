@@ -1,0 +1,17 @@
+# TUI archetype — Bubble Tea application (Section 18).
+# Content stubs for P1.3.a layout/digest; full shell post-MVP Phase 3.
+schema = 1
+id = "tui"
+kind = "archetype"
+description = "Conventional TUI project archetype (Bubble Tea stack)"
+
+[[files]]
+path = "cmd/{{binary}}/main.go"
+render = "template"
+source = "files/main.go.tmpl"
+mode = "0644"
+
+[[dependencies]]
+module = "charm.land/bubbletea/v2"
+version = "v2.0.8"
+scope = "runtime"

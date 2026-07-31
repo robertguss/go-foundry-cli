@@ -1,0 +1,17 @@
+# CLI archetype — conventional Cobra CLI project (Section 17).
+# Content stubs for P1.3.a layout/digest; full shell in P2.6 (4a6).
+schema = 1
+id = "cli"
+kind = "archetype"
+description = "Conventional CLI project archetype (Cobra command tree)"
+
+[[files]]
+path = "cmd/{{binary}}/main.go"
+render = "template"
+source = "files/main.go.tmpl"
+mode = "0644"
+
+[[dependencies]]
+module = "github.com/spf13/cobra"
+version = "v1.10.2"
+scope = "runtime"

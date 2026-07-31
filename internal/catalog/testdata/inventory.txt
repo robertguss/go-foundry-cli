@@ -1,0 +1,12 @@
+# Golden inventory of embedded catalog files (Section 24.2).
+# Paths sorted lexicographically. Update when the catalog tree changes.
+archetypes/cli/files/main.go.tmpl
+archetypes/cli/manifest.toml
+archetypes/tui/files/main.go.tmpl
+archetypes/tui/manifest.toml
+core/files/README.md.tmpl
+core/manifest.toml
+profiles/distribution/files/releasing.md
+profiles/distribution/manifest.toml
+schemas/catalog-manifest.md
+versions.toml

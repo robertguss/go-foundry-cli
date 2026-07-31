@@ -1,0 +1,12 @@
+# Core catalog unit — files present in every Generated Project (Section 16).
+# Content stubs for P1.3.a layout/digest; full content lands in later beads.
+schema = 1
+id = "core"
+kind = "core"
+description = "Core toolchain, module layout, docs, CI, Dependabot, and AGENTS for every Generated Project"
+
+[[files]]
+path = "README.md"
+render = "template"
+source = "files/README.md.tmpl"
+mode = "0644"
