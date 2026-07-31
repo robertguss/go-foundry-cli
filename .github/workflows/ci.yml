@@ -69,6 +69,11 @@ jobs:
       - name: Test
         run: go test -count=1 ./...
 
+      # REQ-211 — property-based determinism checks run with elevated repetition
+      # to catch non-determinism in resolve/plan.
+      - name: Property tests (determinism)
+        run: go test -count=10 ./internal/resolve ./internal/plan -run 'Property'
+
       - name: Staticcheck
         run: go tool staticcheck ./...
 
