@@ -75,9 +75,10 @@ func Construct(in Inputs) (*Plan, error) {
 	}
 	if foundry.Go == "" {
 		// Prefer catalog toolchain tag when caller omitted GoVersion.
-		if lock := in.Catalog.Lock(); lock != nil && lock.Toolchain.GoTag != "" {
+		lock := in.Catalog.Lock()
+		if lock != nil && lock.Toolchain.GoTag != "" {
 			foundry.Go = lock.Toolchain.GoTag
-		} else if lock := in.Catalog.Lock(); lock != nil && lock.Toolchain.Go != "" {
+		} else if lock != nil && lock.Toolchain.Go != "" {
 			foundry.Go = "go" + lock.Toolchain.Go
 		} else {
 			foundry.Go = "go" + render.CatalogGoVersion

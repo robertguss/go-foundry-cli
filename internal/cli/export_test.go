@@ -97,7 +97,7 @@ func ReportSinkOnEventForTest(enc *report.Encoder, ev generate.GenerationEvent) 
 }
 
 // WorkingDirForTest exposes root.workingDir.
-func WorkingDirForTest(opts Options) string {
+func WorkingDirForTest(opts Options) (string, error) {
 	r := &root{opts: opts}
 	return r.workingDir()
 }

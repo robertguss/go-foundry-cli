@@ -36,6 +36,9 @@ func IsImplementedProfile(id string) bool {
 }
 
 // sortedCopy returns a defensive sorted unique copy of ids.
+// sortedCopy returns a deduplicated, sorted copy of ids with empty strings
+// removed. Intentionally duplicated in catalog.sortedAvailable to avoid
+// cross-package coupling for a trivial helper.
 func sortedCopy(ids []string) []string {
 	out := make([]string, 0, len(ids))
 	seen := make(map[string]struct{}, len(ids))

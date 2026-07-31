@@ -43,7 +43,28 @@ func Validate(raw *RawSpecification) (*ValidatedSpecification, error) {
 		)
 	}
 
-	// --- Stage: schema version (Section 14.2 / 14.5) ---
+	// Stage 1: schema version (Section 14.2 / 14.5) — reported alone.
+	if err := validateSchema(raw); err != nil {
+		return nil, err
+	}
+
+	// Stage 2: per-field rules (aggregate independent errors).
+	fields := validateFields(raw)
+
+	// Stage 3: cross-field constraints (appended to field diags).
+	validateCrossField(raw, &fields)
+
+	if len(fields.diags) > 0 {
+		return nil, fields.emitError(raw)
+	}
+
+	// Stage 4: defaults only after full structural validation.
+	return applyDefaults(raw, &fields), nil
+}
+
+// validateSchema checks the schema version is supported (Section 14.2).
+// Returns an error if schema is present but unsupported; nil otherwise.
+func validateSchema(raw *RawSpecification) error {
 	if raw.Schema != nil && *raw.Schema != SupportedSchema {
 		loc := raw.Position("schema")
 		if loc.IsZero() {
@@ -56,135 +77,151 @@ func Validate(raw *RawSpecification) (*ValidatedSpecification, error) {
 			*raw.Schema, SupportedSchema,
 		)
 		logFieldReject("schema", "unsupported_schema", loc, err)
-		return nil, err
+		return err
 	}
+	return nil
+}
 
-	// --- Stage: per-field rules (aggregate independent errors) ---
-	var diags []fieldDiag
-	order := 0
-	nextOrder := func() int {
-		order++
-		return order
-	}
+// fieldState holds per-field parsed values and validity flags accumulated
+// during validateFields and consumed by validateCrossField and applyDefaults.
+type fieldState struct {
+	diags []fieldDiag
+	order int
+
+	name        string
+	nameOK      bool
+	modulePath  string
+	moduleOK    bool
+	description string
+	archetype   string
+	destination string
+	destBase    string
+	destOK      bool
+	binary      string
+	binarySet   bool
+	visibility  string
+	visSet      bool
+	profiles    []string
+	gitInit     bool
+	gitInitSet  bool
+	gitBranch   string
+	gitBrSet    bool
+}
+
+func (f *fieldState) nextOrder() int {
+	f.order++
+	return f.order
+}
+
+// validateFields applies Section 14.3 per-field rules, collecting all
+// independent diagnostics for source-order reporting.
+func validateFields(raw *RawSpecification) fieldState {
+	var f fieldState
 
 	// schema required
 	if raw.Schema == nil {
-		diags = append(diags, missingField(raw, "schema", nextOrder()))
+		f.diags = append(f.diags, missingField(raw, "schema", f.nextOrder()))
 	}
 
 	// name
-	var name string
-	var nameOK bool
 	if raw.Name == nil {
-		diags = append(diags, missingField(raw, "name", nextOrder()))
+		f.diags = append(f.diags, missingField(raw, "name", f.nextOrder()))
 	} else {
-		name = *raw.Name
-		if !validName(name) {
-			diags = append(diags, fieldReject(raw, "name", nextOrder(),
-				diagnostic.IDSpecInvalidField, nameRuleMessage("name", name)))
+		f.name = *raw.Name
+		if !validName(f.name) {
+			f.diags = append(f.diags, fieldReject(raw, "name", f.nextOrder(),
+				diagnostic.IDSpecInvalidField, nameRuleMessage("name", f.name)))
 		} else {
-			nameOK = true
+			f.nameOK = true
 		}
 	}
 
 	// module (CheckPath + no /vN; final-segment cross-check later)
-	var modulePath string
-	var moduleOK bool
 	if raw.Module == nil {
-		diags = append(diags, missingField(raw, "module", nextOrder()))
+		f.diags = append(f.diags, missingField(raw, "module", f.nextOrder()))
 	} else {
-		modulePath = *raw.Module
-		if err := module.CheckPath(modulePath); err != nil {
-			diags = append(diags, fieldReject(raw, "module", nextOrder(),
+		f.modulePath = *raw.Module
+		if err := module.CheckPath(f.modulePath); err != nil {
+			f.diags = append(f.diags, fieldReject(raw, "module", f.nextOrder(),
 				diagnostic.IDSpecInvalidField,
-				fmt.Sprintf("module path %q is invalid: %v", modulePath, err)))
-		} else if hasSemanticImportVersionSuffix(modulePath) {
-			diags = append(diags, fieldReject(raw, "module", nextOrder(),
+				fmt.Sprintf("module path %q is invalid: %v", f.modulePath, err)))
+		} else if hasSemanticImportVersionSuffix(f.modulePath) {
+			f.diags = append(f.diags, fieldReject(raw, "module", f.nextOrder(),
 				diagnostic.IDSpecInvalidField,
 				fmt.Sprintf("module path %q has a semantic import-version suffix (%q); applications must not use /vN",
-					modulePath, path.Base(modulePath))))
+					f.modulePath, path.Base(f.modulePath))))
 		} else {
-			moduleOK = true
+			f.moduleOK = true
 		}
 	}
 
 	// description
-	var description string
 	if raw.Description == nil {
-		diags = append(diags, missingField(raw, "description", nextOrder()))
+		f.diags = append(f.diags, missingField(raw, "description", f.nextOrder()))
 	} else {
 		trimmed, msg := validateDescription(*raw.Description)
 		if msg != "" {
-			diags = append(diags, fieldReject(raw, "description", nextOrder(),
+			f.diags = append(f.diags, fieldReject(raw, "description", f.nextOrder(),
 				diagnostic.IDSpecInvalidField, msg))
 		} else {
-			description = trimmed
+			f.description = trimmed
 		}
 	}
 
 	// archetype
-	var archetype string
 	if raw.Archetype == nil {
-		diags = append(diags, missingField(raw, "archetype", nextOrder()))
+		f.diags = append(f.diags, missingField(raw, "archetype", f.nextOrder()))
 	} else {
-		archetype = *raw.Archetype
-		if !validArchetype(archetype) {
-			diags = append(diags, fieldReject(raw, "archetype", nextOrder(),
+		f.archetype = *raw.Archetype
+		if !validArchetype(f.archetype) {
+			f.diags = append(f.diags, fieldReject(raw, "archetype", f.nextOrder(),
 				diagnostic.IDSpecInvalidField,
-				fmt.Sprintf("archetype must be exactly \"cli\" or \"tui\" (got %q)", archetype)))
+				fmt.Sprintf("archetype must be exactly \"cli\" or \"tui\" (got %q)", f.archetype)))
 		}
 	}
 
 	// destination (lexical only; basename cross-check later)
-	var destination string
-	var destBase string
-	var destOK bool
 	if raw.Destination == nil {
-		diags = append(diags, missingField(raw, "destination", nextOrder()))
+		f.diags = append(f.diags, missingField(raw, "destination", f.nextOrder()))
 	} else {
-		destination = *raw.Destination
-		base, msg := destinationLexicalOK(destination)
+		f.destination = *raw.Destination
+		base, msg := destinationLexicalOK(f.destination)
 		if msg != "" {
-			diags = append(diags, fieldReject(raw, "destination", nextOrder(),
+			f.diags = append(f.diags, fieldReject(raw, "destination", f.nextOrder(),
 				diagnostic.IDSpecInvalidField, msg))
 		} else {
-			destBase = base
-			destOK = true
+			f.destBase = base
+			f.destOK = true
 		}
 	}
 
 	// binary (optional; same character rules as name)
-	var binary string
-	var binarySet bool
 	if raw.Binary != nil {
-		binarySet = true
-		binary = *raw.Binary
-		if !validName(binary) {
-			diags = append(diags, fieldReject(raw, "binary", nextOrder(),
-				diagnostic.IDSpecInvalidField, nameRuleMessage("binary", binary)))
+		f.binarySet = true
+		f.binary = *raw.Binary
+		if !validName(f.binary) {
+			f.diags = append(f.diags, fieldReject(raw, "binary", f.nextOrder(),
+				diagnostic.IDSpecInvalidField, nameRuleMessage("binary", f.binary)))
 		}
 	}
 
 	// visibility (optional)
-	var visibility string
-	var visibilitySet bool
 	if raw.Visibility != nil {
-		visibilitySet = true
-		visibility = *raw.Visibility
-		if !validVisibility(visibility) {
-			diags = append(diags, fieldReject(raw, "visibility", nextOrder(),
+		f.visSet = true
+		f.visibility = *raw.Visibility
+		if !validVisibility(f.visibility) {
+			f.diags = append(f.diags, fieldReject(raw, "visibility", f.nextOrder(),
 				diagnostic.IDSpecInvalidField,
-				fmt.Sprintf("visibility must be \"private\" or \"public\" (got %q)", visibility)))
+				fmt.Sprintf("visibility must be \"private\" or \"public\" (got %q)", f.visibility)))
 		}
 	}
 
 	// profiles (optional; duplicates here; existence in resolve)
-	var profiles []string
 	if raw.ProfilesSet {
-		profiles = append([]string(nil), raw.Profiles...)
+		f.profiles = append([]string(nil), raw.Profiles...)
 		// Duplicate IDs → spec.duplicate_profile naming both indexes.
-		seen := make(map[string]int, len(profiles))
-		for i, id := range profiles {
+		seen := make(map[string]int, len(f.profiles))
+		for i, id := range f.profiles {
 			if prev, ok := seen[id]; ok {
 				loc := raw.Position("profiles")
 				if loc.IsZero() {
@@ -192,15 +229,14 @@ func Validate(raw *RawSpecification) (*ValidatedSpecification, error) {
 				}
 				msg := fmt.Sprintf("profiles lists duplicate ID %q at indexes %d and %d", id, prev, i)
 				fe := diagnostic.New(diagnostic.IDSpecDuplicateProfile, msg, loc)
-				diags = append(diags, fieldDiag{
+				f.diags = append(f.diags, fieldDiag{
 					field: "profiles",
 					line:  loc.Line,
 					col:   loc.Column,
-					order: nextOrder(),
+					order: f.nextOrder(),
 					err:   fe,
 				})
-				// Continue scanning for additional independent issues? One
-				// duplicate is enough; still collect other field errors.
+				// One duplicate is enough; still collect other field errors.
 				break
 			}
 			seen[id] = i
@@ -208,86 +244,96 @@ func Validate(raw *RawSpecification) (*ValidatedSpecification, error) {
 	}
 
 	// git.init (optional bool — any bool is valid)
-	var gitInit bool
-	var gitInitSet bool
 	if raw.GitInit != nil {
-		gitInitSet = true
-		gitInit = *raw.GitInit
+		f.gitInitSet = true
+		f.gitInit = *raw.GitInit
 	}
 
 	// git.initial_branch (optional; same character rules as name)
-	var gitBranch string
-	var gitBranchSet bool
 	if raw.GitInitialBranch != nil {
-		gitBranchSet = true
-		gitBranch = *raw.GitInitialBranch
-		if !validName(gitBranch) {
-			diags = append(diags, fieldReject(raw, "git.initial_branch", nextOrder(),
-				diagnostic.IDSpecInvalidField, nameRuleMessage("git.initial_branch", gitBranch)))
+		f.gitBrSet = true
+		f.gitBranch = *raw.GitInitialBranch
+		if !validName(f.gitBranch) {
+			f.diags = append(f.diags, fieldReject(raw, "git.initial_branch", f.nextOrder(),
+				diagnostic.IDSpecInvalidField, nameRuleMessage("git.initial_branch", f.gitBranch)))
 		}
 	}
 
-	// --- Stage: cross-field rules ---
-	if nameOK && moduleOK {
-		seg := moduleFinalSegment(modulePath)
-		if seg != name {
-			diags = append(diags, fieldReject(raw, "module", nextOrder(),
+	return f
+}
+
+// validateCrossField applies Section 14.4 cross-field constraints, appending
+// any diagnostics to f.diags.
+func validateCrossField(raw *RawSpecification, f *fieldState) {
+	if f.nameOK && f.moduleOK {
+		seg := moduleFinalSegment(f.modulePath)
+		if seg != f.name {
+			f.diags = append(f.diags, fieldReject(raw, "module", f.nextOrder(),
 				diagnostic.IDSpecInvalidField,
-				fmt.Sprintf("module final path segment %q must equal name %q", seg, name)))
+				fmt.Sprintf("module final path segment %q must equal name %q", seg, f.name)))
 		}
 	}
-	if nameOK && destOK {
-		if destBase != name {
-			diags = append(diags, fieldReject(raw, "destination", nextOrder(),
+	if f.nameOK && f.destOK {
+		if f.destBase != f.name {
+			f.diags = append(f.diags, fieldReject(raw, "destination", f.nextOrder(),
 				diagnostic.IDSpecInvalidField,
-				fmt.Sprintf("destination basename %q must equal name %q", destBase, name)))
+				fmt.Sprintf("destination basename %q must equal name %q", f.destBase, f.name)))
 		}
 	}
+}
 
-	if len(diags) > 0 {
-		sortDiags(diags)
-		errs := make([]*diagnostic.FoundryError, len(diags))
-		for i, d := range diags {
-			errs[i] = d.err
-			logFieldReject(d.field, string(d.err.ID()), diagnostic.Location{
-				File: raw.File, Line: d.line, Column: d.col,
-			}, d.err)
-		}
-		return nil, &ValidationError{Errs: errs}
+// emitError sorts diagnostics by source order and returns the aggregated
+// ValidationError.
+func (f *fieldState) emitError(raw *RawSpecification) error {
+	sortDiags(f.diags)
+	errs := make([]*diagnostic.FoundryError, len(f.diags))
+	for i, d := range f.diags {
+		errs[i] = d.err
+		logFieldReject(d.field, string(d.err.ID()), diagnostic.Location{
+			File: raw.File, Line: d.line, Column: d.col,
+		}, d.err)
 	}
+	return &ValidationError{Errs: errs}
+}
 
-	// --- Defaults only after full structural validation ---
-	if !binarySet {
-		binary = name
+// applyDefaults fills optional fields with their defaults and returns the
+// immutable ValidatedSpecification. Called only after all validation passes.
+func applyDefaults(raw *RawSpecification, f *fieldState) *ValidatedSpecification {
+	binary := f.binary
+	if !f.binarySet {
+		binary = f.name
 	}
-	if !visibilitySet {
+	visibility := f.visibility
+	if !f.visSet {
 		visibility = DefaultVisibility
 	}
-	if !gitInitSet {
+	gitInit := f.gitInit
+	if !f.gitInitSet {
 		gitInit = DefaultGitInit
 	}
-	if !gitBranchSet {
+	gitBranch := f.gitBranch
+	if !f.gitBrSet {
 		gitBranch = DefaultGitInitialBranch
 	}
 	// Always store a non-nil profiles slice (default []).
 	// append(nil, empty...) yields nil — allocate explicitly.
-	profCopy := make([]string, len(profiles))
-	copy(profCopy, profiles)
+	profCopy := make([]string, len(f.profiles))
+	copy(profCopy, f.profiles)
 
 	return &ValidatedSpecification{
 		file:             raw.File,
 		schema:           SupportedSchema,
-		name:             name,
-		module:           modulePath,
-		description:      description,
-		archetype:        archetype,
-		destination:      destination,
+		name:             f.name,
+		module:           f.modulePath,
+		description:      f.description,
+		archetype:        f.archetype,
+		destination:      f.destination,
 		binary:           binary,
 		visibility:       visibility,
 		profiles:         profCopy,
 		gitInit:          gitInit,
 		gitInitialBranch: gitBranch,
-	}, nil
+	}
 }
 
 func missingField(raw *RawSpecification, field string, order int) fieldDiag {

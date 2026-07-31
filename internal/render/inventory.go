@@ -1,6 +1,7 @@
 package render
 
 import (
+	"bytes"
 	"fmt"
 	"sort"
 	"strings"
@@ -113,7 +114,7 @@ func (inv *Inventory) Equal(o *Inventory) bool {
 		if aok != bok {
 			return false
 		}
-		if string(a) != string(b) {
+		if !bytes.Equal(a, b) {
 			return false
 		}
 	}

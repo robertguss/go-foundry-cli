@@ -275,7 +275,7 @@ func (m *Machine) runStage(ctx context.Context, id StageID) (res Result, done bo
 	if id == StageCreateStage {
 		m.rt.StageExists = true
 		if m.rt.StagePath == "" {
-			m.rt.StagePath = ".foundry-stage"
+			m.rt.StagePath = DefaultStagePath
 		}
 	}
 
@@ -318,7 +318,7 @@ func (m *Machine) finishCommit(err error, dur int64, cancelRaced bool) (Result, 
 	if preserve {
 		stagePath = m.rt.StagePath
 		if stagePath == "" {
-			stagePath = ".foundry-stage"
+			stagePath = DefaultStagePath
 		}
 		m.rt.StageExists = true
 	} else {
@@ -406,6 +406,10 @@ func (m *Machine) finishFailure(id StageID, err error, start time.Time) Result {
 			if LegalTransition(m.state, LifeFailedPreserved) {
 				m.setState(LifeFailedPreserved, "failure")
 			} else {
+				// Direct state mutation bypassing LegalTransition: error recovery
+				// must reach a terminal state even when the current state lacks a
+				// legal edge to LifeFailedPreserved. REQ-123 (no skip/reorder)
+				// governs the happy path; failure recovery is a forced terminal.
 				m.state = LifeFailedPreserved
 				m.emit(GenerationEvent{Kind: EventState, State: LifeFailedPreserved, Detail: "failure"})
 			}
@@ -432,6 +436,7 @@ func (m *Machine) finishFailure(id StageID, err error, start time.Time) Result {
 			preserve = true
 			outcome = OutcomeFailedPreserved
 			if !IsTerminal(m.state) {
+				// Forced terminal — see comment above re: REQ-123.
 				m.state = LifeFailedPreserved
 				m.emit(GenerationEvent{Kind: EventState, State: LifeFailedPreserved, Detail: "failure"})
 			}
@@ -445,7 +450,7 @@ func (m *Machine) finishFailure(id StageID, err error, start time.Time) Result {
 	if preserve {
 		stagePath = m.rt.StagePath
 		if stagePath == "" {
-			stagePath = ".foundry-stage"
+			stagePath = DefaultStagePath
 		}
 	}
 
@@ -485,7 +490,7 @@ func (m *Machine) finishCancel(at StageID, afterStageBody bool) Result {
 
 	res := ApplyCancel(class, m.rt.StagePath, at, nil)
 	if res.StagePreserved && res.StagePath == "" {
-		res.StagePath = ".foundry-stage"
+		res.StagePath = DefaultStagePath
 	}
 	m.emitTerminal(res)
 	res.Events = m.Events()
@@ -610,7 +615,7 @@ func CommitStage(outcome CommitOutcome, dest, stagePath string, err error) Stage
 			if rt.StagePath == "" {
 				rt.StagePath = stagePath
 				if rt.StagePath == "" {
-					rt.StagePath = ".foundry-stage"
+					rt.StagePath = DefaultStagePath
 				}
 			}
 		}
@@ -625,7 +630,7 @@ func CreateStageFunc(path string) StageFunc {
 		rt.StageExists = true
 		rt.StagePath = path
 		if rt.StagePath == "" {
-			rt.StagePath = ".foundry-stage"
+			rt.StagePath = DefaultStagePath
 		}
 		return nil
 	}

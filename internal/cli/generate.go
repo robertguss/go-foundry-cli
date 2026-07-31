@@ -15,6 +15,10 @@ import (
 
 // reportSink streams generate.GenerationEvent values into a report.Encoder
 // (REQ-155/156). generate owns events; report owns encoding.
+//
+// Thread safety: the generate.Machine calls OnEvent synchronously from its
+// single-threaded Run loop — no concurrent writes to firstStreamErr occur.
+// If Machine becomes concurrent in the future, add a mutex here.
 type reportSink struct {
 	enc *report.Encoder
 	// firstStreamErr is the first pre-commit stream failure (blocks placement).

@@ -47,7 +47,8 @@ type OSRunner struct {
 	PathEnv string
 }
 
-// LookPath implements Runner.
+// LookPath implements Runner. When PathEnv is set, searches those directories
+// directly without modifying the global PATH (thread-safe).
 func (r OSRunner) LookPath(file string) (string, error) {
 	if file == "" {
 		return "", exec.ErrNotFound
@@ -58,19 +59,21 @@ func (r OSRunner) LookPath(file string) (string, error) {
 		}
 		return file, nil
 	}
-	if r.PathEnv != "" {
-		old := os.Getenv("PATH")
-		_ = os.Setenv("PATH", r.PathEnv)
-		defer func() { _ = os.Setenv("PATH", old) }()
+	pathEnv := r.PathEnv
+	if pathEnv == "" {
+		pathEnv = os.Getenv("PATH")
 	}
-	p, err := exec.LookPath(file)
-	if err != nil {
-		return "", err
+	// Scan directories directly to avoid mutating global PATH state.
+	for _, dir := range filepath.SplitList(pathEnv) {
+		if dir == "" {
+			dir = "."
+		}
+		p := filepath.Join(dir, file)
+		if err := ensureExecutable(p); err == nil {
+			return p, nil
+		}
 	}
-	if err := ensureExecutable(p); err != nil {
-		return "", err
-	}
-	return p, nil
+	return "", exec.ErrNotFound
 }
 
 // Run implements Runner.

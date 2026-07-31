@@ -96,9 +96,8 @@ func templateJoin(sep string, parts ...any) (string, error) {
 		case string:
 			out = append(out, v)
 		case []string:
-			if len(parts) == 1 {
-				return strings.Join(v, sep), nil
-			}
+			// The sole-[]string case is handled above (len(parts)==1 early return).
+			// Reaching here means []string was mixed with other args — forbidden.
 			return "", fmt.Errorf("join: []string permitted only as the sole part after sep (arg %d)", i)
 		default:
 			return "", fmt.Errorf("join: arg %d: want string or []string, got %T", i, p)

@@ -223,18 +223,27 @@ func (r *root) observeDestination(authored string) (plan.DestinationInfo, error)
 	if r.opts.ObserveDestination != nil {
 		return r.opts.ObserveDestination(authored)
 	}
-	return observeDestinationAt(authored, r.workingDir())
+	wd, err := r.workingDir()
+	if err != nil {
+		return plan.DestinationInfo{}, err
+	}
+	return observeDestinationAt(authored, wd)
 }
 
-func (r *root) workingDir() string {
+func (r *root) workingDir() (string, error) {
 	if r.opts.WorkingDir != "" {
-		return r.opts.WorkingDir
+		return r.opts.WorkingDir, nil
 	}
 	wd, err := os.Getwd()
 	if err != nil {
-		return ""
+		return "", diagnostic.Wrap(
+			diagnostic.IDInternalBug,
+			"cannot determine working directory",
+			diagnostic.Location{},
+			err,
+		)
 	}
-	return wd
+	return wd, nil
 }
 
 // observeDestinationAt normalizes authored to an absolute cleaned path under

@@ -92,6 +92,9 @@ func (c *Catalog) ProfileIDs() []string {
 }
 
 // sortedAvailable returns a defensive sorted copy of available profile IDs.
+// sortedAvailable returns a deduplicated, sorted copy with empty strings
+// removed. Intentionally duplicated from resolve.sortedCopy to avoid
+// cross-package coupling for a trivial helper.
 func sortedAvailable(available []string) []string {
 	out := make([]string, 0, len(available))
 	seen := make(map[string]struct{}, len(available))

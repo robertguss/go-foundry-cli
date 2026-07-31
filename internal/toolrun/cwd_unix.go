@@ -53,15 +53,22 @@ type execChild struct {
 	outCap *cappedWriter
 	errCap *cappedWriter
 	pid    int
-	// cancelHook is invoked on Wait when ctx is already done (best-effort group kill).
-	// Production uses killProcessGroup when CommandContext has cancelled.
+	// killGrace is retained for process-group kill on cancel (CommandContext
+	// already signals the process; Setpgid ensures the group is addressable).
 	killGrace time.Duration
+	// done is closed when Wait() completes so the cancel-kill goroutine exits
+	// promptly on the happy path (no context cancellation).
+	done chan struct{}
 }
 
 func (c *execChild) PID() int { return c.pid }
 
 func (c *execChild) Wait() (stdout, stderr []byte, stdoutTrunc, stderrTrunc bool, stdoutN, stderrN int64, err error) {
 	err = c.cmd.Wait()
+	// Signal the cancel-kill goroutine to exit (no-op if already closed).
+	if c.done != nil {
+		close(c.done)
+	}
 	stdout, stdoutTrunc = c.outCap.Bytes()
 	stderr, stderrTrunc = c.errCap.Bytes()
 	stdoutN = c.outCap.TotalOffered()
@@ -95,36 +102,26 @@ func platformStartChild(ctx context.Context, binary string, args, env []string, 
 	cmd.Stdout = outCap
 	cmd.Stderr = errCap
 
-	// When ctx is cancelled, CommandContext sends SIGKILL to the process only.
-	// Also schedule a process-group kill for grandchildren after grace.
-	stopGroup := make(chan struct{})
-	if pidWaiter := ctx; pidWaiter != nil {
-		go func() {
-			select {
-			case <-ctx.Done():
-				// Wait briefly for CommandContext's kill, then group-kill.
-				// Process may not be started yet — Start is about to run.
-				// Caller sets PID after Start; we re-read via cmd after Start returns.
-			case <-stopGroup:
-				return
-			}
-		}()
-	}
-	_ = stopGroup
-
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
 	pid := 0
+	done := make(chan struct{})
 	if cmd.Process != nil {
 		pid = cmd.Process.Pid
 		// On context cancel after Start: kill the process group with grace.
+		// The goroutine exits when either the context is cancelled (and kill
+		// completes) or the child exits normally (done is closed in Wait).
 		go func(p int, grace time.Duration) {
-			<-ctx.Done()
-			if ctx.Err() == nil {
+			select {
+			case <-ctx.Done():
+				if ctx.Err() == nil {
+					return
+				}
+				killProcessGroup(p, grace)
+			case <-done:
 				return
 			}
-			killProcessGroup(p, grace)
 		}(pid, killGrace)
 	}
 	return &execChild{
@@ -133,6 +130,7 @@ func platformStartChild(ctx context.Context, binary string, args, env []string, 
 		errCap:    errCap,
 		pid:       pid,
 		killGrace: killGrace,
+		done:      done,
 	}, nil
 }
 

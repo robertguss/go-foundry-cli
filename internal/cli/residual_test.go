@@ -229,9 +229,15 @@ func TestCLIHelpersResidualBranches(t *testing.T) {
 	log.Phase("cli_helpers")
 
 	// workingDir: injected vs ambient.
-	wd := cli.WorkingDirForTest(cli.Options{WorkingDir: "/injected/wd"})
+	wd, wdErr := cli.WorkingDirForTest(cli.Options{WorkingDir: "/injected/wd"})
+	if wdErr != nil {
+		t.Fatalf("WorkingDirForTest injected: %v", wdErr)
+	}
 	log.Assert("wd_injected", wd == "/injected/wd", "/injected/wd", wd)
-	wd = cli.WorkingDirForTest(cli.Options{})
+	wd, wdErr = cli.WorkingDirForTest(cli.Options{})
+	if wdErr != nil {
+		t.Fatalf("WorkingDirForTest ambient: %v", wdErr)
+	}
 	log.Assert("wd_ambient", wd != "", true, wd)
 
 	// readFile inject + real.

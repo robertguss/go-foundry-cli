@@ -33,13 +33,11 @@ func detectFileCollisions(files []FileContribution) error {
 	sort.Strings(paths)
 
 	for _, p := range paths {
-		owners := uniqueSorted(byPath[p])
 		// Multiple claims — including byte-identical content from two owners —
 		// are fatal (REQ-093). Same owner listed twice is still multi-claim.
 		if len(byPath[p]) > 1 {
 			return fileCollisionError(p, byPath[p])
 		}
-		_ = owners
 	}
 
 	// Parent-file versus child-path: if path A is a strict path-prefix of B
@@ -71,8 +69,6 @@ func detectDependencyConflicts(deps []DependencyContribution) error {
 	}
 	// module → first pin, then compare subsequent.
 	first := make(map[string]pin, len(deps))
-	modules := make([]string, 0, len(deps))
-	seenMod := make(map[string]struct{}, len(deps))
 
 	// Process in stable owner/module order for first-error determinism.
 	ordered := append([]DependencyContribution(nil), deps...)
@@ -84,10 +80,6 @@ func detectDependencyConflicts(deps []DependencyContribution) error {
 	})
 
 	for _, d := range ordered {
-		if _, ok := seenMod[d.Module]; !ok {
-			seenMod[d.Module] = struct{}{}
-			modules = append(modules, d.Module)
-		}
 		prev, ok := first[d.Module]
 		if !ok {
 			first[d.Module] = pin{version: d.Version, owner: d.Owner}
@@ -97,8 +89,6 @@ func detectDependencyConflicts(deps []DependencyContribution) error {
 			return dependencyConflictError(d.Module, prev.version, prev.owner, d.Version, d.Owner)
 		}
 	}
-	// modules collected for potential future multi-error aggregation; keep used.
-	_ = modules
 	return nil
 }
 
@@ -131,8 +121,4 @@ func isPathPrefix(parent, child string) bool {
 		return false
 	}
 	return child[len(parent)] == '/'
-}
-
-func uniqueSorted(in []string) []string {
-	return sortedCopy(in)
 }

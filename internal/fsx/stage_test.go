@@ -22,6 +22,11 @@ var stageNamePattern = regexp.MustCompile(`^\.foundry-[a-zA-Z0-9][a-zA-Z0-9._-]{
 func arrangeParent(t *testing.T, log fsx.StepLogger, label string) (*fsx.ParentHandle, string) {
 	t.Helper()
 	root := t.TempDir()
+	// Resolve symlinks so tests compare the real path on Darwin where
+	// /var → /private/var (matching rewriteDarwinDirAliases in production).
+	if resolved, err := filepath.EvalSymlinks(root); err == nil {
+		root = resolved
+	}
 	if err := os.Chmod(root, 0o700); err != nil {
 		t.Fatal(err)
 	}

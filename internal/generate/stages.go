@@ -4,6 +4,10 @@ package generate
 // report.StageID so progress lines and goldens stay host/diff stable.
 type StageID string
 
+// DefaultStagePath is the fallback stage directory name when a transaction
+// does not report an explicit StagePath (Section 31.6).
+const DefaultStagePath = ".foundry-stage"
+
 // Section 29.2 ordered stage identifiers (1–19).
 const (
 	StageReadParseSpec      StageID = "read-parse-spec"      // 1

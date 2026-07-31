@@ -36,13 +36,11 @@ func indexKeyPositions(file string, data []byte) map[string]diagnostic.Location 
 				continue
 			}
 			inner := trimmed[1:end]
-			isArray := false
 			if strings.HasPrefix(inner, "[") {
-				isArray = true
+				// Array-of-tables header [[foo]] — strip extra brackets.
 				inner = strings.TrimPrefix(inner, "[")
 				inner = strings.TrimSuffix(inner, "]")
 			}
-			_ = isArray
 			inner = strings.TrimSpace(inner)
 			if inner == "" {
 				continue

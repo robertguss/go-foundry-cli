@@ -155,7 +155,7 @@ func (t *Transaction) DuplicateStageHandle() (int, error) {
 	// unintended execs; toolrun's bound start path owns/closes the duplicate.
 	n, err := unix.FcntlInt(uintptr(t.stage.fd), unix.F_DUPFD_CLOEXEC, 0)
 	if err != nil {
-		// Fallback: Dup + set CLOEXEC (older kernels without F_DUPFD_CLOEXEC).
+		// Fallback: Dup + explicit F_SETFD (older kernels without F_DUPFD_CLOEXEC).
 		n, err = unix.Dup(t.stage.fd)
 		if err != nil {
 			stagePath := t.StagePath()
@@ -167,7 +167,20 @@ func (t *Transaction) DuplicateStageHandle() (int, error) {
 				err,
 			)
 		}
-		unix.CloseOnExec(n)
+		// Set CLOEXEC via FcntlInt so we get error feedback (unix.CloseOnExec
+		// is void and silently drops errors). Close the FD on failure to prevent
+		// leaking it into child processes.
+		if _, cloErr := unix.FcntlInt(uintptr(n), unix.F_SETFD, unix.FD_CLOEXEC); cloErr != nil {
+			_ = unix.Close(n)
+			stagePath := t.StagePath()
+			logStep(t.log, "transaction", "dup_stage", "fail",
+				fmt.Sprintf("F_SETFD CLOEXEC failed stage=%q stage_path=%q errno=%s",
+					t.stage.Name(), stagePath, errnoString(cloErr)))
+			return -1, wrapCause(
+				errStageIdentity(stagePath, fmt.Sprintf("set CLOEXEC on duplicated handle failed: %v", cloErr)),
+				cloErr,
+			)
+		}
 	}
 
 	// Confirm the dup refers to the same object (SV-03).
