@@ -1,4 +1,4 @@
-.PHONY: build test fmt vet hostile sentinel race integration perf flaky
+.PHONY: build test fmt vet hostile sentinel race integration perf flaky docs-validate
 
 # Default fast feedback loop (mirrors CI unit job).
 build:
@@ -43,6 +43,11 @@ integration:
 # with continue-on-error: true; locally it is informational.
 flaky:
 	./scripts/flaky-detect.sh
+
+# Verify fenced command examples in docs/recipes, docs/dev, and README.md, and
+# check that documented error IDs exist in internal/diagnostic/ids.go.
+docs-validate:
+	python3 scripts/validate-docs.py
 
 perf:
 	./scripts/perf/capture-baselines.sh
