@@ -231,6 +231,18 @@ go test -count=1 ./internal/archtest/ -run TestPerfBaselineSchema
 
 P2.8 exit (`5pr`) cites [`docs/evidence/perf/P2.8-citation.md`](../evidence/perf/P2.8-citation.md).
 
+## Phase exit reviews
+
+| Phase | Bead | Evidence | Matrix gate |
+| ----- | ---- | -------- | ----------- |
+| P1 | `go-foundry-cli-0z4` | [`docs/evidence/P1-exit-review.md`](../evidence/P1-exit-review.md) | `FOUNDRY_MATRIX_PHASE_EXIT=P1` |
+| P2 | `go-foundry-cli-5pr` | [`docs/evidence/P2-exit-review.md`](../evidence/P2-exit-review.md) | `FOUNDRY_MATRIX_PHASE_EXIT=P2` |
+
+```bash
+FOUNDRY_MATRIX_PHASE_EXIT=P2 go test -count=1 ./internal/archtest/ \
+  -run TestReqTraceabilityPhaseExit
+```
+
 ## Canonical commands
 
 ```bash

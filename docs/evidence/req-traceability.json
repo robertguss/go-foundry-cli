@@ -62,11 +62,12 @@
         "go-foundry-cli-j8h.2"
       ],
       "tests": [
-        "internal/fsx/",
-        "cmd/foundry/testdata/"
+        "internal/fsx/destination_test.go",
+        "cmd/foundry/testdata/generate/preexisting_dest.txt",
+        "integration/generate/matrix_failure_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The Foundry MUST NOT modify, merge into, upgrade, synchronize, migrate, or add profiles to any existing project or existing destination.",
       "spec_verification": "Destination-refusal tests: existing file/dir/symlink/repo/empty dir all fail before staging"
     },
@@ -79,11 +80,13 @@
         "go-foundry-cli-cic"
       ],
       "tests": [
-        "integration/hostile/e3/",
-        "integration/hostile/e3/knownrace/"
+        "integration/hostile/e3/e3_test.go",
+        "integration/hostile/e3/preflight_test.go",
+        "integration/hostile/e3/knownrace/race_test.go",
+        "go.mod"
       ],
-      "status": "implemented",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Supported platforms are macOS and Linux only. Product, generated, analysis, and release builds MUST use `CGO_ENABLED=0`; the race detector is the sole exception",
       "spec_verification": "Release-matrix build inspection; preflighted race jobs; known-race fixture"
     },
@@ -115,11 +118,13 @@
         "go-foundry-cli-j8h.2"
       ],
       "tests": [
-        "internal/render/",
-        "cmd/foundry/testdata/"
+        "internal/render/gomod_test.go",
+        "integration/fixtures/smoke_cli_test.go",
+        "integration/dogfood/smoke_test.go",
+        "cmd/foundry/testdata/generate/success_default.txt"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Generated Projects MUST have no runtime, build, or toolchain dependency on the Foundry and MUST remain fully usable if the Foundry disappears.",
       "spec_verification": "Generated `go.mod` inspection; independent clone build/test"
     },
@@ -184,12 +189,14 @@
         "go-foundry-cli-sui"
       ],
       "tests": [
-        "internal/plan/",
-        "internal/generate/",
-        "cmd/foundry/testdata/"
+        "internal/cli/plan_generate_equality_test.go",
+        "integration/fixtures/plan_generate_equality_test.go",
+        "integration/generate/matrix_success_test.go",
+        "internal/verify/verify_test.go",
+        "cmd/foundry/testdata/generate/double_generation.txt"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Generation MUST be deterministic within the Section 32.1 envelope and strict: verification failures fail generation; there is no non-strict emit mode.",
       "spec_verification": "Double-generation byte equality; verification-failure tests"
     },
@@ -317,11 +324,14 @@
         "go-foundry-cli-ybi"
       ],
       "tests": [
-        "internal/generate/",
-        "cmd/foundry/testdata/"
+        "internal/generate/network_test.go",
+        "internal/generate/machine_test.go",
+        "internal/cli/generate_test.go",
+        "integration/generate/matrix_success_test.go",
+        "cmd/foundry/testdata/generate/success_default.txt"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`generate` MUST execute exactly the plan (Section 29), disclose possible network steps before staging, and place output only through the Section 31 transaction.",
       "spec_verification": "End-to-end generation tests; disclosure output goldens; process-tree audit"
     },
@@ -354,11 +364,14 @@
         "go-foundry-cli-j8h.2"
       ],
       "tests": [
-        "internal/generate/",
-        "internal/fsx/"
+        "internal/generate/machine_test.go",
+        "internal/generate/state_test.go",
+        "internal/fsx/preserve_test.go",
+        "integration/generate/matrix_failure_test.go",
+        "internal/cli/generate_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The Foundry MUST own SIGINT/SIGTERM through one `signal.NotifyContext`; cancellation before any stage exists exits 130 with nothing on disk; cancellation after ",
       "spec_verification": "Cancellation-injection tests at every lifecycle stage with exact no-stage/preserved-stage assertions; commit-race tests"
     },
@@ -491,11 +504,14 @@
         "go-foundry-cli-qd8"
       ],
       "tests": [
-        "internal/fsx/",
-        "integration/hostile/e1/"
+        "internal/fsx/destination_test.go",
+        "internal/fsx/parent_test.go",
+        "internal/fsx/transaction_test.go",
+        "integration/hostile/e1/e1_test.go",
+        "integration/hostile/fsx/suite_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The destination MUST satisfy Section 15.3, its parent MUST be acquired only by the no-follow component walk with a retained handle and the namespace-custody che",
       "spec_verification": "Hostile-path suite; custody owner/mode/sticky matrix; parent-swap race tests; case-sensitivity matrix"
     },
@@ -545,11 +561,13 @@
         "go-foundry-cli-wly"
       ],
       "tests": [
-        "catalog/",
-        "cmd/foundry/testdata/"
+        "internal/catalog/core_tree_test.go",
+        "internal/catalog/cli_tree_test.go",
+        "integration/fixtures/smoke_cli_test.go",
+        "integration/fixtures/testdata/foundry_smoke_cli_tree.golden"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Core MUST be exactly the Section 16.2 inventory: zero third-party runtime dependencies, no task runner, no `pkg/`/`util/`-style buckets, no license file, no pro",
       "spec_verification": "Generated tree goldens; runtime-dependency audit"
     },
@@ -562,11 +580,13 @@
         "go-foundry-cli-jr7"
       ],
       "tests": [
-        "catalog/",
-        "cmd/foundry/testdata/"
+        "internal/catalog/core_tree_test.go",
+        "internal/catalog/cli_tree_test.go",
+        "integration/fixtures/smoke_cli_test.go",
+        "catalog/core/"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Generated documentation MUST follow Section 16.3 ownership: `AGENTS.md` is the single agent authority; `README.md`, `docs/architecture.md`, `docs/commands.md`, ",
       "spec_verification": "Docs-ownership inspection tests; cross-file command-consistency checks"
     },
@@ -578,11 +598,12 @@
         "go-foundry-cli-cic"
       ],
       "tests": [
-        "catalog/",
-        "internal/"
+        "internal/catalog/core_tree_test.go",
+        "internal/catalog/cli_tree_test.go",
+        "catalog/core/"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Canonical commands MUST be direct Go tool invocations documented identically in `AGENTS.md`, `docs/commands.md`, and CI, using `go test -count=1 ./...` and decl",
       "spec_verification": "Command-consistency tests across docs and workflows"
     },
@@ -611,11 +632,13 @@
         "go-foundry-cli-wly"
       ],
       "tests": [
-        "catalog/",
-        "cmd/foundry/testdata/"
+        "internal/catalog/cli_tree_test.go",
+        "integration/fixtures/smoke_cli_test.go",
+        "integration/dogfood/smoke_test.go",
+        "integration/fixtures/foundry-smoke-cli/foundry.toml"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The generated CLI MUST match Section 17.2: a minimal working shell (root help, `version`, hidden completion) with thin `main.go`, single `os.Exit` site, and **n",
       "spec_verification": "CLI tree goldens; compile/run/test of fresh output"
     },
@@ -627,11 +650,12 @@
         "go-foundry-cli-2gi"
       ],
       "tests": [
-        "catalog/",
-        "cmd/foundry/testdata/"
+        "internal/catalog/cli_tree_test.go",
+        "internal/catalog/foundrydev_surface_test.go",
+        "integration/fixtures/smoke_cli_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "CLI commands MUST be constructed by functions without package-level command globals or `init` registration; Cobra confined to `internal/cli`; errors wrapped and",
       "spec_verification": "Generated-code static checks; process tests"
     },
@@ -643,11 +667,12 @@
         "go-foundry-cli-wly"
       ],
       "tests": [
-        "catalog/",
-        "cmd/foundry/testdata/"
+        "integration/fixtures/smoke_cli_test.go",
+        "integration/fixtures/extension_test.go",
+        "integration/dogfood/smoke_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The generated CLI MUST ship unit tests beside code, constructor-level command tests, and `testscript` process tests for help/version/completion; richer extensio",
       "spec_verification": "Generated tests pass; fixture-based extension-path tests"
     },
@@ -659,11 +684,13 @@
         "go-foundry-cli-a77"
       ],
       "tests": [
-        "catalog/",
-        "docs/"
+        "internal/catalog/cli_tree_test.go",
+        "internal/catalog/core_tree_test.go",
+        "integration/fixtures/smoke_cli_test.go",
+        "docs/evidence/dogfood-cli-smoke.md"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "CLI side-effect boundaries MUST be added as responsibility-named `internal/` packages only when actually needed; none are pre-generated; growth rules are docume",
       "spec_verification": "Generated tree audit; docs inspection; dogfood change scenarios"
     },
@@ -957,10 +984,12 @@
         "go-foundry-cli-3ms"
       ],
       "tests": [
-        "internal/render/"
+        "internal/render/gomod_test.go",
+        "internal/render/gomod_fuzz_test.go",
+        "internal/render/dispatch_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`go.mod` MUST be the only file with multiple semantic contributors, produced solely by the typed `modfile` generator with fatal same-module version conflicts; `",
       "spec_verification": "gomod generator unit tests; conflict tests"
     },
@@ -974,10 +1003,13 @@
         "go-foundry-cli-5su"
       ],
       "tests": [
-        "internal/render/"
+        "internal/render/dispatch_test.go",
+        "internal/render/static_test.go",
+        "internal/render/template_test.go",
+        "internal/render/gomod_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Exactly three rendering mechanisms MUST exist \u2014 static copy, restricted complete-file template, typed `go.mod` \u2014 with no token-substitution language and no type",
       "spec_verification": "Render-strategy enum tests; native-tool parse of generated workflow files"
     },
@@ -989,10 +1021,12 @@
         "go-foundry-cli-3ms"
       ],
       "tests": [
-        "internal/render/"
+        "internal/render/template_test.go",
+        "internal/render/template_fuzz_test.go",
+        "internal/render/dispatch_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Restricted templates MUST use `[[`/`]]`, `missingkey=error`, frozen typed data, exactly the `join`/`quote` functions, and no partials, includes, reflection, env",
       "spec_verification": "Template-contract tests; hostile-template catalog validation"
     },
@@ -1122,10 +1156,13 @@
         "go-foundry-cli-j8h.2"
       ],
       "tests": [
-        "internal/generate/"
+        "internal/generate/machine_test.go",
+        "internal/generate/state_test.go",
+        "integration/generate/matrix_success_test.go",
+        "integration/generate/matrix_failure_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`generate` MUST execute the total Section 29 lifecycle in order, with every stage's failure behavior and cleanup defined; no stage may be skipped, reordered, or",
       "spec_verification": "Lifecycle failure-injection tests at every stage"
     },
@@ -1139,11 +1176,14 @@
         "go-foundry-cli-97c"
       ],
       "tests": [
-        "internal/fsx/",
-        "integration/hostile/e1/"
+        "internal/fsx/parent_test.go",
+        "internal/fsx/destination_test.go",
+        "internal/fsx/transaction_test.go",
+        "integration/hostile/e1/e1_test.go",
+        "integration/hostile/fsx/suite_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Destination preflight MUST acquire the parent via the Section 31.2 no-follow component walk with the Section 31.3 custody check, retain the handle for the trans",
       "spec_verification": "Parent-swap race tests (barrier-controlled) on macOS/Linux; custody matrix; static transaction audit"
     },
@@ -1156,10 +1196,12 @@
         "go-foundry-cli-qd8"
       ],
       "tests": [
-        "internal/fsx/"
+        "internal/fsx/stage_test.go",
+        "internal/fsx/transaction_test.go",
+        "integration/hostile/fsx/suite_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Staging MUST be created exclusively relative to the retained parent handle (0700, `.foundry-<name>-<random>`, bounded `EEXIST` retries), its identity recorded, ",
       "spec_verification": "Stage-creation race tests; rooted-writer escape tests; umask-variation mode tests"
     },
@@ -1172,11 +1214,14 @@
         "go-foundry-cli-dd1"
       ],
       "tests": [
-        "internal/render/",
-        "internal/verify/"
+        "internal/render/dispatch_test.go",
+        "internal/render/static_test.go",
+        "internal/verify/mutation_test.go",
+        "internal/verify/baseline_test.go",
+        "internal/generate/tree_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Rendering MUST produce complete files with LF endings, `go/format`-clean Go source, and deterministic bytes; after `go mod tidy` the tree MUST be frozen as the ",
       "spec_verification": "Renderer goldens; freeze-and-conform tests"
     },
@@ -1188,11 +1233,13 @@
         "go-foundry-cli-dd1"
       ],
       "tests": [
-        "internal/verify/",
-        "internal/generate/"
+        "internal/verify/verify_test.go",
+        "internal/verify/e2e_test.go",
+        "internal/generate/machine_test.go",
+        "integration/generate/matrix_failure_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "All verification MUST complete successfully in staging before commit; no destination placement may occur for an unverified tree; there is no bypass (see `REQ-15",
       "spec_verification": "Verification-failure tests proving no placement"
     },
@@ -1209,7 +1256,7 @@
         "internal/gitinit/semantic_test.go",
         "internal/gitinit/surface_test.go"
       ],
-      "status": "implemented",
+      "status": "verified",
       "last_update": "2026-07-31",
       "summary": "Optional Git initialization MUST run in staging as exactly the isolated invocation of Section 34.2 (empty owned template, no system/global config), followed by ",
       "spec_verification": "Isolated-git tests with hostile host config/templates; `.git` semantic checks"
@@ -1224,11 +1271,13 @@
         "go-foundry-cli-97c"
       ],
       "tests": [
-        "internal/fsx/",
-        "integration/hostile/e1/"
+        "internal/fsx/commit_test.go",
+        "internal/fsx/classify_test.go",
+        "integration/hostile/e1/e1_test.go",
+        "integration/hostile/fsx/suite_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Commit MUST be a single exclusive no-replace rename relative to the retained parent handle (Linux `RENAME_NOREPLACE`; Darwin `RENAME_EXCL \\| RENAME_NOFOLLOW_ANY",
       "spec_verification": "Commit primitive tests per filesystem matrix (E1); two-process `EEXIST` races"
     },
@@ -1242,11 +1291,14 @@
         "go-foundry-cli-4hi"
       ],
       "tests": [
-        "internal/fsx/",
-        "internal/archtest/"
+        "internal/fsx/preserve_test.go",
+        "internal/fsx/preservation_audit_test.go",
+        "internal/archtest/redline_test.go",
+        "integration/hostile/fsx/audit_test.go",
+        "integration/generate/matrix_failure_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "**No production code path may automatically delete a created stage.** Every uncommitted outcome \u2014 failure, cancellation, conflict, ambiguity \u2014 MUST preserve the",
       "spec_verification": "Static no-stage-delete audit; preservation-reporting tests; table-driven commit-result state-machine tests with cancellation injection"
     },
@@ -1259,10 +1311,13 @@
         "go-foundry-cli-qd8"
       ],
       "tests": [
-        "internal/fsx/"
+        "internal/fsx/classify_test.go",
+        "internal/fsx/commit_test.go",
+        "internal/fsx/preserve_test.go",
+        "integration/hostile/fsx/suite_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Commit results MUST be classified by post-syscall identity inspection per Section 31.8 (`fs.commit_ambiguous` on contradictory identities, with all further muta",
       "spec_verification": "Identity-classification tests incl. injected ambiguous acknowledgments; concurrent-process tests; leftover-report tests"
     },
@@ -1275,11 +1330,13 @@
         "go-foundry-cli-dd1"
       ],
       "tests": [
-        "internal/generate/",
-        "cmd/foundry/testdata/"
+        "internal/cli/plan_generate_equality_test.go",
+        "integration/fixtures/plan_generate_equality_test.go",
+        "cmd/foundry/testdata/generate/double_generation.txt",
+        "integration/generate/matrix_success_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Determinism inputs MUST be exactly: the Foundry binary (embedded catalog), the validated specification, and the declared tool versions; nothing else may influen",
       "spec_verification": "Double-generation equality; envelope-variation tests"
     },
@@ -1292,11 +1349,14 @@
         "go-foundry-cli-4hi"
       ],
       "tests": [
-        "cmd/foundry/testdata/",
-        "internal/"
+        "integration/generate/matrix_success_test.go",
+        "internal/generate/tree_test.go",
+        "internal/render/static_test.go",
+        "integration/fixtures/smoke_cli_test.go",
+        "internal/archtest/redline_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "No output may contain timestamps, usernames, hostnames, locale-dependent text, absolute host paths, or any host-derived data; the destination path appears only ",
       "spec_verification": "Content scans over golden trees"
     },
@@ -1309,11 +1369,13 @@
         "go-foundry-cli-3ms"
       ],
       "tests": [
-        "internal/fsx/",
-        "internal/render/"
+        "internal/fsx/stage_test.go",
+        "internal/render/static_test.go",
+        "integration/hostile/fsx/suite_test.go",
+        "internal/generate/tree_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "All generated text files MUST use LF endings, files 0644/dirs 0755/staging 0700; name equivalence is decided by the host filesystem via native exact-child looku",
       "spec_verification": "Cross-platform tree manifest comparison; case-sensitivity matrix"
     },
@@ -1327,12 +1389,14 @@
         "go-foundry-cli-j1m"
       ],
       "tests": [
-        "internal/toolrun/",
-        "integration/hostile/e2/",
+        "internal/toolrun/preflight_test.go",
+        "internal/toolrun/env_test.go",
+        "integration/hostile/e2/e2_test.go",
+        "integration/hostile/sentinel/sentinel_test.go",
         "catalog/versions.toml"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Every dependency, tool, action, and toolchain version MUST be exact per Section 12 and `catalog/versions.toml`; tool behavior MUST be pinned by the Section 34.2",
       "spec_verification": "BOM/plan inspection; hostile-environment sentinel tests; wrong-version preflight tests"
     },
@@ -1344,10 +1408,14 @@
         "go-foundry-cli-j8h.2"
       ],
       "tests": [
-        "internal/verify/"
+        "internal/verify/verify_test.go",
+        "internal/verify/mutation_test.go",
+        "internal/verify/gofmt_test.go",
+        "internal/verify/e2e_test.go",
+        "integration/generate/matrix_success_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Default verification MUST be gofmt conformance, tidy mutation-set validation (`go.mod`/`go.sum` only; exact pins reparse; no replace/exclude directives), `go mo",
       "spec_verification": "Generated-project end-to-end tests; cached-test bypass regression test; module-mutation tests"
     },
@@ -1358,10 +1426,14 @@
         "go-foundry-cli-sui"
       ],
       "tests": [
-        "internal/verify/"
+        "internal/verify/mode_test.go",
+        "internal/verify/steps_test.go",
+        "internal/verify/e2e_test.go",
+        "cmd/foundry/testdata/generate/success_strict.txt",
+        "integration/generate/matrix_success_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Strict mode (`--verify strict`) MUST add `go tool staticcheck ./...` and `go tool govulncheck ./...`; race is never part of generation verification and runs onl",
       "spec_verification": "Strict-mode matrix tests; absence-of-race-in-generation audit"
     },
@@ -1374,12 +1446,13 @@
         "go-foundry-cli-2y7"
       ],
       "tests": [
-        "internal/verify/",
-        "internal/cli/",
-        "internal/archtest/"
+        "internal/verify/mode_test.go",
+        "internal/cli/flags_test.go",
+        "internal/cli/surface_test.go",
+        "internal/archtest/redline_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "No flag, environment variable, or configuration may bypass, weaken, or skip verification; `--verify` accepts exactly `default` and `strict`.",
       "spec_verification": "Flag-rejection tests; help goldens"
     },
@@ -1391,10 +1464,12 @@
         "go-foundry-cli-075"
       ],
       "tests": [
-        "internal/toolrun/"
+        "internal/toolrun/run_test.go",
+        "internal/toolrun/preflight_test.go",
+        "internal/toolrun/env_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "The Foundry MUST execute exactly the plan-declared steps using only the `go` and `git` binaries located once at startup, with no shell anywhere; a missing tool ",
       "spec_verification": "Runner allowlist tests; missing/wrong-version tool tests"
     },
@@ -1408,11 +1483,15 @@
         "go-foundry-cli-bhn"
       ],
       "tests": [
-        "internal/toolrun/",
-        "integration/hostile/e2/"
+        "internal/toolrun/env_test.go",
+        "internal/toolrun/cwd_test.go",
+        "internal/toolrun/cap_test.go",
+        "internal/toolrun/sentinel_test.go",
+        "integration/hostile/e2/e2_test.go",
+        "integration/hostile/sentinel/sentinel_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Every subprocess MUST run with the exact constructed environment of Section 34.2 (empty base plus allowlist), its working directory bound to the retained stage ",
       "spec_verification": "Environment-construction unit tests; sentinel leak tests; child-cwd swap and restore-failure tests; timeout/cap tests"
     },
@@ -1519,9 +1598,10 @@
         "internal/gitinit/init_test.go",
         "internal/gitinit/hostile_test.go",
         "internal/gitinit/semantic_test.go",
-        "internal/gitinit/surface_test.go"
+        "internal/gitinit/surface_test.go",
+        "integration/hostile/sentinel/sentinel_test.go"
       ],
-      "status": "implemented",
+      "status": "verified",
       "last_update": "2026-07-31",
       "summary": "The Foundry's complete Git behavior MUST be the single isolated `git init` of Section 39; no commits, identity, hooks, remotes, or other subcommands ever.",
       "spec_verification": "Git behavior tests; process-tree audit"
@@ -1535,11 +1615,13 @@
         "go-foundry-cli-4hi"
       ],
       "tests": [
-        "catalog/",
-        "internal/archtest/"
+        "internal/catalog/core_tree_test.go",
+        "internal/archtest/redline_test.go",
+        "integration/fixtures/smoke_cli_test.go",
+        "internal/generate/tree_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "No persistent Foundry provenance file may be generated; the plan is the provenance record; the single `AGENTS.md` comment line is the only generated Foundry ref",
       "spec_verification": "Generated tree audit"
     },
@@ -1600,14 +1682,15 @@
         "go-foundry-cli-5an.1"
       ],
       "tests": [
-        "docs/evidence/",
-        "cmd/foundry/testdata/",
-        "docs/evidence/perf/",
+        "docs/evidence/perf/baselines-latest.json",
+        "docs/evidence/perf/summary.md",
+        "docs/evidence/perf/P2.8-citation.md",
         "scripts/perf/capture-baselines.sh",
         "internal/archtest/perf_baseline.go",
-        "internal/archtest/perf_baseline_test.go"
+        "internal/archtest/perf_baseline_test.go",
+        "docs/evidence/dogfood-cli-smoke.md"
       ],
-      "status": "planned",
+      "status": "verified",
       "last_update": "2026-07-31",
       "summary": "Performance MUST meet Section 49: write-free commands immediate and tool-free; per-stage generation timing reported; baselines measured in Phase 2 dogfood befor",
       "spec_verification": "Timing-report tests; recorded baselines"
@@ -1694,12 +1777,14 @@
         "go-foundry-cli-4hi"
       ],
       "tests": [
-        "internal/fsx/",
-        "internal/render/",
-        "internal/archtest/"
+        "internal/fsx/transaction_test.go",
+        "internal/fsx/preservation_audit_test.go",
+        "internal/archtest/arch_test.go",
+        "internal/archtest/quality_test.go",
+        "internal/render/purity_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`internal/fsx` MUST be the only package mutating the destination/staging filesystem, exposing only descriptor-relative operations and **no stage-deletion method",
       "spec_verification": "Static architecture tests incl. no-delete audit; import-graph enforcement"
     },
@@ -1712,12 +1797,14 @@
         "go-foundry-cli-4hi"
       ],
       "tests": [
-        "internal/toolrun/",
-        "internal/generate/",
-        "internal/archtest/"
+        "internal/toolrun/run_test.go",
+        "internal/toolrun/cwd_test.go",
+        "internal/archtest/arch_test.go",
+        "internal/archtest/quality_test.go",
+        "internal/generate/machine_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "`internal/toolrun` MUST be the only subprocess-starting package and the sole owner of the original-cwd descriptor and child-start mutex; `internal/generate` MUS",
       "spec_verification": "Fake-runner tests; static subprocess audit; event/encoding separation tests"
     },
@@ -1820,11 +1907,14 @@
         "go-foundry-cli-wly"
       ],
       "tests": [
-        "internal/render/",
-        "cmd/foundry/testdata/"
+        "internal/render/static_test.go",
+        "internal/render/template_test.go",
+        "internal/render/gomod_test.go",
+        "internal/render/dispatch_test.go",
+        "integration/fixtures/smoke_cli_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Rendering MUST have unit and golden tests per mechanism (`static`, `template`, `gomod`), including native-tool parsing of generated workflow/GoReleaser files an",
       "spec_verification": "Renderer test suite"
     },
@@ -1838,11 +1928,14 @@
         "go-foundry-cli-j8h.2"
       ],
       "tests": [
-        "integration/hostile/e1/",
-        "internal/fsx/"
+        "integration/hostile/fsx/suite_test.go",
+        "integration/hostile/fsx/audit_test.go",
+        "internal/fsx/hostile_test.go",
+        "integration/hostile/e1/e1_test.go",
+        "internal/fsx/preservation_audit_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Filesystem behavior MUST have the hostile suite of Section 45.1: parent/stage swap races, custody matrices, rooted-writer escapes, commit races with loser prese",
       "spec_verification": "Hostile suite green on both platforms; audit in CI"
     },
@@ -1856,11 +1949,14 @@
         "go-foundry-cli-fy9"
       ],
       "tests": [
-        "integration/hostile/e2/",
-        "internal/toolrun/"
+        "integration/hostile/sentinel/sentinel_test.go",
+        "internal/toolrun/sentinel_test.go",
+        "integration/hostile/e2/e2_test.go",
+        "cmd/foundry/sigpipe_unix_test.go",
+        "internal/generate/stream_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "External tool execution MUST have fake-runner unit tests plus real sentinel tests proving environment/config/template isolation, descriptor-bound child cwd (inc",
       "spec_verification": "Sentinel suite (E2 promoted into CI); SIGPIPE process tests"
     },
@@ -1908,11 +2004,14 @@
         "go-foundry-cli-d0i"
       ],
       "tests": [
-        "integration/hostile/e3/",
-        "integration/hostile/e3/knownrace/race_test.go"
+        "integration/hostile/e3/e3_test.go",
+        "integration/hostile/e3/knownrace/race_test.go",
+        "integration/hostile/e3/preflight_test.go",
+        "internal/spec/fuzz_test.go",
+        "internal/render/gomod_fuzz_test.go"
       ],
-      "status": "implemented",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Fuzzing MUST cover the spec parser and path normalization; race jobs (preflighted, `CGO_ENABLED=1`) MUST run in Foundry CI with a known-race fixture proving ins",
       "spec_verification": "Fuzz corpus in strict CI; race-fixture evidence"
     },
@@ -1961,11 +2060,15 @@
         "go-foundry-cli-bjt"
       ],
       "tests": [
-        "integration/hostile/",
-        "internal/archtest/"
+        "integration/hostile/fsx/suite_test.go",
+        "integration/hostile/sentinel/sentinel_test.go",
+        "internal/render/template_test.go",
+        "internal/archtest/redline_test.go",
+        "internal/fsx/preservation_audit_test.go",
+        "docs/evidence/P2-exit-review.md"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Security controls of Section 46.2 MUST each have at least one attacking test: transaction races, template escapes, catalog smuggling, hostile tool configuration",
       "spec_verification": "Threat-matrix test inventory; security review"
     },
@@ -2088,11 +2191,15 @@
         "go-foundry-cli-vu8"
       ],
       "tests": [
-        "docs/evidence/",
-        "cmd/foundry/testdata/"
+        "docs/evidence/P2-exit-review.md",
+        "docs/evidence/dogfood-cli-smoke.md",
+        "docs/evidence/dogfood-cli-repo-map.md",
+        "docs/evidence/perf/P2.8-citation.md",
+        "integration/generate/matrix_success_test.go",
+        "cmd/foundry/testdata/generate/"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Phase 2 MUST deliver transactional CLI generation passing default and strict verification plus the hostile/race/preservation suites on macOS/Linux, and MUST cre",
       "spec_verification": "Phase 2 exit checklist; dogfood records"
     },
@@ -2138,10 +2245,14 @@
         "go-foundry-cli-bm1"
       ],
       "tests": [
-        "docs/evidence/"
+        "docs/evidence/dogfood-cli-smoke.md",
+        "docs/evidence/dogfood-cli-repo-map.md",
+        "integration/dogfood/smoke_test.go",
+        "integration/dogfood/repo_map_test.go",
+        "scripts/dogfood-cli.sh"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Dogfooding MUST proceed in order through `foundry-smoke-cli`, `foundry-smoke-tui`, then real `repo-map` and `worktree-status`; dogfood repositories stay indepen",
       "spec_verification": "Repository inspection; recorded dogfood reports"
     },
@@ -2169,10 +2280,14 @@
         "go-foundry-cli-j8h.1"
       ],
       "tests": [
-        "docs/evidence/"
+        "docs/evidence/dogfood-cli-smoke.md",
+        "docs/evidence/dogfood-cli-repo-map.md",
+        "docs/evidence/perf/summary.md",
+        "integration/dogfood/smoke_test.go",
+        "integration/dogfood/repo_map_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Dogfood MUST record the Section 52.2 measurements \u2014 orientation/edit metrics, retained/deleted files, first-feature diff, latency, PR CI latency, escaped defect",
       "spec_verification": "Dogfood measurement records; trigger-review records"
     },
