@@ -96,9 +96,12 @@ func TestRejectUnknownProfilesRecipeOnly(t *testing.T) {
 	}
 
 	for _, av := range availableCases {
+		av := av
 		for _, recipeID := range catalog.RecipeOnlyProfileIDs {
+			recipeID := recipeID
 			name := av.name + "/" + recipeID
 			t.Run(name, func(t *testing.T) {
+				t.Parallel()
 				log := testutil.New(t)
 				log.Phase("reject")
 				log.Inputs(map[string]string{
@@ -176,7 +179,9 @@ func TestRejectUnknownProfilesTyposFailClosed(t *testing.T) {
 	available := []string{"distribution"}
 
 	for _, id := range typos {
+		id := id
 		t.Run(id, func(t *testing.T) {
+			t.Parallel()
 			log := testutil.New(t)
 			log.Phase("reject_typo")
 			log.Inputs(map[string]string{"requested": id, "available": "distribution"})
@@ -257,7 +262,9 @@ func TestCatalogRejectsRecipeOnlyManifestID(t *testing.T) {
 	log := testutil.New(t)
 
 	for _, id := range catalog.RecipeOnlyProfileIDs {
+		id := id
 		t.Run("parse_"+id, func(t *testing.T) {
+			t.Parallel()
 			log := testutil.New(t)
 			log.Phase("parse_manifest")
 			log.Inputs(map[string]string{"id": id})
@@ -286,6 +293,7 @@ func TestCatalogRejectsRecipeOnlyManifestID(t *testing.T) {
 		})
 
 		t.Run("layout_"+id, func(t *testing.T) {
+			t.Parallel()
 			log := testutil.New(t)
 			log.Phase("layout_forbid")
 			base := mustEmbeddedMap(t)

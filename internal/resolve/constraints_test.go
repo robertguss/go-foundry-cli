@@ -69,7 +69,9 @@ func TestCheckProfilePredicatesTable(t *testing.T) {
 	}
 
 	for _, tc := range rows {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			log := testutil.New(t)
 			log.Phase("predicate")
 			log.Inputs(map[string]string{

@@ -236,6 +236,7 @@ func TestGomodInvalidModulePath(t *testing.T) {
 	for _, tc := range cases {
 		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			sub := testutil.New(t)
 			sub.Phase("reject")
 			sub.Inputs(map[string]string{"module": tc.module})
@@ -278,6 +279,7 @@ func TestGomodRejectFloatVersions(t *testing.T) {
 	for _, tc := range cases {
 		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			sub := testutil.New(t)
 			sub.Phase("reject")
 			sub.Inputs(map[string]string{"version": tc.version})

@@ -186,7 +186,9 @@ func TestForbiddenRecipeProfilesFails(t *testing.T) {
 		{"dual_lock", "versions.lock"},
 	}
 	for _, tc := range cases {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			log := testutil.New(t)
 			log.Phase("forbidden_" + tc.name)
 			base := mustEmbeddedMap(t)

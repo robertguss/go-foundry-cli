@@ -231,7 +231,9 @@ func TestDispatchPayloadMismatch(t *testing.T) {
 		},
 	}
 	for _, tc := range cases {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			sub := testutil.New(t)
 			_, err := render.Render(fixtureCatalog(), tc.job, nil)
 			fe := asFoundry(t, err)
@@ -403,7 +405,9 @@ func TestHostileTemplateCatalogValidation(t *testing.T) {
 	}
 
 	for _, h := range hostile {
+		h := h
 		t.Run(h.name, func(t *testing.T) {
+			t.Parallel()
 			sub := testutil.New(t)
 			name := "hostile/" + h.name
 			switch h.stage {

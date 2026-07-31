@@ -112,6 +112,7 @@ func TestStaticModeMatrix(t *testing.T) {
 	for _, tc := range cases {
 		tc := tc
 		t.Run(tc.mode+"_"+tc.path, func(t *testing.T) {
+			t.Parallel()
 			sub := testutil.New(t)
 			sub.Phase("render")
 			sub.Inputs(map[string]string{
@@ -186,6 +187,7 @@ func TestStaticRefusePathEscape(t *testing.T) {
 	for _, tc := range cases {
 		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			sub := testutil.New(t)
 			sub.Phase("refuse")
 			sub.Inputs(map[string]string{

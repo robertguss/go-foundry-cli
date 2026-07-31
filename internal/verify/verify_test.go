@@ -88,7 +88,9 @@ func TestRun_FailEachExternalStep_Matrix(t *testing.T) {
 		verify.CheckGoGovulncheck,
 	}
 	for _, failID := range failIDs {
+		failID := failID
 		t.Run(failID, func(t *testing.T) {
+			t.Parallel()
 			slog := testutil.New(t)
 			stage := writeStage(t, minimalModule("example.com/fail"))
 			mode := verify.ModeDefault

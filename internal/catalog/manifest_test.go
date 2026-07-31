@@ -161,7 +161,9 @@ mode = "0644"
 	}
 
 	for _, tc := range cases {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			log := testutil.New(t)
 			log.Phase("parse_" + tc.name)
 			log.Inputs(map[string]string{"manifest_id": tc.name, "path": tc.path})
@@ -508,7 +510,9 @@ mode = "0644"
 	}
 
 	for _, tc := range cases {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			log := testutil.New(t)
 			log.Phase("invalid_" + tc.class)
 			log.Inputs(map[string]string{

@@ -25,7 +25,9 @@ func TestRedactSentinels(t *testing.T) {
 		{"mixed", "ok=1 GITHUB_TOKEN=ghp_xxx PATH=/bin", []string{"ghp_xxx"}},
 	}
 	for _, tc := range cases {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			out := diagnostic.Redact(tc.in)
 			for _, h := range tc.hide {
 				if strings.Contains(out, h) {

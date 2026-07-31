@@ -55,7 +55,9 @@ func TestGoldenPlans(t *testing.T) {
 	cat := mustLoadCatalog(t)
 
 	for _, tc := range cases {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			log := testutil.New(t)
 			log.Phase("arrange")
 			specPath, destAuthored, obs := tc.load(t)

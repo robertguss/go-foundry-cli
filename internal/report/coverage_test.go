@@ -126,7 +126,9 @@ func TestApplyEventMatrix(t *testing.T) {
 	}
 
 	for _, tc := range cases {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			sub := testutil.New(t)
 			sub.Phase(tc.name)
 			enc, cap := newEnc(t, tc.opts)
@@ -206,7 +208,9 @@ func TestDestinationFromResultViaPostCommit(t *testing.T) {
 	}
 
 	for _, tc := range rows {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			sub := testutil.New(t)
 			sub.Phase(tc.name)
 			failOut := &failWriter{err: errors.New("broken pipe")}
@@ -283,7 +287,9 @@ func TestColorEnabledModes(t *testing.T) {
 	}
 
 	for _, tc := range cases {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			sub := testutil.New(t)
 			sub.Phase(tc.name)
 			enc, cap := newEnc(t, tc.opts)

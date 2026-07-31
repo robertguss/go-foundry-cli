@@ -189,7 +189,9 @@ func TestRemediationForAppendixDIds(t *testing.T) {
 	log.Inputs(map[string]string{"count": itoa(len(ids))})
 
 	for _, id := range ids {
+		id := id
 		t.Run(string(id), func(t *testing.T) {
+			t.Parallel()
 			sub := testutil.New(t)
 			fe := diagnostic.New(id, "test failure for "+string(id), diagnostic.Location{})
 			// JSON

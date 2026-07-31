@@ -241,6 +241,7 @@ func TestTemplateNoNestedPartials(t *testing.T) {
 	for _, tc := range cases {
 		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			sub := testutil.New(t)
 			sub.Phase("reject")
 			sub.Inputs(map[string]string{"source": tc.source, "case": tc.name})
@@ -289,6 +290,7 @@ func TestTemplateNoExternalExecution(t *testing.T) {
 	} {
 		src := src
 		t.Run(src, func(t *testing.T) {
+			t.Parallel()
 			sub := testutil.New(t)
 			sub.Phase("reject")
 			inv, err := render.RenderTemplate(cat, render.TemplateJob{
@@ -513,6 +515,7 @@ func TestTemplateDistributionEnabledFact(t *testing.T) {
 	for _, enabled := range []bool{false, true} {
 		enabled := enabled
 		t.Run(fmt.Sprintf("enabled_%v", enabled), func(t *testing.T) {
+			t.Parallel()
 			sub := testutil.New(t)
 			sub.Phase("render")
 			data := minimalCLITemplateData()
@@ -594,6 +597,7 @@ func TestTemplateRefusePathEscape(t *testing.T) {
 	for _, tc := range cases {
 		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			sub := testutil.New(t)
 			sub.Phase("refuse")
 			inv, err := render.RenderTemplate(cat, tc.job, nil)

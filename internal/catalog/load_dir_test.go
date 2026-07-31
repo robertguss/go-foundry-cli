@@ -64,7 +64,9 @@ func TestLoadDirFailClosed(t *testing.T) {
 	}
 
 	for _, tc := range cases {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			log.Phase(tc.name)
 			dir := tc.dir(t)
 			log.NotePath(dir)

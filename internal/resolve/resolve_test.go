@@ -156,7 +156,9 @@ func TestUnknownProfileMatrix(t *testing.T) {
 	}
 
 	for _, tc := range cases {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			log := testutil.New(t)
 			log.Phase("reject")
 			log.Inputs(map[string]string{"profiles": tc.profiles})
@@ -229,7 +231,9 @@ func TestMultiProfileNegativeMatrix(t *testing.T) {
 		{"three_typos", `["config", "persist", "dist"]`},
 	}
 	for _, tc := range cases {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			log := testutil.New(t)
 			log.Phase("resolve_multi")
 			log.Inputs(map[string]string{"profiles": tc.profiles})
@@ -354,6 +358,7 @@ func TestDeterminismTwice(t *testing.T) {
 	for _, vs := range []*spec.ValidatedSpecification{minimalCLI(t), minimalTUI(t)} {
 		name := vs.Archetype()
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			log := testutil.New(t)
 			log.Phase("double_resolve")
 			a, err1 := resolve.Resolve(vs, cat)

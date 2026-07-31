@@ -107,7 +107,9 @@ func mustDecode(t *testing.T, name string, data []byte) *spec.RawSpecification {
 func TestValidateValidExamples(t *testing.T) {
 	log := testutil.New(t)
 	for _, name := range []string{"minimal-cli.toml", "minimal-tui.toml"} {
+		name := name
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			log := testutil.New(t)
 			log.Phase("decode_validate")
 			data := readExample(t, name)
@@ -438,7 +440,9 @@ profiles = []
 	}
 
 	for _, tt := range tests {
+		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			raw, err := spec.Decode(tt.name+".toml", tt.doc)
 			if err != nil {
 				// Some docs may fail decode (e.g. if we ever feed bad TOML).

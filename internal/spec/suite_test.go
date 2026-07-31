@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/robertguss/go-foundry-cli/internal/diagnostic"
@@ -107,8 +108,12 @@ func TestSpecErrorIDTable(t *testing.T) {
 	}
 
 	seen := make(map[diagnostic.Identifier]bool)
+	var seenMu sync.Mutex
 	for _, tt := range rows {
+		tt := tt
 		t.Run(tt.fixture, func(t *testing.T) {
+			// Not parallel: subtests populate a shared coverage map that the
+			// coverage_complete subtest inspects after this loop.
 			log := testutil.New(t)
 			log.Phase("open")
 			var data []byte
@@ -150,7 +155,9 @@ func TestSpecErrorIDTable(t *testing.T) {
 			log.Assert("error_id", got == tt.wantID, tt.wantID, got)
 			log.Assert("exit_usage", errs[0].ExitCode() == diagnostic.ExitUsage, diagnostic.ExitUsage, errs[0].ExitCode())
 			log.PhaseEnd("decode_validate", testutil.OutcomeOK)
+			seenMu.Lock()
 			seen[tt.wantID] = true
+			seenMu.Unlock()
 		})
 	}
 
@@ -181,7 +188,9 @@ func TestAppendixBGoldens(t *testing.T) {
 		{"public_cli_distribution", "appendix_b/public-cli-distribution.toml", "appendix_b_public_cli_distribution"},
 	}
 	for _, tc := range cases {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			log := testutil.New(t)
 			log.Phase("decode_validate")
 			data := readSpecTestdata(t, tc.file)
@@ -308,7 +317,9 @@ func TestHostileInputs(t *testing.T) {
 		"hostile_expression_like.toml",
 	}
 	for _, name := range accept {
+		name := name
 		t.Run("accept_"+name, func(t *testing.T) {
+			t.Parallel()
 			log := testutil.New(t)
 			log.Phase("decode_validate")
 			data := readSpecTestdata(t, filepath.Join("errors", name))
@@ -330,6 +341,7 @@ func TestHostileInputs(t *testing.T) {
 	}
 
 	t.Run("reject_nested_unknown_table", func(t *testing.T) {
+		t.Parallel()
 		log := testutil.New(t)
 		data := readSpecTestdata(t, "errors/nested_unknown_table.toml")
 		log.Fixture("nested_unknown_table.toml", "bytes="+itoa(len(data)))
@@ -346,6 +358,7 @@ func TestHostileInputs(t *testing.T) {
 	})
 
 	t.Run("reject_env_destination", func(t *testing.T) {
+		t.Parallel()
 		log := testutil.New(t)
 		data := readSpecTestdata(t, "errors/hostile_env_destination.toml")
 		raw, err := spec.Decode("envdest.toml", data)
@@ -393,7 +406,9 @@ func TestPipelineDeterminism(t *testing.T) {
 		},
 	}
 	for _, tc := range cases {
+		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			var first string
 			for i := 0; i < 2; i++ {
 				sig := pipelineErrorSig(t, tc.data, tc.validate)

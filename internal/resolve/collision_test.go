@@ -156,7 +156,9 @@ func TestEmbeddedCatalogResolvesCollisionFree(t *testing.T) {
 		log.Fail("load", err.Error())
 	}
 	for _, arch := range []string{"cli", "tui"} {
+		arch := arch
 		t.Run(arch, func(t *testing.T) {
+			t.Parallel()
 			log := testutil.New(t)
 			log.Phase("resolve")
 			// Build validated spec via external helper pattern inline.
