@@ -9,32 +9,32 @@ Implementation authority:
 
 ## Layers
 
-| Layer | Where | How to run |
-| ----- | ----- | ---------- |
-| Unit | beside code (`*_test.go`) | `go test -count=1 ./...` |
-| Golden | `testdata/*.golden` | same; update with `UPDATE_GOLDEN=1` (never in CI) |
-| Architecture | `internal/archtest` | included in `./...` |
-| Section 58 red-lines | `internal/archtest` (`CheckRedlines`) | included in `./...`; register at `docs/evidence/section-58-redlines.md` |
-| REQ→test matrix (DoD #2) | `internal/archtest` (`TestReqTraceability*`) | always-on completeness vs §53; phase-exit: `FOUNDRY_MATRIX_PHASE_EXIT=P1\|P2\|P3\|P4\|S6\|DoD`; register at `docs/evidence/req-traceability.md` |
-| Profile admission process (REQ-078 / §19.4) | `internal/archtest` (`TestProfileAdmissionDocHeadings`) | always-on heading/content check; process doc at `docs/dev/profile-admission.md` |
-| Section 21 recipes (REQ-073–075) | `internal/archtest` (`TestSection21Recipe*`) + `internal/catalog/recipe_test.go` | recipe docs at `docs/recipes/`; remediation paths; not catalog profiles |
-| testscript e2e (write-free) | `cmd/foundry/testdata/writefree/` | `go test ./cmd/foundry -run TestWriteFree` (5an.1) |
-| Generate e2e matrix (j8h.2) | `integration/generate/` + `cmd/foundry/testdata/generate/` | CI jobs `*-generate-e2e`; `go test ./integration/generate/`; `go test ./cmd/foundry -run TestGenerateE2E`; artifacts via `FOUNDRY_GENERATE_E2E_ARTIFACT_DIR` |
-| Hostile / evidence | `integration/hostile/e{1..5}` | `go test -count=1 ./integration/...` |
-| REQ-214 sentinel (permanent) | `integration/hostile/sentinel` + `internal/toolrun` Sentinel* | CI job `linux-hostile-sentinel`; `FOUNDRY_SENTINEL_ARTIFACT_DIR` for redacted dumps |
-| REQ-213 hostile FS (permanent) | `integration/hostile/fsx` + `internal/fsx` (`//go:build hostile`) | CI job `linux-hostile-fsx`; `go test -tags=hostile ./integration/hostile/fsx/`; `FOUNDRY_HOSTILE_FSX_ARTIFACT_DIR` for probe JSON; multi-FS via `FOUNDRY_FSX_ROOTS` / `scripts/fsx-mount-matrix.sh` |
-| Race | CI / explicit | `CGO_ENABLED=1 go test -race` after compiler preflight |
-| Perf baselines (REQ-165) | script + schema test | `./scripts/perf/capture-baselines.sh`; `go test ./internal/archtest -run TestPerfBaselineSchema` |
-| Perf benchmarks | tagged | `go test -tags=perf` (when microbenchmarks exist) |
+| Layer                                       | Where                                                                            | How to run                                                                                                                                                                                          |
+| ------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit                                        | beside code (`*_test.go`)                                                        | `go test -count=1 ./...`                                                                                                                                                                            |
+| Golden                                      | `testdata/*.golden`                                                              | same; update with `UPDATE_GOLDEN=1` (never in CI)                                                                                                                                                   |
+| Architecture                                | `internal/archtest`                                                              | included in `./...`                                                                                                                                                                                 |
+| Section 58 red-lines                        | `internal/archtest` (`CheckRedlines`)                                            | included in `./...`; register at `docs/evidence/section-58-redlines.md`                                                                                                                             |
+| REQ→test matrix (DoD #2)                    | `internal/archtest` (`TestReqTraceability*`)                                     | always-on completeness vs §53; phase-exit: `FOUNDRY_MATRIX_PHASE_EXIT=P1\|P2\|P3\|P4\|S6\|DoD`; register at `docs/evidence/req-traceability.md`                                                     |
+| Profile admission process (REQ-078 / §19.4) | `internal/archtest` (`TestProfileAdmissionDocHeadings`)                          | always-on heading/content check; process doc at `docs/dev/profile-admission.md`                                                                                                                     |
+| Section 21 recipes (REQ-073–075)            | `internal/archtest` (`TestSection21Recipe*`) + `internal/catalog/recipe_test.go` | recipe docs at `docs/recipes/`; remediation paths; not catalog profiles                                                                                                                             |
+| testscript e2e (write-free)                 | `cmd/foundry/testdata/writefree/`                                                | `go test ./cmd/foundry -run TestWriteFree` (5an.1)                                                                                                                                                  |
+| Generate e2e matrix (j8h.2)                 | `integration/generate/` + `cmd/foundry/testdata/generate/`                       | CI jobs `*-generate-e2e`; `go test ./integration/generate/`; `go test ./cmd/foundry -run TestGenerateE2E`; artifacts via `FOUNDRY_GENERATE_E2E_ARTIFACT_DIR`                                        |
+| Hostile / evidence                          | `integration/hostile/e{1..5}`                                                    | `go test -count=1 ./integration/...`                                                                                                                                                                |
+| REQ-214 sentinel (permanent)                | `integration/hostile/sentinel` + `internal/toolrun` Sentinel\*                   | CI job `linux-hostile-sentinel`; `FOUNDRY_SENTINEL_ARTIFACT_DIR` for redacted dumps                                                                                                                 |
+| REQ-213 hostile FS (permanent)              | `integration/hostile/fsx` + `internal/fsx` (`//go:build hostile`)                | CI job `linux-hostile-fsx`; `go test -tags=hostile ./integration/hostile/fsx/`; `FOUNDRY_HOSTILE_FSX_ARTIFACT_DIR` for probe JSON; multi-FS via `FOUNDRY_FSX_ROOTS` / `scripts/fsx-mount-matrix.sh` |
+| Race                                        | CI / explicit                                                                    | `CGO_ENABLED=1 go test -race` after compiler preflight                                                                                                                                              |
+| Perf baselines (REQ-165)                    | script + schema test                                                             | `./scripts/perf/capture-baselines.sh`; `go test ./internal/archtest -run TestPerfBaselineSchema`                                                                                                    |
+| Perf benchmarks                             | `internal/{spec,resolve,plan,render}`                                            | `go test -bench=. -count=5 -benchtime=200ms ./internal/spec ./internal/resolve ./internal/plan ./internal/render`                                                                                   |
 
 ### Build tags
 
-| Tag | Purpose |
-| --- | ------- |
-| `integration` | Optional heavier integration tests (when introduced) |
-| `hostile` | Hostile FS/env suites that may need special mounts |
-| `perf` | Optional microbenchmarks only — **not** absolute Section 49 gates |
-| `race` | Helpers only meaningful under `-race` |
+| Tag           | Purpose                                                           |
+| ------------- | ----------------------------------------------------------------- |
+| `integration` | Optional heavier integration tests (when introduced)              |
+| `hostile`     | Hostile FS/env suites that may need special mounts                |
+| `perf`        | Optional microbenchmarks only — **not** absolute Section 49 gates |
+| `race`        | Helpers only meaningful under `-race`                             |
 
 Default `go test ./...` must stay green without extra tags. Product builds use
 `CGO_ENABLED=0`; race is the sole CGO exception (Section 44.3).
@@ -194,11 +194,11 @@ Plan/generate divergence is a named defect class: the plan a user inspects
 MUST be byte-equal to the plan `generate` executes under the same flags
 (REQ-033). Coverage layers:
 
-| Layer | Path | Run |
-| ----- | ---- | --- |
-| CLI property (fake lifecycle) | `internal/cli` `TestPlanGenerateByteEquality*` | `go test ./internal/cli -run TestPlanGenerateByteEquality -count=2` |
-| Package dual Pipeline | `integration/fixtures` `TestPlanGeneratePackageByteEquality` | `go test ./integration/fixtures -run TestPlanGeneratePackageByteEquality -count=2` |
-| Process e2e (real generate) | `cmd/foundry/testdata/plan_generate/` | `go test ./cmd/foundry -run TestPlanGenerateEquality -count=1` |
+| Layer                         | Path                                                         | Run                                                                                |
+| ----------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| CLI property (fake lifecycle) | `internal/cli` `TestPlanGenerateByteEquality*`               | `go test ./internal/cli -run TestPlanGenerateByteEquality -count=2`                |
+| Package dual Pipeline         | `integration/fixtures` `TestPlanGeneratePackageByteEquality` | `go test ./integration/fixtures -run TestPlanGeneratePackageByteEquality -count=2` |
+| Process e2e (real generate)   | `cmd/foundry/testdata/plan_generate/`                        | `go test ./cmd/foundry -run TestPlanGenerateEquality -count=1`                     |
 
 On inequality, tests dump a redacted unified plan JSON diff
 (`testutil.AssertPlanJSONEqual` / `RedactPlanJSONForDiff`).
@@ -210,10 +210,10 @@ commit outcomes, cancel, stream failure, disclosure, double-generation,
 quiet/progress, process-tree ids, REQ-133 scans). Soft-related to dogfood
 (`vu8`); **hard-blocks Phase 2 exit (`5pr`)**.
 
-| Layer | Path | Run |
-| ----- | ---- | --- |
-| Integration matrix | `integration/generate/` | `go test -count=1 -timeout 15m ./integration/generate/` |
-| Process testscripts | `cmd/foundry/testdata/generate/` | `go test ./cmd/foundry -run TestGenerateE2E -count=1` |
+| Layer               | Path                             | Run                                                     |
+| ------------------- | -------------------------------- | ------------------------------------------------------- |
+| Integration matrix  | `integration/generate/`          | `go test -count=1 -timeout 15m ./integration/generate/` |
+| Process testscripts | `cmd/foundry/testdata/generate/` | `go test ./cmd/foundry -run TestGenerateE2E -count=1`   |
 
 On intentional failure fixtures, step logs and optional artifacts under
 `FOUNDRY_GENERATE_E2E_ARTIFACT_DIR` name **stage + cause** (filename
@@ -234,14 +234,14 @@ Earliest real-use exercise after one green generate fixture (Section 52 / 60,
 REQ-242 / REQ-245 / REQ-247). Complements — does **not** replace — the generate
 e2e matrix or hostile suite. Phase 2 exit (`5pr`) still requires both.
 
-| Layer | Path | Run |
-| ----- | ---- | --- |
-| Script | `scripts/dogfood-cli.sh` | `./scripts/dogfood-cli.sh` / `--with-repo-map` |
-| Integration | `integration/dogfood/` | `go test -count=1 -timeout 10m ./integration/dogfood/` |
-| Inputs | `dogfood/repo-map/` + smoke fixture | specs + post-generate overlays only |
-| Evidence | `docs/evidence/dogfood-cli-*.md` | plan_sha256, timings, REQ-247 seeds |
+| Layer       | Path                                | Run                                                    |
+| ----------- | ----------------------------------- | ------------------------------------------------------ |
+| Script      | `scripts/dogfood-cli.sh`            | `./scripts/dogfood-cli.sh` / `--with-repo-map`         |
+| Integration | `integration/dogfood/`              | `go test -count=1 -timeout 10m ./integration/dogfood/` |
+| Inputs      | `dogfood/repo-map/` + smoke fixture | specs + post-generate overlays only                    |
+| Evidence    | `docs/evidence/dogfood-cli-*.md`    | plan_sha256, timings, REQ-247 seeds                    |
 
-Requires pinned **go1.26.5** (catalog exact) for the *generated project's*
+Requires pinned **go1.26.5** (catalog exact) for the _generated project's_
 toolchain pin. The Go integration tests' own toolchain-discovery helper
 (`pinnedGoBinary()` in `integration/fixtures/helpers_test.go` and
 `integration/dogfood/helpers_test.go`, bead `go-foundry-cli-wet.3.1`)
@@ -284,12 +284,12 @@ Scripted warm/cold generate + write-free p50/p95 captures. **No absolute
 pass/fail gates** until multi-machine history exists. Format locked by
 `TestPerfBaselineSchema` and `docs/evidence/perf/schema.json`.
 
-| Layer | Path | Run |
-| ----- | ---- | --- |
-| Capture harness | `scripts/perf/capture-baselines.sh` | `./scripts/perf/capture-baselines.sh` (`--quick`, `--skip-cold`) |
-| Evidence pack | `docs/evidence/perf/` | `baselines-latest.json`, `summary.md`, `P2.8-citation.md` |
-| Format lock | `internal/archtest` `TestPerfBaselineSchema` | `go test ./internal/archtest -run TestPerfBaselineSchema` |
-| Optional CI | `.github/workflows/perf-baselines.yml` | `workflow_dispatch` / weekly; **not** a required gate |
+| Layer           | Path                                         | Run                                                              |
+| --------------- | -------------------------------------------- | ---------------------------------------------------------------- |
+| Capture harness | `scripts/perf/capture-baselines.sh`          | `./scripts/perf/capture-baselines.sh` (`--quick`, `--skip-cold`) |
+| Evidence pack   | `docs/evidence/perf/`                        | `baselines-latest.json`, `summary.md`, `P2.8-citation.md`        |
+| Format lock     | `internal/archtest` `TestPerfBaselineSchema` | `go test ./internal/archtest -run TestPerfBaselineSchema`        |
+| Optional CI     | `.github/workflows/perf-baselines.yml`       | `workflow_dispatch` / weekly; **not** a required gate            |
 
 ```bash
 ./scripts/perf/capture-baselines.sh
@@ -300,12 +300,39 @@ go test -count=1 ./internal/archtest/ -run TestPerfBaselineSchema
 
 P2.8 exit (`5pr`) cites [`docs/evidence/perf/P2.8-citation.md`](../evidence/perf/P2.8-citation.md).
 
+## Microbenchmark regression gate (bead go-foundry-cli-wet.5.7)
+
+Hot-path benchmarks live in `internal/{spec,resolve,plan,render}/bench_test.go`:
+
+```bash
+go test ./internal/spec ./internal/resolve ./internal/plan ./internal/render \
+  -run=^$ -bench=. -count=5 -benchtime=200ms
+```
+
+The stored baseline is at `docs/evidence/perf/microbench-baseline.json`. Update
+it intentionally after a verified performance improvement:
+
+```bash
+python3 scripts/perf/bench-capture.py 5 200ms > docs/evidence/perf/microbench-baseline.json
+```
+
+Comparison method (implemented in `scripts/perf/bench-compare.py`):
+
+- Reference value: median of the stored baseline `ns/op` values.
+- Observed value: median of the current run `ns/op` values.
+- Regression flag: observed median > reference median × (1 + threshold).
+- Default threshold is **20%** (`FOUNDRY_BENCH_REGRESSION_THRESHOLD`).
+
+CI job: `.github/workflows/bench-regression.yml` runs on every PR and fails
+when a statistically significant regression is detected. Current and baseline
+artifacts are uploaded with 14-day retention for offline analysis.
+
 ## Phase exit reviews
 
-| Phase | Bead | Evidence | Matrix gate |
-| ----- | ---- | -------- | ----------- |
-| P1 | `go-foundry-cli-0z4` | [`docs/evidence/P1-exit-review.md`](../evidence/P1-exit-review.md) | `FOUNDRY_MATRIX_PHASE_EXIT=P1` |
-| P2 | `go-foundry-cli-5pr` | [`docs/evidence/P2-exit-review.md`](../evidence/P2-exit-review.md) | `FOUNDRY_MATRIX_PHASE_EXIT=P2` |
+| Phase | Bead                 | Evidence                                                           | Matrix gate                    |
+| ----- | -------------------- | ------------------------------------------------------------------ | ------------------------------ |
+| P1    | `go-foundry-cli-0z4` | [`docs/evidence/P1-exit-review.md`](../evidence/P1-exit-review.md) | `FOUNDRY_MATRIX_PHASE_EXIT=P1` |
+| P2    | `go-foundry-cli-5pr` | [`docs/evidence/P2-exit-review.md`](../evidence/P2-exit-review.md) | `FOUNDRY_MATRIX_PHASE_EXIT=P2` |
 
 ```bash
 FOUNDRY_MATRIX_PHASE_EXIT=P2 go test -count=1 ./internal/archtest/ \
