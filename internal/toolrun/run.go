@@ -254,8 +254,8 @@ func (e *Executor) Run(ctx context.Context, req StepRequest) StepResult {
 		res.StderrBytes = int64(len(bound.Stderr))
 	}
 
-	// Prefer cwd restore / fchdir failures as already classified by BoundStarter.
-	if bound.FailClass == FailClassCWDRestore || bound.FailClass == FailClassFchdirStage {
+	// Prefer cwd restore / fchdir / env-size failures as already classified by BoundStarter.
+	if bound.FailClass == FailClassCWDRestore || bound.FailClass == FailClassFchdirStage || bound.FailClass == FailClassEnvSize {
 		res.FailClass = bound.FailClass
 		res.err = bound.Err()
 		res.ExitCode = bound.ExitCode

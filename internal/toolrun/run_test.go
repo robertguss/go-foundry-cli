@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -481,4 +482,90 @@ func TestStepResult_LogFieldsNeverEnvValues(t *testing.T) {
 	log.Assert("has_env_hash", fields["env_hash"] != "", true, fields["env_hash"])
 	log.Assert("has_env_keys", strings.Contains(fields["env_keys"], "GOENV"), true, fields["env_keys"])
 	log.Assert("ok", res.OK(), true, res.OK())
+}
+
+// TestExecutor_EnvSizeLimit_RejectsOversizedEnv verifies that an environment
+// block larger than ARG_MAX is rejected deterministically with the env-size
+// fail class before the child is started (no subprocess spawned).
+func TestExecutor_EnvSizeLimit_RejectsOversizedEnv(t *testing.T) {
+	log := testutil.New(t)
+	stage := t.TempDir()
+	stageFD := openStageFD(t, stage)
+	started := &atomic.Bool{}
+
+	ex := newExecutor(t, toolrun.BoundStarterOptions{
+		EnvSizeLimit: 32,
+		StartChild: func(_ context.Context, _ string, _, _ []string, _ string, _ int, _ time.Duration) (int, func() ([]byte, []byte, error), error) {
+			started.Store(true)
+			return 0, func() ([]byte, []byte, error) { return nil, nil, nil }, nil
+		},
+	})
+
+	env := map[string]string{"PATH": "/usr/bin:/bin", "VERY_LONG_VAR": strings.Repeat("x", 64)}
+	res := ex.Run(context.Background(), toolrun.StepRequest{
+		StepID: "env-size", Binary: "/usr/bin/go", Args: []string{"version"},
+		Env: env, StageFD: stageFD, Timeout: time.Second,
+	})
+	if res.OK() {
+		log.Fail("expected failure", res.LogDetail())
+	}
+	log.Assert("no_start", !started.Load(), false, started.Load())
+	log.Assert("fail_class_env_size", res.FailClass == toolrun.FailClassEnvSize, toolrun.FailClassEnvSize, res.FailClass)
+	var fe *diagnostic.FoundryError
+	log.Assert("foundry_error", errors.As(res.Err(), &fe), true, res.Err())
+	log.PhaseEnd("assert", testutil.OutcomeOK)
+}
+
+// TestExecutor_ConcurrentProcessDeath_DeterministicFailClass simulates multiple
+// children that die unexpectedly during wait. It verifies that each result is
+// classified as tool.failed, the shared mutex remains consistent, and no run
+// panics or leaks (REQ-214 / Section 34.4).
+func TestExecutor_ConcurrentProcessDeath_DeterministicFailClass(t *testing.T) {
+	log := testutil.New(t)
+	stage := t.TempDir()
+	stageFD := openStageFD(t, stage)
+	var started atomic.Int32
+
+	ex := newExecutor(t, toolrun.BoundStarterOptions{
+		StartChild: func(_ context.Context, binary string, args, _ []string, _ string, _ int, _ time.Duration) (int, func() ([]byte, []byte, error), error) {
+			pid := int(started.Add(1))
+			return pid, func() ([]byte, []byte, error) {
+				// Simulate unexpected process death before a clean exit.
+				return []byte("boom\n"), nil, fmt.Errorf("signal: killed")
+			}, nil
+		},
+	})
+
+	const n = 8
+	var wg sync.WaitGroup
+	results := make([]toolrun.StepResult, n)
+	for i := range n {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			results[i] = ex.Run(context.Background(), toolrun.StepRequest{
+				StepID:  fmt.Sprintf("death-%d", i),
+				Binary:  "/usr/bin/go",
+				Args:    []string{"version"},
+				StageFD: stageFD,
+				Timeout: time.Second,
+			})
+		}(i)
+	}
+	wg.Wait()
+
+	allFailed := true
+	for _, res := range results {
+		if res.OK() {
+			allFailed = false
+			break
+		}
+		if res.FailClass != toolrun.FailClassFailed {
+			allFailed = false
+			break
+		}
+	}
+	log.Assert("all_classified_failed", allFailed, true, allFailed)
+	log.Assert("started_count", started.Load() == n, n, started.Load())
+	log.PhaseEnd("assert", testutil.OutcomeOK)
 }

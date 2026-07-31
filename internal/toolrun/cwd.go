@@ -20,6 +20,28 @@ const FailClassCWDRestore = "tool.cwd_restore_failed"
 // FailClassFchdirStage classifies failure to fchdir into the stage descriptor.
 const FailClassFchdirStage = "tool.fchdir_stage_failed"
 
+// FailClassEnvSize classifies an environment block that exceeds ARG_MAX.
+const FailClassEnvSize = "tool.env_size_exceeded"
+
+// envSliceByteSize returns an upper-bound byte count for an environment
+// vector, counting the null terminator for each entry.
+func envSliceByteSize(env []string) int64 {
+	var n int64
+	for _, e := range env {
+		n += int64(len(e)) + 1
+	}
+	return n
+}
+
+// argMaxBytes returns the host ARG_MAX limit. It can be overridden by tests
+// through BoundStarterOptions.EnvSizeLimit.
+func argMaxBytes(s *BoundStarter) int64 {
+	if s.envSizeLimit > 0 {
+		return s.envSizeLimit
+	}
+	return sysconfARGMAX()
+}
+
 // childStartMu is the process-wide child-start mutex (Section 34.4 step 1).
 // All BoundStarter instances serialize on this lock so fchdir pairs never interleave.
 var childStartMu sync.Mutex
@@ -171,6 +193,9 @@ type BoundStarter struct {
 	onCommand func(dir, binary string, args []string)
 	// startChild runs the child Start only; nil uses real exec (production).
 	startChild startFunc
+	// envSizeLimit overrides ARG_MAX detection for env-size tests. Zero uses
+	// the host sysconf value.
+	envSizeLimit int64
 }
 
 // BoundStarterOptions configures test hooks. All fields are nil in production.
@@ -191,6 +216,9 @@ type BoundStarterOptions struct {
 	// The returned child's Wait is invoked after restore + mutex release.
 	// capBytes is the plan-declared per-stream cap (for tests that emit large output).
 	StartChild func(ctx context.Context, binary string, args, env []string, dir string, capBytes int, killGrace time.Duration) (pid int, wait func() (stdout, stderr []byte, err error), err error)
+	// EnvSizeLimit overrides ARG_MAX detection for env-size tests. Zero uses the
+	// host sysconf value.
+	EnvSizeLimit int64
 }
 
 // NewBoundStarter builds a starter bound to a retained OriginalCWD.
@@ -200,11 +228,12 @@ func NewBoundStarter(orig *OriginalCWD, opts BoundStarterOptions) (*BoundStarter
 		return nil, fmt.Errorf("toolrun: OriginalCWD is required for bound child start")
 	}
 	s := &BoundStarter{
-		orig:       orig,
-		fchdirFn:   opts.Fchdir,
-		afterStage: opts.AfterStageFchdir,
-		duringCS:   opts.DuringCriticalSection,
-		onCommand:  opts.OnCommand,
+		orig:         orig,
+		fchdirFn:     opts.Fchdir,
+		afterStage:   opts.AfterStageFchdir,
+		duringCS:     opts.DuringCriticalSection,
+		onCommand:    opts.OnCommand,
+		envSizeLimit: opts.EnvSizeLimit,
 	}
 	if s.fchdirFn == nil {
 		s.fchdirFn = platformFchdir
@@ -295,6 +324,19 @@ func (s *BoundStarter) Start(ctx context.Context, req BoundStartRequest) BoundSt
 			diagnostic.IDToolFailed,
 			diagnostic.StepLocation(req.StepID),
 			"bound child start: empty binary",
+		)
+		return res
+	}
+	if envBytes := envSliceByteSize(req.Env); envBytes > argMaxBytes(s) {
+		res.FailClass = FailClassEnvSize
+		res.err = diagnostic.Newf(
+			diagnostic.IDToolFailed,
+			diagnostic.StepLocation(req.StepID),
+			"environment size %d exceeds ARG_MAX %d for step %s",
+			envBytes, argMaxBytes(s), req.StepID,
+		).WithRemediation(
+			"Reduce the size of the tool environment block (fewer/larger values " +
+				"are not under user control). This is a host-limit error, not a tool bug.",
 		)
 		return res
 	}
