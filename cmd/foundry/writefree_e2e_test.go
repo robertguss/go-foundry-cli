@@ -80,6 +80,9 @@ func logProc(log *testutil.Logger, name string, res procResult, wantCode int) {
 // TestWriteFreeVerboseDiagnostics exercises the write-free surface through
 // cli.Run with step logs that diagnose failures without a debugger.
 func TestWriteFreeVerboseDiagnostics(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skips real subprocess e2e test in short mode")
+	}
 	log := testutil.New(t)
 	log.Phase("arrange")
 	repo, err := findRepoRoot()
@@ -220,6 +223,9 @@ func TestWriteFreeVerboseDiagnostics(t *testing.T) {
 // tree and, on Linux with strace available, perform no network connects or
 // child execve (Go-level / strace purity — REQ-241 / 5an.1).
 func TestWriteFreePurityAudit(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skips real subprocess e2e test in short mode")
+	}
 	log := testutil.New(t)
 	log.Phase("arrange")
 	repo, err := findRepoRoot()

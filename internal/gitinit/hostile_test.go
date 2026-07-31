@@ -43,6 +43,9 @@ func plantHostileTemplate(t *testing.T, dir string) string {
 // GIT_CONFIG_GLOBAL / system template do not leak into the destination
 // (Section 34.2 / REQ-128 / REQ-214).
 func TestInit_HostileTemplate_NoHostCopy(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skips real git subprocess test in short mode")
+	}
 	log := testutil.New(t)
 	gitBin := lookGit(t)
 	log.Phase("arrange")

@@ -50,6 +50,9 @@ func TestSplitLinesPreserveEmpty(t *testing.T) {
 }
 
 func TestCaptureHost_SuccessAndEmptyPATH(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skips real go subprocess test in short mode")
+	}
 	log := testutil.New(t)
 	log.Phase("success")
 	h, err := CaptureHost("")
@@ -78,6 +81,9 @@ func TestCaptureHost_SuccessAndEmptyPATH(t *testing.T) {
 }
 
 func TestCaptureHost_ExplicitBinaryAndBadOutput(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skips subprocess test in short mode")
+	}
 	log := testutil.New(t)
 	dir := t.TempDir()
 
@@ -499,7 +505,7 @@ func TestPreflight_UnparseableAndGitProbeFail(t *testing.T) {
 	fake2 := &FakeRunner{
 		PathMap: map[string]string{"go": goPath, "git": gitPath},
 		Outputs: map[string]string{
-			goPath: "go version go1.26.5 linux/amd64\n",
+			goPath:  "go version go1.26.5 linux/amd64\n",
 			gitPath: "git version 2.0\n",
 		},
 		ExitErr: map[string]error{gitPath: errors.New("git broke")},
@@ -593,6 +599,9 @@ func TestIsolation_FormatAndArtifactAndSecrets(t *testing.T) {
 }
 
 func TestTreeHelpers_AndExitCode(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skips real subprocess test in short mode")
+	}
 	log := testutil.New(t)
 	if EnvKeySetEqual([]string{"A=1", "B=2"}, []string{"A"}) {
 		t.Fatal("len mismatch")

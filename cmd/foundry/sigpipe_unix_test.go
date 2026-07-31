@@ -84,6 +84,9 @@ func TestDrainedSIGPIPEWriteReturnsEPIPE(t *testing.T) {
 // closed pipe is terminated by SIGPIPE (exit status 128+13 on Unix shells,
 // or wait status with signal SIGPIPE).
 func TestChildRetainsDefaultSIGPIPEDisposition(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skips real subprocess test in short mode")
+	}
 	log := testutil.New(t)
 	log.Phase("child_default_sigpipe")
 
@@ -244,6 +247,9 @@ func TestSIGPIPEHelperWriteOnly(t *testing.T) {
 // before the pipe broke; the process must not die of uncaught SIGPIPE alone
 // without returning a wait status.
 func TestFoundryBinarySurvivesBrokenStdoutDuringVersion(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skips real go subprocess test in short mode")
+	}
 	log := testutil.New(t)
 	log.Phase("foundry_broken_stdout")
 

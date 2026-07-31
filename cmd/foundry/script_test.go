@@ -93,6 +93,9 @@ func TestWriteFree(t *testing.T) {
 // Requires a working Go toolchain on PATH (real generate commits).
 // Run: go test ./cmd/foundry -run TestPlanGenerateEquality
 func TestPlanGenerateEquality(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skips real go subprocess testscript suite in short mode")
+	}
 	repo, err := findRepoRoot()
 	if err != nil {
 		t.Fatalf("repo root: %v", err)
@@ -122,6 +125,9 @@ func TestPlanGenerateEquality(t *testing.T) {
 // integration/generate/. Requires a working Go toolchain on PATH.
 // Run: go test ./cmd/foundry -run TestGenerateE2E
 func TestGenerateE2E(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skips real go subprocess testscript suite in short mode")
+	}
 	repo, err := findRepoRoot()
 	if err != nil {
 		t.Fatalf("repo root: %v", err)
