@@ -297,19 +297,22 @@ func TestEmbedMatchesRepoTree(t *testing.T) {
 			if d.IsDir() {
 				return nil
 			}
-			// Skip Go sources if any appear under embedded roots.
-			if strings.HasSuffix(path, ".go") {
-				return nil
-			}
 			rel, err := filepath.Rel(catDir, path)
 			if err != nil {
 				return err
+			}
+			relSlash := filepath.ToSlash(rel)
+			// Skip only package-level catalog/*.go sources (fs.go etc.), not
+			// catalog unit content that happens to be .go (e.g. static
+			// completion.go under archetypes/*/files/).
+			if strings.Count(relSlash, "/") == 0 && strings.HasSuffix(relSlash, ".go") {
+				return nil
 			}
 			b, err := os.ReadFile(path)
 			if err != nil {
 				return err
 			}
-			disk[filepath.ToSlash(rel)] = b
+			disk[relSlash] = b
 			return nil
 		})
 		if err != nil {

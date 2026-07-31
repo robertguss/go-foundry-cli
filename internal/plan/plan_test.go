@@ -50,10 +50,23 @@ func TestConstructMinimalCLI(t *testing.T) {
 	log.Assert("verify_default", p.Verification().Mode == plan.VerifyDefault,
 		plan.VerifyDefault, p.Verification().Mode)
 
-	// Files: README, cmd/minimal-cli/main.go, go.mod — sorted.
+	// Files: core README + Section 17.2 CLI shell + typed go.mod — sorted.
 	files := p.Files()
-	log.Assert("file_count", len(files) == 3, 3, len(files))
-	wantPaths := []string{"README.md", "cmd/minimal-cli/main.go", "go.mod"}
+	// 1 core README + 9 CLI archetype files + 1 go.mod = 11 (Core expansion is a77).
+	log.Assert("file_count", len(files) == 11, 11, len(files))
+	wantPaths := []string{
+		"README.md",
+		"cmd/minimal-cli/main.go",
+		"go.mod",
+		"internal/cli/completion.go",
+		"internal/cli/root.go",
+		"internal/cli/root_test.go",
+		"internal/cli/script_test.go",
+		"internal/cli/testdata/script/completion.txt",
+		"internal/cli/testdata/script/help.txt",
+		"internal/cli/testdata/script/version.txt",
+		"internal/cli/version.go",
+	}
 	for i, want := range wantPaths {
 		log.Assert("file_path_"+itoa(i), files[i].Path == want, want, files[i].Path)
 	}

@@ -6,7 +6,7 @@ stdout 'plan:'
 stdout 'project=minimal-cli'
 stdout 'plan_sha256='
 stdout 'verify=default'
-stdout 'files=3'
+stdout 'files=11'
 ! stderr .
 dump_digest stdout
 

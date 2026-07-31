@@ -1,5 +1,13 @@
 # Golden inventory of embedded catalog files (Section 24.2).
 # Paths sorted lexicographically. Update when the catalog tree changes.
+archetypes/cli/files/internal/cli/completion.go
+archetypes/cli/files/internal/cli/root.go.tmpl
+archetypes/cli/files/internal/cli/root_test.go.tmpl
+archetypes/cli/files/internal/cli/script_test.go.tmpl
+archetypes/cli/files/internal/cli/testdata/script/completion.txt.tmpl
+archetypes/cli/files/internal/cli/testdata/script/help.txt.tmpl
+archetypes/cli/files/internal/cli/testdata/script/version.txt.tmpl
+archetypes/cli/files/internal/cli/version.go.tmpl
 archetypes/cli/files/main.go.tmpl
 archetypes/cli/manifest.toml
 archetypes/tui/files/main.go.tmpl

@@ -247,6 +247,13 @@ func scanPackages(root string) (map[string][]fileInfo, error) {
 			case ".git", ".beads", ".idea", ".vscode", "vendor", "node_modules", "testdata":
 				return filepath.SkipDir
 			}
+			// Catalog holds generated-project sources (templates/static embeds),
+			// not Foundry product packages. .go files there (e.g. static
+			// completion.go) may import Cobra for the *generated* CLI and must
+			// not be subject to Foundry's product import graph (REQ-187).
+			if name == "catalog" && filepath.Dir(path) == root {
+				return filepath.SkipDir
+			}
 			// Skip hidden dirs except root.
 			if strings.HasPrefix(name, ".") && path != root {
 				return filepath.SkipDir
