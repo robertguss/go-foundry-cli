@@ -49,5 +49,10 @@ flaky:
 docs-validate:
 	python3 scripts/validate-docs.py
 
+# Lint testscript fixtures for unused custom commands, negated custom commands,
+# inconsistent ! exec usage, and missing exit-code assertions.
+lint-testscripts:
+	python3 scripts/lint-testscripts.py
+
 perf:
 	./scripts/perf/capture-baselines.sh
