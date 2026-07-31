@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/robertguss/go-foundry-cli/internal/diagnostic"
@@ -30,6 +31,10 @@ type Runtime struct {
 	CommitOutcome CommitOutcome
 	// NetworkLines may be set by report-plan-network for EventNetwork.
 	NetworkLines []string
+	// NetworkStepIDs are the disclosed network:may step ids (host-independent).
+	NetworkStepIDs []string
+	// VerifyMode is the plan verify mode used for disclosure ("default"/"strict").
+	VerifyMode string
 	// Meta is an opaque bag for orchestrators (not used by the machine core).
 	Meta map[string]any
 }
@@ -247,6 +252,7 @@ func (m *Machine) runStage(ctx context.Context, id StageID) (res Result, done bo
 	}
 
 	// Network disclosure event after report-plan-network when lines present.
+	// Ordering: stage 7 (this) completes before acquire-parent / create-stage.
 	if id == StageReportPlanNetwork && len(m.rt.NetworkLines) > 0 {
 		m.emit(GenerationEvent{
 			Kind:   EventNetwork,
@@ -255,6 +261,14 @@ func (m *Machine) runStage(ctx context.Context, id StageID) (res Result, done bo
 			Lines:  append([]string(nil), m.rt.NetworkLines...),
 			Detail: "network-disclosure",
 		})
+		// Step logger: disclosed step ids + verify mode (REQ-034 / Section 13.5).
+		mode := m.rt.VerifyMode
+		if mode == "" {
+			mode = "default"
+		}
+		ids := strings.Join(m.rt.NetworkStepIDs, ",")
+		logStep(m.cfg.Log, string(m.state), "network-disclosure",
+			fmt.Sprintf("verify=%s steps=%s", mode, ids), 0)
 	}
 
 	// Mark stage existence after successful create-stage.
