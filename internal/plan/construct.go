@@ -101,7 +101,7 @@ func Construct(in Inputs) (*Plan, error) {
 		profiles = []string{}
 	}
 
-	files, deps, tools, err := buildFilesDepsTools(rp, in.Catalog)
+	files, deps, tools, err := buildFilesDepsTools(rp, in.Catalog, foundry.Version)
 	if err != nil {
 		return nil, err
 	}
@@ -205,10 +205,10 @@ func normalizeSpecSource(kind SpecSourceKind, p string) (SpecificationRef, error
 
 // buildFilesDepsTools renders inventory digests and assembles sorted plan
 // collections for files, dependencies, and tools.
-func buildFilesDepsTools(rp *resolve.ResolvedProject, cat *catalog.Catalog) ([]FileEntry, []DependencyEntry, []ToolEntry, error) {
+func buildFilesDepsTools(rp *resolve.ResolvedProject, cat *catalog.Catalog, foundryVersion string) ([]FileEntry, []DependencyEntry, []ToolEntry, error) {
 	contribFiles := rp.Files()
 	jobs := make([]render.Job, 0, len(contribFiles)+1)
-	data := templateData(rp)
+	data := templateData(rp, foundryVersion)
 
 	for _, f := range contribFiles {
 		outPath := expandPathTokens(f.Path, rp.Binary(), rp.Name())
@@ -305,13 +305,17 @@ func buildFilesDepsTools(rp *resolve.ResolvedProject, cat *catalog.Catalog) ([]F
 	return files, deps, tools, nil
 }
 
-func templateData(rp *resolve.ResolvedProject) render.TemplateData {
+func templateData(rp *resolve.ResolvedProject, foundryVersion string) render.TemplateData {
 	dist := false
 	for _, id := range rp.Profiles() {
 		if id == "distribution" {
 			dist = true
 			break
 		}
+	}
+	fv := strings.TrimSpace(foundryVersion)
+	if fv == "" {
+		fv = DefaultFoundryVersion
 	}
 	return render.TemplateData{
 		Name:                rp.Name(),
@@ -320,6 +324,7 @@ func templateData(rp *resolve.ResolvedProject) render.TemplateData {
 		Description:         rp.Description(),
 		Archetype:           rp.Archetype(),
 		Visibility:          rp.Visibility(),
+		FoundryVersion:      fv,
 		DistributionEnabled: dist,
 	}
 }

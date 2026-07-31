@@ -22,13 +22,14 @@ const (
 // TemplateData is the frozen typed data bag for restricted complete-file
 // templates (Section 26.2 / REQ-097).
 //
-// Fields come only from the validated specification and resolution facts
-// (e.g. DistributionEnabled). No maps: every field is a scalar so iteration
-// order cannot leak nondeterminism. Values are treated as immutable inputs.
+// Fields come from the validated specification, resolution facts
+// (e.g. DistributionEnabled), and generation metadata (FoundryVersion for the
+// single AGENTS.md provenance comment — REQ-161). No maps: every field is a
+// scalar so iteration order cannot leak nondeterminism. Values are treated as
+// immutable inputs.
 //
-// Catalog templates currently reference Name, Binary, Description, and
-// (optionally) DistributionEnabled; the remaining project fields are exposed
-// for complete Core/archetype templates without expanding the contract later.
+// Catalog templates reference Name, Binary, Module, Description, Archetype,
+// Visibility, FoundryVersion, and (optionally) DistributionEnabled.
 type TemplateData struct {
 	// Name is the project name (spec.name).
 	Name string
@@ -42,6 +43,9 @@ type TemplateData struct {
 	Archetype string
 	// Visibility is "private" or "public".
 	Visibility string
+	// FoundryVersion is the Foundry release that produced the tree (REQ-161).
+	// Used only in the single AGENTS.md comment line; never parsed later.
+	FoundryVersion string
 	// DistributionEnabled is true when the distribution profile is selected
 	// (Section 20 / Core template conditional; frozen boolean fact).
 	DistributionEnabled bool

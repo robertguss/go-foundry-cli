@@ -22,6 +22,7 @@ func minimalCLITemplateData() render.TemplateData {
 		Description:         "Minimal Foundry CLI example for validate, plan, and generate",
 		Archetype:           "cli",
 		Visibility:          "private",
+		FoundryVersion:      "0.1.0",
 		DistributionEnabled: false,
 	}
 }

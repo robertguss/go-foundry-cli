@@ -50,13 +50,21 @@ func TestConstructMinimalCLI(t *testing.T) {
 	log.Assert("verify_default", p.Verification().Mode == plan.VerifyDefault,
 		plan.VerifyDefault, p.Verification().Mode)
 
-	// Files: core README + Section 17.2 CLI shell + typed go.mod — sorted.
+	// Files: Section 16.2 Core + Section 17.2 CLI shell + typed go.mod — sorted.
 	files := p.Files()
-	// 1 core README + 9 CLI archetype files + 1 go.mod = 11 (Core expansion is a77).
-	log.Assert("file_count", len(files) == 11, 11, len(files))
+	// 11 core + 9 CLI archetype + 1 go.mod = 21.
+	log.Assert("file_count", len(files) == 21, 21, len(files))
 	wantPaths := []string{
+		".github/dependabot.yml",
+		".github/workflows/ci.yml",
+		".github/workflows/strict.yml",
+		".gitignore",
+		"AGENTS.md",
 		"README.md",
 		"cmd/minimal-cli/main.go",
+		"docs/architecture.md",
+		"docs/commands.md",
+		"docs/testing.md",
 		"go.mod",
 		"internal/cli/completion.go",
 		"internal/cli/root.go",
@@ -66,6 +74,8 @@ func TestConstructMinimalCLI(t *testing.T) {
 		"internal/cli/testdata/script/help.txt",
 		"internal/cli/testdata/script/version.txt",
 		"internal/cli/version.go",
+		"internal/version/version.go",
+		"internal/version/version_test.go",
 	}
 	for i, want := range wantPaths {
 		log.Assert("file_path_"+itoa(i), files[i].Path == want, want, files[i].Path)
@@ -82,11 +92,11 @@ func TestConstructMinimalCLI(t *testing.T) {
 		}
 	}
 
-	// Dependencies: cobra.
+	// Dependencies: core go-cmp (test) + cobra (+ testscript).
 	deps := p.Dependencies()
-	log.Assert("has_deps", len(deps) >= 1, 1, len(deps))
-	log.Assert("cobra", deps[0].Module == "github.com/spf13/cobra" || containsDep(deps, "github.com/spf13/cobra"),
-		true, false)
+	log.Assert("has_deps", len(deps) >= 2, 2, len(deps))
+	log.Assert("cobra", containsDep(deps, "github.com/spf13/cobra"), true, false)
+	log.Assert("go_cmp", containsDep(deps, "github.com/google/go-cmp"), true, false)
 
 	// Tools: staticcheck + govulncheck.
 	tools := p.Tools()

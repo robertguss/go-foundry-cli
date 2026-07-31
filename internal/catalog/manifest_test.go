@@ -42,14 +42,24 @@ func TestValidManifestsEmbedded(t *testing.T) {
 		log.Assert("core_kind", core.Kind == catalog.KindCore, catalog.KindCore, core.Kind)
 		log.Assert("core_schema", core.Schema == 1, 1, core.Schema)
 		log.Assert("core_desc_nonempty", core.Description != "", true, core.Description != "")
-		log.Assert("core_files", len(core.Files) >= 1, 1, len(core.Files))
+		log.Assert("core_files", len(core.Files) == 11, 11, len(core.Files))
 		log.Assert("core_no_compat", len(core.CompatibleArchetypes) == 0, 0, len(core.CompatibleArchetypes))
-		if len(core.Files) > 0 {
-			log.Assert("core_render_template", core.Files[0].Render == catalog.RenderTemplate,
-				catalog.RenderTemplate, core.Files[0].Render)
-			log.Assert("core_mode", core.Files[0].Mode == catalog.FileModeV1,
-				catalog.FileModeV1, core.Files[0].Mode)
+		// Core mixes static + template (Section 16.2); every file is mode 0644.
+		hasStatic, hasTemplate := false, false
+		for _, f := range core.Files {
+			log.Assert("core_mode_"+f.Path, f.Mode == catalog.FileModeV1, catalog.FileModeV1, f.Mode)
+			switch f.Render {
+			case catalog.RenderStatic:
+				hasStatic = true
+			case catalog.RenderTemplate:
+				hasTemplate = true
+			}
 		}
+		log.Assert("core_has_static", hasStatic, true, hasStatic)
+		log.Assert("core_has_template", hasTemplate, true, hasTemplate)
+		log.Assert("core_has_go_cmp", hasDepModule(core, "github.com/google/go-cmp"), true, false)
+		log.Assert("core_cmp_scope", depScope(core, "github.com/google/go-cmp") == catalog.ScopeTest,
+			catalog.ScopeTest, depScope(core, "github.com/google/go-cmp"))
 	}
 
 	cli, ok := c.Manifest("cli")
