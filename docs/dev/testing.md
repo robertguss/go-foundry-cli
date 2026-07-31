@@ -284,12 +284,13 @@ Scripted warm/cold generate + write-free p50/p95 captures. **No absolute
 pass/fail gates** until multi-machine history exists. Format locked by
 `TestPerfBaselineSchema` and `docs/evidence/perf/schema.json`.
 
-| Layer           | Path                                         | Run                                                              |
-| --------------- | -------------------------------------------- | ---------------------------------------------------------------- |
-| Capture harness | `scripts/perf/capture-baselines.sh`          | `./scripts/perf/capture-baselines.sh` (`--quick`, `--skip-cold`) |
-| Evidence pack   | `docs/evidence/perf/`                        | `baselines-latest.json`, `summary.md`, `P2.8-citation.md`        |
-| Format lock     | `internal/archtest` `TestPerfBaselineSchema` | `go test ./internal/archtest -run TestPerfBaselineSchema`        |
-| Optional CI     | `.github/workflows/perf-baselines.yml`       | `workflow_dispatch` / weekly; **not** a required gate            |
+| Layer           | Path                                         | Run                                                                                   |
+| --------------- | -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Capture harness | `scripts/perf/capture-baselines.sh`          | `./scripts/perf/capture-baselines.sh` (`--quick`, `--skip-cold`)                      |
+| Evidence pack   | `docs/evidence/perf/`                        | `baselines-latest.json`, `summary.md`, `P2.8-citation.md`                             |
+| Format lock     | `internal/archtest` `TestPerfBaselineSchema` | `go test ./internal/archtest -run TestPerfBaselineSchema`                             |
+| Optional CI     | `.github/workflows/perf-baselines.yml`       | `workflow_dispatch` / weekly; **not** a required gate                                 |
+| Regression gate | `.github/workflows/perf-regression.yml`      | PR-only; fails on `warm_host_cache` p50 regression >10% (bead go-foundry-cli-wet.5.3) |
 
 ```bash
 ./scripts/perf/capture-baselines.sh
