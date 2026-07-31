@@ -7,7 +7,7 @@
 // descriptor for the transaction's life, and performs all existence checks,
 // stage creation, and commit relative to that handle.
 //
-// Implemented (P2.1.a + P2.1.b):
+// Implemented (P2.1.a–c):
 //
 //   - No-follow parent component walk (Section 31.2)
 //   - Namespace custody: reject shared-writable non-sticky → fs.namespace_not_private (31.3)
@@ -17,8 +17,13 @@
 //     bounded EEXIST retries (16) (Section 31.5 / REQ-125)
 //   - RootedWriter bound to stage object (os.Root / openat family); identity
 //     verified before writes; exact modes via fchmod (REQ-125/184)
+//   - Exclusive no-replace commit relative to parent: Linux Renameat2(RENAME_NOREPLACE),
+//     Darwin RenameatxNp(RENAME_EXCL|RENAME_NOFOLLOW_ANY) (Section 31.7 / REQ-129)
+//   - Post-syscall identity classification + Section 31.9 CommitResult matrix
+//     (REQ-131); EEXIST → fs.destination_exists (exit 2, stage preserved);
+//     unsupported/EXDEV fail closed; never guess on ambiguity
 //
-// Later leaves add exclusive commit (P2.1.c) and preservation reporting (P2.1.d).
+// Later leaves add preservation reporting (P2.1.d).
 //
 // Explicitly forbidden:
 //
@@ -27,11 +32,13 @@
 //   - Automatic stage deletion (Section 31.6) — Stage has no Delete/Remove API
 //   - Following symbolic links among parent components
 //   - Exposing raw host paths for mutation through RootedWriter
+//   - Link/unlink or check-then-rename fallback when exclusive rename unsupported
 //
 // Errors use internal/diagnostic identifiers (Appendix D). Logging records
 // component basenames, open flags, custody verdicts, refusal classes, stage
-// basenames, attempt counts, and identities (dev/ino) — never secrets or
-// host home paths in golden streams.
+// basenames, attempt counts, identities (dev/ino), rename syscall name/errno,
+// CommitResult class, and preserved stage basenames — never secrets or host
+// home paths in golden streams.
 //
 // Layering (Section 42.3): may import diagnostic only among product packages.
 // Must not import plan, render, toolrun, generate, cli, or testutil.
