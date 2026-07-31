@@ -353,6 +353,17 @@ func (m *Machine) runReportBestEffort(ctx context.Context, prior Result) int64 {
 	dur := time.Since(start).Milliseconds()
 	if err != nil {
 		// Post-commit stream/report failure: keep prior exit (FND-012 / 36.5).
+		// Classify and log phase/stream/errno/exit so operators can see the
+		// absorbed decision without a debugger (REQ-158 acceptance).
+		sf := ClassifyStreamFailure(
+			StreamPostCommit,
+			false,
+			prior.Outcome,
+			StreamStdout,
+			"",
+			err,
+		)
+		LogStreamDecision(m.cfg.Log, sf)
 		logStep(m.cfg.Log, string(m.state), string(id), "report_fail_absorbed", dur)
 		m.emit(GenerationEvent{
 			Kind:    EventSummary,

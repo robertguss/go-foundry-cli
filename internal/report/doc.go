@@ -14,7 +14,8 @@
 //   - Quiet: suppresses progress and summary lines only — never errors,
 //     network disclosure, preserved-stage locations, or committed destination.
 //   - Post-commit stream failure: absorbed so exit remains 0 (FND-012 /
-//     Section 36.4); coordinate with SIGPIPE process tests in fy9.
+//     Section 36.4); real OS-pipe encoder tests live in pipe_test.go; process
+//     SIGPIPE drain + child disposition probes are cmd/foundry (fy9).
 //
 // report consumes typed results and GenerationEvent-like progress values only;
 // it never performs generation work, filesystem mutation, or subprocesses.

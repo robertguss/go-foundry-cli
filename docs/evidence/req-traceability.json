@@ -1199,10 +1199,13 @@
         "go-foundry-cli-bhn"
       ],
       "tests": [
-        "internal/gitinit/"
+        "internal/gitinit/init_test.go",
+        "internal/gitinit/hostile_test.go",
+        "internal/gitinit/semantic_test.go",
+        "internal/gitinit/surface_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "implemented",
+      "last_update": "2026-07-31",
       "summary": "Optional Git initialization MUST run in staging as exactly the isolated invocation of Section 34.2 (empty owned template, no system/global config), followed by ",
       "spec_verification": "Isolated-git tests with hostile host config/templates; `.git` semantic checks"
     },
@@ -1469,12 +1472,17 @@
         "go-foundry-cli-zhm"
       ],
       "tests": [
-        "internal/generate/",
+        "internal/generate/stream.go",
+        "internal/generate/stream_test.go",
+        "internal/generate/machine.go",
+        "internal/report/pipe_test.go",
+        "internal/report/encoder_test.go",
+        "cmd/foundry/sigpipe.go",
         "cmd/foundry/main.go",
-        "cmd/foundry/"
+        "cmd/foundry/sigpipe_unix_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "verified",
+      "last_update": "2026-07-31",
       "summary": "Exit statuses MUST be exactly 0 (success, including post-commit report failure), 1 (runtime/tool/verification/commit failure/ambiguity), 2 (input/selection/dest",
       "spec_verification": "Exit-code matrix tests; commit-dominance tests; real SIGPIPE process tests"
     },
@@ -1503,10 +1511,13 @@
         "go-foundry-cli-bhn"
       ],
       "tests": [
-        "internal/gitinit/"
+        "internal/gitinit/init_test.go",
+        "internal/gitinit/hostile_test.go",
+        "internal/gitinit/semantic_test.go",
+        "internal/gitinit/surface_test.go"
       ],
-      "status": "planned",
-      "last_update": "2026-07-30",
+      "status": "implemented",
+      "last_update": "2026-07-31",
       "summary": "The Foundry's complete Git behavior MUST be the single isolated `git init` of Section 39; no commits, identity, hooks, remotes, or other subcommands ever.",
       "spec_verification": "Git behavior tests; process-tree audit"
     },

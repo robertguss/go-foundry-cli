@@ -15,17 +15,9 @@ import (
 )
 
 func main() {
-	// Section 36.5 / REQ-158: subscribe to SIGPIPE so writes to a broken
-	// stdout/stderr return EPIPE instead of killing the process. The channel
-	// is drained so notifications never block. Child processes retain default
-	// SIGPIPE disposition (fork/exec resets handlers).
-	sigpipe := make(chan os.Signal, 1)
-	signal.Notify(sigpipe, syscall.SIGPIPE)
-	go func() {
-		for range sigpipe {
-			// Drained: discard. Go runtime converts subsequent writes to EPIPE.
-		}
-	}()
+	// Section 36.5 / REQ-158 / FND-012: drained SIGPIPE so broken stdout/stderr
+	// surfaces as EPIPE (commit-dominates-reporting is then enforceable).
+	installDrainedSIGPIPE()
 
 	// Single signal owner for cancellation (Section 13.6 / REQ-036): SIGINT/SIGTERM.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

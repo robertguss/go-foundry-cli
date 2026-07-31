@@ -123,7 +123,7 @@ On failure the checker prints **sorted** missing and extra REQ ids and exits non
 | REQ-125 | P2 | `planned` | `go-foundry-cli-2o3`, `go-foundry-cli-qb0`, `go-foundry-cli-qd8` | `internal/fsx/` | 2026-07-30 |
 | REQ-126 | P2 | `planned` | `go-foundry-cli-3ms`, `go-foundry-cli-sui`, `go-foundry-cli-dd1` | `internal/render/`, `internal/verify/` | 2026-07-30 |
 | REQ-127 | P2 | `planned` | `go-foundry-cli-sui`, `go-foundry-cli-dd1` | `internal/verify/`, `internal/generate/` | 2026-07-30 |
-| REQ-128 | P2 | `planned` | `go-foundry-cli-8jp`, `go-foundry-cli-bhn` | `internal/gitinit/` | 2026-07-30 |
+| REQ-128 | P2 | `implemented` | `go-foundry-cli-8jp`, `go-foundry-cli-bhn` | `internal/gitinit/init_test.go`, `internal/gitinit/hostile_test.go`, `internal/gitinit/semantic_test.go`, `internal/gitinit/surface_test.go` | 2026-07-31 |
 | REQ-129 | P2 | `planned` | `go-foundry-cli-npy`, `go-foundry-cli-qb0`, `go-foundry-cli-qd8`, `go-foundry-cli-97c` | `internal/fsx/`, `integration/hostile/e1/` | 2026-07-30 |
 | REQ-130 | P2 | `planned` | `go-foundry-cli-e79`, `go-foundry-cli-qb0`, `go-foundry-cli-2y7`, `go-foundry-cli-4hi` | `internal/fsx/`, `internal/archtest/` | 2026-07-30 |
 | REQ-131 | P2 | `planned` | `go-foundry-cli-npy`, `go-foundry-cli-e79`, `go-foundry-cli-qd8` | `internal/fsx/` | 2026-07-30 |
@@ -139,9 +139,9 @@ On failure the checker prints **sorted** missing and extra REQ ids and exits non
 | REQ-155 | P1 | `verified` | `go-foundry-cli-41p`, `go-foundry-cli-j8h.3`, `go-foundry-cli-fy9` | `internal/report/stages_test.go`, `internal/report/encoder_test.go`, `cmd/foundry/testdata/writefree/` | 2026-07-31 |
 | REQ-156 | P1 | `verified` | `go-foundry-cli-41p`, `go-foundry-cli-80g`, `go-foundry-cli-fy9` | `internal/report/encoder_test.go`, `internal/report/golden_test.go`, `internal/cli/pipeline_test.go` | 2026-07-31 |
 | REQ-157 | P1 | `verified` | `go-foundry-cli-jq1` | `internal/diagnostic/registry_test.go`, `internal/diagnostic/error_test.go`, `internal/archtest/quality_test.go` | 2026-07-31 |
-| REQ-158 | P2 | `planned` | `go-foundry-cli-fy9`, `go-foundry-cli-dd1`, `go-foundry-cli-zhm` | `internal/generate/`, `cmd/foundry/main.go`, `cmd/foundry/` | 2026-07-30 |
+| REQ-158 | P2 | `verified` | `go-foundry-cli-fy9`, `go-foundry-cli-dd1`, `go-foundry-cli-zhm` | `internal/generate/stream_test.go`, `internal/report/pipe_test.go`, `cmd/foundry/sigpipe_unix_test.go` | 2026-07-31 |
 | REQ-159 | P1 | `verified` | `go-foundry-cli-jq1`, `go-foundry-cli-41p` | `internal/diagnostic/redact_test.go`, `internal/diagnostic/error_test.go`, `internal/report/encoder_test.go` | 2026-07-31 |
-| REQ-160 | P2 | `planned` | `go-foundry-cli-8jp`, `go-foundry-cli-bhn` | `internal/gitinit/` | 2026-07-30 |
+| REQ-160 | P2 | `implemented` | `go-foundry-cli-8jp`, `go-foundry-cli-bhn` | `internal/gitinit/init_test.go`, `internal/gitinit/hostile_test.go`, `internal/gitinit/surface_test.go` | 2026-07-31 |
 | REQ-161 | P2 | `planned` | `go-foundry-cli-a77`, `go-foundry-cli-2y7`, `go-foundry-cli-4hi` | `catalog/`, `internal/archtest/` | 2026-07-30 |
 | REQ-162 | P1 | `verified` | `go-foundry-cli-c6b`, `go-foundry-cli-zhm` | `internal/version/version_test.go`, `internal/cli/surface_test.go`, `cmd/foundry/testdata/writefree/version.txt` | 2026-07-31 |
 | REQ-163 | P4 | `planned` | `go-foundry-cli-cf1` | `.github/`, `docs/evidence/` | 2026-07-30 |
