@@ -5,6 +5,7 @@
 package main_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -67,6 +68,16 @@ func TestWriteFree(t *testing.T) {
 			return writeFreeSetup(e, repo)
 		},
 		Cmds: writeFreeCmds(),
+		Condition: func(cond string) (bool, error) {
+			switch cond {
+			case "root":
+				// chmod-based permission-denied scenarios are meaningless
+				// when running as root (all permission bits bypassed).
+				return os.Geteuid() == 0, nil
+			default:
+				return false, fmt.Errorf("unknown condition %q", cond)
+			}
+		},
 		// Explicit exec keeps process-boundary intent obvious in scripts.
 		RequireExplicitExec: true,
 	})
@@ -440,6 +451,24 @@ func writeFreeCmds() map[string]func(ts *testscript.TestScript, neg bool, args [
 					want, got, args[1:], ts.ReadFile("stdout"), ts.ReadFile("stderr"))
 			}
 			ts.Logf("STEPLOG level=ASSERT name=exit_code outcome=ok detail=code=%d argv=%v", got, args[1:])
+		},
+		// write_size path bytes — write a file of exactly N bytes (content is
+		// arbitrary; used to synthesize spec.too_large without checking in a
+		// >1MiB fixture — bead go-foundry-cli-wet.2.3).
+		"write_size": func(ts *testscript.TestScript, neg bool, args []string) {
+			if neg {
+				ts.Fatalf("write_size does not support !")
+			}
+			if len(args) != 2 {
+				ts.Fatalf("usage: write_size <path> <bytes>")
+			}
+			n, err := strconv.Atoi(args[1])
+			if err != nil || n < 0 {
+				ts.Fatalf("bad byte count %q: %v", args[1], err)
+			}
+			data := bytes.Repeat([]byte("x"), n)
+			ts.Check(os.WriteFile(ts.MkAbs(args[0]), data, 0o644))
+			ts.Logf("STEPLOG level=FIXTURE name=write_size outcome=ok detail=path=%s bytes=%d", args[0], n)
 		},
 		// snapshot_tree dir out_file — write sorted relative listing.
 		"snapshot_tree": func(ts *testscript.TestScript, neg bool, args []string) {
