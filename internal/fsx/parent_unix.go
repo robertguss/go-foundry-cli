@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 
@@ -236,16 +237,32 @@ func normalizeDestination(destination string) (dest, parent, base string, err er
 		// Destination was "/" or similar — no parent directory to acquire.
 		return "", "", "", errUnsafePath(destination, "destination has no parent directory")
 	}
-	// Resolve directory-symlink aliases in the parent chain (Darwin: /tmp →
-	// /private/tmp, /var → /private/var) before the O_NOFOLLOW component walk.
-	// Destination basename may not exist yet, so only the parent is resolved.
-	// The subsequent openat(O_NOFOLLOW) walk still refuses unexpected symlink
-	// components; this only expands known intermediate directory aliases.
-	if resolvedParent, e := filepath.EvalSymlinks(parent); e == nil && resolvedParent != "" {
-		parent = resolvedParent
-		cleaned = filepath.Join(parent, base)
-	}
+	// Expand only well-known Darwin directory aliases (/tmp → /private/tmp,
+	// /var → /private/var) so O_NOFOLLOW walk does not refuse those system
+	// directory symlinks. User-created symlink components still fail closed.
+	parent = rewriteDarwinDirAliases(parent)
+	cleaned = filepath.Join(parent, base)
 	return cleaned, parent, base, nil
+}
+
+// rewriteDarwinDirAliases rewrites path prefixes that are Darwin system
+// directory symlinks. On non-Darwin hosts the path is returned unchanged.
+// Only the fixed aliases /tmp and /var are expanded — never arbitrary
+// EvalSymlinks of the full parent (that would silently follow hostile links).
+func rewriteDarwinDirAliases(path string) string {
+	if runtime.GOOS != "darwin" {
+		return path
+	}
+	for _, alias := range []string{"/tmp", "/var"} {
+		if path == alias || strings.HasPrefix(path, alias+string(filepath.Separator)) {
+			resolved, err := filepath.EvalSymlinks(alias)
+			if err != nil || resolved == "" {
+				return path
+			}
+			return resolved + strings.TrimPrefix(path, alias)
+		}
+	}
+	return path
 }
 
 func splitAbs(path string) []string {

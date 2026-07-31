@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 
@@ -53,13 +54,10 @@ func AcquireParent(destination string, log *ProbeLog, fsLabel string) (*ParentHa
 	if base == "." || base == string(filepath.Separator) || base == "" {
 		return nil, "", spikeErr(ErrUnsafePath, "destination basename empty", nil)
 	}
-	// Resolve directory-symlink aliases in the parent chain before O_NOFOLLOW
-	// walk (Darwin /tmp → /private/tmp, /var → /private/var). Destination
-	// basename may not exist yet — only resolve the parent.
-	if resolved, err := filepath.EvalSymlinks(parentPath); err == nil && resolved != "" {
-		parentPath = resolved
-		destination = filepath.Join(parentPath, base)
-	}
+	// Expand Darwin system directory aliases only (/tmp, /var) before the
+	// O_NOFOLLOW walk. User-created symlink components still fail closed.
+	parentPath = rewriteDarwinDirAliases(parentPath)
+	destination = filepath.Join(parentPath, base)
 
 	components := splitAbs(parentPath)
 	if len(components) == 0 {
@@ -118,6 +116,23 @@ func AcquireParent(destination string, log *ProbeLog, fsLabel string) (*ParentHa
 		Syscall: "openat", Args: parentPath, Outcome: "pass", Detail: id.String()})
 
 	return &ParentHandle{FD: fd, Authored: parentPath, ID: id, log: log, fsLabel: fsLabel}, base, nil
+}
+
+// rewriteDarwinDirAliases expands only /tmp and /var system aliases on Darwin.
+func rewriteDarwinDirAliases(path string) string {
+	if runtime.GOOS != "darwin" {
+		return path
+	}
+	for _, alias := range []string{"/tmp", "/var"} {
+		if path == alias || strings.HasPrefix(path, alias+string(filepath.Separator)) {
+			resolved, err := filepath.EvalSymlinks(alias)
+			if err != nil || resolved == "" {
+				return path
+			}
+			return resolved + strings.TrimPrefix(path, alias)
+		}
+	}
+	return path
 }
 
 func splitAbs(path string) []string {
