@@ -9,6 +9,7 @@ import (
 
 	"github.com/robertguss/go-foundry-cli/internal/catalog"
 	"github.com/robertguss/go-foundry-cli/internal/diagnostic"
+	"github.com/robertguss/go-foundry-cli/internal/generate"
 	"github.com/robertguss/go-foundry-cli/internal/plan"
 	"github.com/robertguss/go-foundry-cli/internal/version"
 	"github.com/spf13/cobra"
@@ -41,6 +42,11 @@ type Options struct {
 	// ObserveDestination, when non-nil, replaces Lstat-based destination
 	// observation so tests can pin observation without touching the real FS.
 	ObserveDestination func(authored string) (plan.DestinationInfo, error)
+
+	// GenerateStages, when non-nil, replaces production generate stage funcs
+	// (unit tests inject failures/cancel/fake commit without touching fsx).
+	// Unset stages use generate.NopStage.
+	GenerateStages map[generate.StageID]generate.StageFunc
 }
 
 // root holds per-tree state shared by subcommands.
@@ -82,7 +88,7 @@ declarative Project Specification (foundry.toml).
 Command surface (exactly six):
   validate   complete pure pipeline; discard plan
   plan       authoritative dry run — full Generation Plan, no side effects
-  generate   execute the plan (filesystem mutation; Phase 2+)
+  generate   execute the plan (staging, verify, exclusive commit)
   catalog    list or show embedded catalog units
   version    report version, commit, Go toolchain, catalog digest
 
@@ -201,6 +207,10 @@ func Run(ctx context.Context, args []string, streams Streams, opts Options) int 
 	err := rootCmd.ExecuteContext(ctx)
 	if err == nil {
 		return diagnostic.ExitSuccess
+	}
+	// generate (and similar) may finish encoding themselves and return exitWith.
+	if ee, ok := asExitError(err); ok {
+		return ee.code
 	}
 	err = normalizeCLIError(err)
 

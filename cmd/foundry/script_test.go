@@ -47,7 +47,7 @@ func foundryMain() {
 // Coverage (see testdata/writefree/*.txt):
 //
 //	version, catalog list/show, validate, plan, flags, stdin, profiles,
-//	generate hard-stop, purity snapshot, help/dry-run contract.
+//	generate pure-path refusal, purity snapshot, help/dry-run contract.
 //
 // Run: go test ./cmd/foundry -run TestWriteFree
 func TestWriteFree(t *testing.T) {

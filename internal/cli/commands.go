@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/robertguss/go-foundry-cli/internal/catalog"
-	"github.com/robertguss/go-foundry-cli/internal/diagnostic"
 	"github.com/spf13/cobra"
 )
 
@@ -117,32 +116,25 @@ func newGenerateCmd(r *root) *cobra.Command {
 		Long: strings.TrimSpace(`
 generate is the only mutating command. It constructs the same Generation Plan
 as plan (authoritative dry run), discloses network-capable steps, then stages,
-verifies, and commits the destination.
+verifies, and commits the destination exclusively (no overwrite).
 
-Phase 1 hard-stop: this build parses all generate flags then refuses before any
-filesystem mutation. Use plan to inspect the Generation Plan until Phase 2
-transaction wiring is available.
+Use plan first to inspect the complete Generation Plan without side effects.
+--verify default|strict and --dest match plan so the executed plan is
+byte-equal to the inspected plan under the same flags.
 
-Requires an explicit --spec <path|->. Optional --dest and --verify match plan.
+Requires an explicit --spec <path|->. Progress lines use stable Section 29.2
+stage names; --quiet suppresses progress and summary but never errors,
+network disclosure, or preserved-stage locations.
 
 Examples:
   foundry plan --spec foundry.toml
   foundry generate --spec foundry.toml
   foundry generate --spec foundry.toml --verify strict
+  foundry generate --spec foundry.toml --quiet
 `),
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := checkCancelled(cmd.Context()); err != nil {
-				return err
-			}
-			if err := requireSpec(f.Spec); err != nil {
-				return err
-			}
-			if _, err := validateVerify(f.Verify); err != nil {
-				return err
-			}
-			// Hard-stop before any mutation (P1 / P1.7.a acceptance).
-			return generatePhase1HardStop()
+			return r.runGenerate(cmd, f)
 		},
 	}
 	cmd.Flags().StringVar(&f.Spec, "spec", "", "path to Project Specification, or - for stdin (required)")
@@ -150,20 +142,6 @@ Examples:
 	cmd.Flags().StringVar(&f.Verify, "verify", VerifyDefault, "verification step list: default|strict")
 	_ = cmd.MarkFlagRequired("spec")
 	return cmd
-}
-
-// generatePhase1HardStop is the stable Phase-1 refusal before any FS mutation.
-// Identifier usage.invalid (exit 2) so agents parse a registry id without
-// scraping prose. Remediation points at plan (authoritative dry run).
-func generatePhase1HardStop() error {
-	return diagnostic.New(
-		diagnostic.IDUsageInvalid,
-		"generate is not available until Phase 2; refusing before any filesystem mutation",
-		diagnostic.Location{},
-	).WithRemediation(
-		"Run `foundry plan --spec <path>` for the authoritative dry run (complete Generation Plan, no writes). " +
-			"Filesystem generation (staging/verify/commit) lands in Phase 2.",
-	)
 }
 
 func newCatalogCmd(r *root) *cobra.Command {

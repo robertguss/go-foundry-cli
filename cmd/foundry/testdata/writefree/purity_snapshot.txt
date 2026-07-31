@@ -20,7 +20,7 @@ stdout '"ok":true'
 ! exists out/minimal-cli
 assert_tree_unchanged out out_before.txt
 
-# generate hard-stop still pure under out/ and sentinel/.
+# generate pure-path refusal (basename≠name) still pure under out/ and sentinel/.
 ! exec foundry generate --spec examples/minimal-cli.toml --dest ./out/from-generate
 ! exists out/from-generate
 assert_tree_unchanged out out_before.txt

@@ -10,6 +10,7 @@ import (
 
 	"github.com/robertguss/go-foundry-cli/internal/cli"
 	"github.com/robertguss/go-foundry-cli/internal/diagnostic"
+	"github.com/robertguss/go-foundry-cli/internal/generate"
 	"github.com/robertguss/go-foundry-cli/internal/testutil"
 	"github.com/robertguss/go-foundry-cli/internal/version"
 )
@@ -152,32 +153,40 @@ func TestSpecStdinAcceptedAtFlagLayer(t *testing.T) {
 				true, res.Stdout)
 		}
 	}
-	// generate accepts --spec - then hard-stops (not a flag parse failure).
+	// generate accepts --spec - (body may still fail decode on empty stdin).
+	// Flag parse must not reject "-".
 	res := runCLI(t, "generate", "--spec", "-")
-	log.Assert("generate_hardstop", res.Code == diagnostic.ExitUsage, diagnostic.ExitUsage, res.Code)
-	log.Assert("generate_id", strings.Contains(res.Stderr, "usage.invalid") || strings.Contains(res.Stderr, "Phase 2"),
+	// Empty stdin → decode/validation failure (exit 2), not unknown-flag.
+	log.Assert("generate_stdin_not_unknown_flag", res.Code != 0, true, res.Code)
+	log.Assert("generate_not_flag_parse",
+		!strings.Contains(res.Stderr, "unknown flag"),
 		true, res.Stderr)
 	log.PhaseEnd("spec_stdin", testutil.OutcomeOK)
 }
 
-func TestGeneratePhase1HardStop(t *testing.T) {
+func TestGenerateWiredNotHardStop(t *testing.T) {
 	log := testutil.New(t)
-	log.Phase("generate_hardstop")
-	res := runCLI(t, "generate", "--spec", "foundry.toml")
-	log.Assert("exit_2", res.Code == diagnostic.ExitUsage, diagnostic.ExitUsage, res.Code)
-	log.Assert("id", strings.Contains(res.Stderr, "usage.invalid"), true, res.Stderr)
-	log.Assert("no_mutation_msg",
-		strings.Contains(res.Stderr, "refusing before any filesystem mutation") ||
-			strings.Contains(res.Stderr, "Phase 2"),
-		true, res.Stderr)
-	log.Assert("remediation_plan", strings.Contains(res.Stderr, "plan"), true, res.Stderr)
-
-	// JSON form
-	res = runCLI(t, "generate", "--spec", "foundry.toml", "--output", "json")
-	log.Assert("json_exit_2", res.Code == diagnostic.ExitUsage, diagnostic.ExitUsage, res.Code)
-	log.Assert("json_stderr_empty", res.Stderr == "", "", res.Stderr)
-	log.Assert("json_id", strings.Contains(res.Stdout, "usage.invalid"), true, res.Stdout)
-	log.PhaseEnd("generate_hardstop", testutil.OutcomeOK)
+	log.Phase("generate_wired")
+	// Missing path → usage/read error, not Phase-1 hard-stop prose.
+	res := runCLI(t, "generate", "--spec", "foundry-does-not-exist.toml")
+	log.Assert("exit_nonzero", res.Code != 0, true, res.Code)
+	log.Assert("no_phase1_hardstop",
+		!strings.Contains(res.Stderr, "not available until Phase 2") &&
+			!strings.Contains(res.Stdout, "not available until Phase 2"),
+		true, res.Stderr+res.Stdout)
+	// Valid fixture with injected happy stages succeeds.
+	spec := examplesPath(t, "minimal-cli.toml")
+	opts := testOptions()
+	opts.GenerateStages = map[generate.StageID]generate.StageFunc{
+		generate.StageCreateStage: generate.CreateStageFunc(".foundry-demo-deadbeef"),
+		generate.StageCommit: generate.CommitStage(
+			generate.OutcomeCommitted, "demo", ".foundry-demo-deadbeef", nil,
+		),
+	}
+	res = runCLIOpts(t, context.Background(), nil, opts, "generate", "--spec", spec)
+	log.Assert("wired_exit_0", res.Code == 0, 0, res.Code)
+	log.Assert("progress_present", strings.Contains(res.Stdout, "progress:"), true, res.Stdout)
+	log.PhaseEnd("generate_wired", testutil.OutcomeOK)
 }
 
 func TestVersionTextAndJSON(t *testing.T) {
@@ -230,7 +239,8 @@ func TestExitCodeTable(t *testing.T) {
 	log.Assert("missing_spec_2", runCLI(t, "validate").Code == diagnostic.ExitUsage, diagnostic.ExitUsage, runCLI(t, "validate").Code)
 	log.Assert("unknown_cmd_2", runCLI(t, "init").Code == diagnostic.ExitUsage, diagnostic.ExitUsage, runCLI(t, "init").Code)
 	log.Assert("quiet_verbose_2", runCLI(t, "version", "--quiet", "--verbose").Code == diagnostic.ExitUsage, diagnostic.ExitUsage, 2)
-	log.Assert("generate_hardstop_2", runCLI(t, "generate", "--spec", "x").Code == diagnostic.ExitUsage, diagnostic.ExitUsage, 2)
+	// Missing/invalid generate spec still exits 2 (usage/read).
+	log.Assert("generate_missing_spec_2", runCLI(t, "generate", "--spec", "x-missing-spec.toml").Code == diagnostic.ExitUsage, diagnostic.ExitUsage, 2)
 	// bad verify fails at flag validation before pipeline body (exit 2).
 	log.Assert("bad_verify_2", runCLI(t, "plan", "--spec", spec, "--verify", "none").Code == diagnostic.ExitUsage, diagnostic.ExitUsage, 2)
 

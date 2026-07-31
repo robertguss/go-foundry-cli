@@ -174,19 +174,23 @@ func TestWriteFreeVerboseDiagnostics(t *testing.T) {
 	}
 	log.PhaseEnd("examples_invalids", testutil.OutcomeOK)
 
-	log.Phase("generate_hardstop")
+	log.Phase("generate_pure_path_refusal")
+	// Basename must equal project name (Section 15.3); pure pipeline fails
+	// before any staging when dest is wrong — no FS mutation (write-free residual).
 	tmp := t.TempDir()
 	dest := filepath.Join(tmp, "should-not-exist")
 	g := runFoundry(t, nil, "generate", "--spec", specCLI, "--dest", dest)
 	logProc(log, "generate", g, diagnostic.ExitUsage)
-	log.Assert("generate_id", strings.Contains(g.Stderr, "usage.invalid"), true, g.Stderr)
-	log.Assert("generate_no_mutation_msg",
-		strings.Contains(g.Stderr, "refusing before any filesystem mutation"),
+	log.Assert("generate_id",
+		strings.Contains(g.Stderr, "spec.invalid_field") || strings.Contains(g.Stderr, "destination"),
+		true, g.Stderr)
+	log.Assert("generate_no_phase1_hardstop",
+		!strings.Contains(g.Stderr, "not available until Phase 2"),
 		true, g.Stderr)
 	if _, err := os.Lstat(dest); !os.IsNotExist(err) {
 		log.Fail("generate_created_dest", dest)
 	}
-	log.PhaseEnd("generate_hardstop", testutil.OutcomeOK)
+	log.PhaseEnd("generate_pure_path_refusal", testutil.OutcomeOK)
 
 	log.Phase("timing_baseline")
 	// Section 49: write-free commands should be "immediate" (no absolute gate yet).
@@ -242,6 +246,9 @@ func TestWriteFreePurityAudit(t *testing.T) {
 	log.Phase("write_free_cmds")
 	// Basename must equal project name (Section 15.3); parent is the purity root.
 	dest := filepath.Join(tmp, "minimal-cli")
+	// generate uses a deliberately wrong basename so pure pipeline refuses
+	// before staging (write-free residual; full generate e2e is j8h.2).
+	badDest := filepath.Join(tmp, "wrong-basename")
 	cmds := [][]string{
 		{"version"},
 		{"version", "--output", "json"},
@@ -249,11 +256,11 @@ func TestWriteFreePurityAudit(t *testing.T) {
 		{"catalog", "show", "core"},
 		{"validate", "--spec", specCLI, "--dest", dest},
 		{"plan", "--spec", specCLI, "--dest", dest, "--output", "json"},
-		{"generate", "--spec", specCLI, "--dest", dest}, // hard-stop
+		{"generate", "--spec", specCLI, "--dest", badDest},
 	}
 	for _, args := range cmds {
 		name := strings.Join(args, "_")
-		// generate expected exit 2; others 0.
+		// generate pure-path refusal exit 2; others 0.
 		want := 0
 		if args[0] == "generate" {
 			want = diagnostic.ExitUsage

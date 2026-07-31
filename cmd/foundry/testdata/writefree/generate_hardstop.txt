@@ -1,36 +1,31 @@
-# Write-free e2e: generate Phase-1 hard-stop — clear error, zero FS mutation.
+# Write-free residual: generate pure-path refusals never mutate the filesystem.
+# Full generate e2e (successful commit) lives under j8h.2; this script only
+# proves invalid inputs fail before staging (REQ-003/033 pure pipeline gate).
 
 # Snapshot sentinel before generate.
 snapshot_tree sentinel before.txt
 
-# Text hard-stop: usage.invalid, remediation points at plan (dry run).
-! exec foundry generate --spec examples/minimal-cli.toml
-stderr 'usage.invalid'
-stderr 'refusing before any filesystem mutation'
-stderr 'plan'
-assert_error_id stderr usage.invalid
-
-# Destination must not be created.
-! exists minimal-cli
-! exists examples/minimal-cli
-
-# --dest under sentinel must not create anything.
-! exec foundry generate --spec examples/minimal-cli.toml --dest ./sentinel/new-project
-stderr 'usage.invalid'
-assert_error_id stderr usage.invalid
-! exists sentinel/new-project
+# Basename must equal project name — pure pipeline exit 2, no stage/dest.
+! exec foundry generate --spec examples/minimal-cli.toml --dest ./sentinel/wrong-name
+stderr 'spec.invalid_field|destination'
+! exists sentinel/wrong-name
 assert_tree_unchanged sentinel before.txt
 
-# JSON hard-stop: envelope on stdout, empty stderr, stable id.
-! exec foundry generate --spec examples/minimal-cli.toml --output json
-stdout 'usage.invalid'
+# JSON form: failure envelope on stdout, empty stderr.
+! exec foundry generate --spec examples/minimal-cli.toml --dest ./sentinel/wrong-name --output json
+stdout 'spec.invalid_field|destination'
 stdout '"ok":false'
 ! stderr .
-assert_error_id stdout usage.invalid
+! exists sentinel/wrong-name
 
-# Flags still parse (bad verify fails as usage before hard-stop body is fine either way).
+# Bad verify fails as usage before any FS work.
 ! exec foundry generate --spec examples/minimal-cli.toml --verify none
 stderr 'usage.invalid'
+assert_error_id stderr usage.invalid
+
+# Missing required --spec.
+! exec foundry generate
+stderr 'usage.invalid|required'
 
 # After all generate attempts, sentinel still pure.
 assert_tree_unchanged sentinel before.txt

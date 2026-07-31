@@ -29,8 +29,12 @@
 // the specification destination under Section 15.3 rules; observation is
 // non-binding. Write-free: no subprocess Start, no network, no writable opens.
 //
-// Phase 1: generate parses flags then hard-stops before any filesystem
-// mutation with a stable usage.invalid identifier.
+// generate (Phase 2): shared pure pipeline → internal/generate lifecycle →
+// report.Encoder progress/JSON (REQ-034/036/155). Stages are production
+// Orchestrator funcs or Options.GenerateStages for tests. Exit codes follow
+// the transaction/commit result (0/1/2/130); post-commit report failure never
+// flips success. --quiet suppresses progress+summary never errors/network/
+// stage_path. Cancellation uses the process NotifyContext from cmd/foundry.
 //
 // catalog list / catalog show (REQ-035) render only embedded catalog metadata
 // (including core). JSON results carry catalog_digest matching version.

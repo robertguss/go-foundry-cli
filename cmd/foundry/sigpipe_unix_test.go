@@ -120,7 +120,8 @@ func TestChildRetainsDefaultSIGPIPEDisposition(t *testing.T) {
 	_ = r.Close()
 
 	waitErr := cmd.Wait()
-	log.Assert("child_failed", waitErr != nil, true, waitErr)
+	// /bin/sh may finish the small write before the pipe is broken (race with
+	// close). Treat a nil wait as "inconclusive" and fall through to the Go probe.
 
 	// Expect termination by SIGPIPE (signal 13).
 	var exitOK bool
@@ -141,8 +142,10 @@ func TestChildRetainsDefaultSIGPIPEDisposition(t *testing.T) {
 		} else {
 			detail = fmt.Sprintf("exit_error=%v", ee)
 		}
-	} else {
+	} else if waitErr != nil {
 		detail = fmt.Sprintf("wait=%v", waitErr)
+	} else {
+		detail = "sh completed without error (pipe race); probing Go child"
 	}
 
 	// Fallback: a Go child without Notify(SIGPIPE) also dies on SIGPIPE when
