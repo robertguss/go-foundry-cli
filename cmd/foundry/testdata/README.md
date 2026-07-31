@@ -43,6 +43,28 @@ P1.2.c (`go-foundry-cli-d0i`)**:
 See [`specs/README.md`](specs/README.md). Product copy-paste surface remains
 under [`examples/`](../../../examples/).
 
+## Plan/generate equality (`plan_generate/`) — P2.5.f / `j8h.4`
+
+Section 13.3 defect class: the plan a user inspects is byte-equal (via
+`plan_sha256`) to the plan `generate` executes under the same flags.
+
+| Script | Covers |
+| ------ | ------ |
+| `equality.txt` | plan JSON vs generate `plan_sha256`; default/strict; `--dest`; smoke-cli |
+
+Run:
+
+```bash
+go test ./cmd/foundry -run TestPlanGenerateEquality -count=1
+```
+
+Package + CLI property suites (write-free, fake lifecycle):
+
+```bash
+go test ./internal/cli -run TestPlanGenerateByteEquality -count=2
+go test ./integration/fixtures -run TestPlanGeneratePackageByteEquality -count=2
+```
+
 ## Later beads
 
 - **`j8h.2`** — generate e2e (cancel/failure/double-generation paths)

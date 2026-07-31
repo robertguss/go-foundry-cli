@@ -144,11 +144,27 @@ go test ./cmd/foundry -run TestWriteFree -count=1
 go test ./cmd/foundry -run 'TestWriteFreeVerbose|TestWriteFreePurity' -count=1 -v
 ```
 
+## Plan/generate equality (Section 13.3 / `j8h.4`)
+
+Plan/generate divergence is a named defect class: the plan a user inspects
+MUST be byte-equal to the plan `generate` executes under the same flags
+(REQ-033). Coverage layers:
+
+| Layer | Path | Run |
+| ----- | ---- | --- |
+| CLI property (fake lifecycle) | `internal/cli` `TestPlanGenerateByteEquality*` | `go test ./internal/cli -run TestPlanGenerateByteEquality -count=2` |
+| Package dual Pipeline | `integration/fixtures` `TestPlanGeneratePackageByteEquality` | `go test ./integration/fixtures -run TestPlanGeneratePackageByteEquality -count=2` |
+| Process e2e (real generate) | `cmd/foundry/testdata/plan_generate/` | `go test ./cmd/foundry -run TestPlanGenerateEquality -count=1` |
+
+On inequality, tests dump a redacted unified plan JSON diff
+(`testutil.AssertPlanJSONEqual` / `RedactPlanJSONForDiff`).
+
 ## Canonical commands
 
 ```bash
 go test -count=1 ./...
 go test ./cmd/foundry -run TestWriteFree -count=1
+go test ./cmd/foundry -run TestPlanGenerateEquality -count=1
 go vet ./...
 gofmt -l .
 CGO_ENABLED=0 go build -o /tmp/foundry ./cmd/foundry

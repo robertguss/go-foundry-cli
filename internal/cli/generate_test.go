@@ -36,62 +36,8 @@ func withStages(stages map[generate.StageID]generate.StageFunc) cli.Options {
 	return opts
 }
 
-func TestPlanGenerateEqualityProperty(t *testing.T) {
-	log := testutil.New(t)
-	log.Phase("plan_generate_equality")
-
-	spec := examplesPath(t, "minimal-cli.toml")
-	// plan JSON (canonical sealed plan is the result payload).
-	planRes := runCLIOpts(t, context.Background(), nil, testOptions(),
-		"plan", "--spec", spec, "--output", "json")
-	log.Assert("plan_exit", planRes.Code == 0, 0, planRes.Code)
-	log.Assert("plan_stderr_empty", planRes.Stderr == "", "", planRes.Stderr)
-
-	var planEnv map[string]any
-	if err := json.Unmarshal([]byte(planRes.Stdout), &planEnv); err != nil {
-		log.Fail("plan_json", err.Error())
-	}
-	planResult, _ := planEnv["result"].(map[string]any)
-	planSHA, _ := planResult["plan_sha256"].(string)
-	log.Assert("plan_sha_set", len(planSHA) == 64, 64, len(planSHA))
-
-	// generate with fake lifecycle still builds plan via same pure path;
-	// success JSON carries the same plan_sha256.
-	genRes := runCLIOpts(t, context.Background(), nil, withStages(fakeHappyStages()),
-		"generate", "--spec", spec, "--output", "json")
-	log.Assert("gen_exit", genRes.Code == 0, 0, genRes.Code)
-	log.Assert("gen_stderr_empty", genRes.Stderr == "", "", genRes.Stderr)
-
-	var genEnv map[string]any
-	if err := json.Unmarshal([]byte(genRes.Stdout), &genEnv); err != nil {
-		log.Fail("gen_json", err.Error())
-	}
-	genResult, _ := genEnv["result"].(map[string]any)
-	genSHA, _ := genResult["plan_sha256"].(string)
-	log.Assert("sha_equal", planSHA == genSHA, planSHA, genSHA)
-
-	// Flag matrix: strict verify changes both identically.
-	planStrict := runCLIOpts(t, context.Background(), nil, testOptions(),
-		"plan", "--spec", spec, "--verify", "strict", "--output", "json")
-	genStrict := runCLIOpts(t, context.Background(), nil, withStages(fakeHappyStages()),
-		"generate", "--spec", spec, "--verify", "strict", "--output", "json")
-	log.Assert("strict_plan_0", planStrict.Code == 0, 0, planStrict.Code)
-	log.Assert("strict_gen_0", genStrict.Code == 0, 0, genStrict.Code)
-
-	var ps, gs map[string]any
-	_ = json.Unmarshal([]byte(planStrict.Stdout), &ps)
-	_ = json.Unmarshal([]byte(genStrict.Stdout), &gs)
-	pSHA, _ := ps["result"].(map[string]any)["plan_sha256"].(string)
-	gSHA, _ := gs["result"].(map[string]any)["plan_sha256"].(string)
-	log.Assert("strict_sha_equal", pSHA == gSHA, pSHA, gSHA)
-	log.Assert("strict_differs_default", pSHA != planSHA, true, pSHA == planSHA)
-
-	log.Inputs(map[string]string{
-		"plan_sha256":   planSHA,
-		"strict_sha256": pSHA,
-	})
-	log.PhaseEnd("plan_generate_equality", testutil.OutcomeOK)
-}
+// Plan/generate byte-equality (Section 13.3) is owned by
+// plan_generate_equality_test.go (TestPlanGenerateByteEqualityProperty).
 
 func TestGenerateProgressNamesStable(t *testing.T) {
 	log := testutil.New(t)
@@ -190,9 +136,9 @@ func TestGenerateFakeLifecycleFailureMatrix(t *testing.T) {
 	spec := examplesPath(t, "minimal-cli.toml")
 	// Sample of stages: pre-stage and post-stage.
 	cases := []struct {
-		failAt     generate.StageID
-		wantExit   int
-		wantDest   bool
+		failAt       generate.StageID
+		wantExit     int
+		wantDest     bool
 		wantPreserve bool
 	}{
 		{generate.StageToolPreflight, diagnostic.ExitFailure, false, false},
@@ -236,7 +182,7 @@ func TestGenerateFakeLifecycleFailureMatrix(t *testing.T) {
 			if tc.failAt == generate.StageAcquireParent {
 				stages[tc.failAt] = generate.FailStage(&generate.StageError{
 					Exit: diagnostic.ExitUsage,
-					Err: diagnostic.New(diagnostic.IDFSUnsafePath, "injected parent", diagnostic.PathLocation("parent")),
+					Err:  diagnostic.New(diagnostic.IDFSUnsafePath, "injected parent", diagnostic.PathLocation("parent")),
 				})
 			}
 

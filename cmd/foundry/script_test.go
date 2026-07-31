@@ -69,6 +69,101 @@ func TestWriteFree(t *testing.T) {
 	})
 }
 
+// TestPlanGenerateEquality runs process-boundary plan/generate plan_sha256
+// equality scripts (Section 13.3 / j8h.4 / REQ-033).
+//
+// Coverage (testdata/plan_generate/*.txt):
+//
+//	default + strict verify, --dest override, smoke-cli fixture.
+//
+// Requires a working Go toolchain on PATH (real generate commits).
+// Run: go test ./cmd/foundry -run TestPlanGenerateEquality
+func TestPlanGenerateEquality(t *testing.T) {
+	repo, err := findRepoRoot()
+	if err != nil {
+		t.Fatalf("repo root: %v", err)
+	}
+	t.Logf("STEPLOG package=cmd/foundry test=%s level=PHASE name=plan_generate_equality_setup outcome=start detail=repo=%s",
+		t.Name(), filepath.Base(repo))
+
+	testscript.Run(t, testscript.Params{
+		Dir: filepath.Join("testdata", "plan_generate"),
+		Setup: func(e *testscript.Env) error {
+			return planGenerateSetup(e, repo)
+		},
+		Cmds:                writeFreeCmds(),
+		RequireExplicitExec: true,
+	})
+}
+
+// planGenerateSetup seeds examples/ + smoke fixture for mutating e2e.
+// Destinations must sit under a custody-safe parent (fsx 31.3): sticky /tmp
+// plus a 0700 child — $WORK itself is typically 0775 and is refused.
+//
+// testscript defaults HOME=/no-home which empties module caches in the plan
+// tool env; restore a real HOME + GO* cache roots so go mod tidy can run.
+func planGenerateSetup(e *testscript.Env, repo string) error {
+	if err := writeFreeSetup(e, repo); err != nil {
+		return err
+	}
+	// Integration smoke-cli fixture (plan golden source for Section 13.3).
+	src := filepath.Join(repo, "integration", "fixtures", "foundry-smoke-cli")
+	dst := filepath.Join(e.WorkDir, "fixtures", "foundry-smoke-cli")
+	if err := copyDir(src, dst); err != nil {
+		return fmt.Errorf("copy smoke-cli fixture: %w", err)
+	}
+	// Private parent tree under sticky /tmp for exclusive generate placement.
+	eqRoot, err := os.MkdirTemp("/tmp", "foundry-eq-")
+	if err != nil {
+		return fmt.Errorf("mktemp equality parent: %w", err)
+	}
+	if err := os.Chmod(eqRoot, 0o700); err != nil {
+		_ = os.RemoveAll(eqRoot)
+		return fmt.Errorf("chmod equality parent: %w", err)
+	}
+	e.Setenv("EQ_ROOT", eqRoot)
+	e.Defer(func() { _ = os.RemoveAll(eqRoot) })
+
+	// Real host identity for closed tool envs (Section 34.2 / generate tools).
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		home = "/tmp"
+	}
+	e.Setenv("HOME", home)
+	if v := os.Getenv("GOMODCACHE"); v != "" {
+		e.Setenv("GOMODCACHE", v)
+	} else {
+		e.Setenv("GOMODCACHE", filepath.Join(home, "go", "pkg", "mod"))
+	}
+	if v := os.Getenv("GOCACHE"); v != "" {
+		e.Setenv("GOCACHE", v)
+	} else {
+		e.Setenv("GOCACHE", filepath.Join(home, ".cache", "go-build"))
+	}
+	if v := os.Getenv("GOPATH"); v != "" {
+		e.Setenv("GOPATH", v)
+	} else {
+		e.Setenv("GOPATH", filepath.Join(home, "go"))
+	}
+	if v := os.Getenv("GOPROXY"); v != "" {
+		e.Setenv("GOPROXY", v)
+	} else {
+		e.Setenv("GOPROXY", "https://proxy.golang.org,direct")
+	}
+	if v := os.Getenv("GOSUMDB"); v != "" {
+		e.Setenv("GOSUMDB", v)
+	} else {
+		e.Setenv("GOSUMDB", "sum.golang.org")
+	}
+	// Prefer a writable TMPDIR under EQ_ROOT (avoids WORK permission noise).
+	tmp := filepath.Join(eqRoot, "tmp")
+	if err := os.MkdirAll(tmp, 0o700); err != nil {
+		return err
+	}
+	e.Setenv("TMPDIR", tmp)
+	return nil
+}
+
 // writeFreeSetup seeds $WORK with examples/ + specs/ fixtures and env vars
 // so scripts never depend on absolute host homes in golden streams.
 func writeFreeSetup(e *testscript.Env, repo string) error {
