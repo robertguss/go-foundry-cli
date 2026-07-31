@@ -5,6 +5,7 @@ package e1
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -725,4 +726,78 @@ func isNegativeFS(label string) bool {
 
 func isLooseModeFS(label string) bool {
 	return isNegativeFS(label)
+}
+
+// TestE1_GitInit_CorruptedDotGitRejection proves that a pre-existing .git entry
+// that is not a directory (e.g. a regular file or a broken symlink) causes
+// `git init` to fail safely instead of silently corrupting the repository.
+func TestE1_GitInit_CorruptedDotGitRejection(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skips real git subprocess test in short mode")
+	}
+	gitBin, err := exec.LookPath("git")
+	if err != nil {
+		t.Skip("git not available: ", err)
+	}
+
+	for fsLabel, root := range fsRoots(t) {
+		if isNegativeFS(fsLabel) {
+			continue
+		}
+		fsLabel, root := fsLabel, root
+		t.Run(fsLabel, func(t *testing.T) {
+			stage := privateParent(t, root, "corrupt-git-stage")
+			corruptGit := filepath.Join(stage, ".git")
+			if err := os.WriteFile(corruptGit, []byte("not a gitdir"), 0600); err != nil {
+				t.Fatal(err)
+			}
+
+			cmd := exec.Command(gitBin, "init", stage)
+			out, err := cmd.CombinedOutput()
+			if err == nil {
+				t.Fatalf("git init succeeded on corrupted .git: %s", out)
+			}
+			// The stage must still be a regular directory; git must not have
+			// replaced the corrupted .git file with a directory.
+			info, err := os.Lstat(corruptGit)
+			if err != nil {
+				t.Fatalf(".git disappeared: %v", err)
+			}
+			if info.IsDir() {
+				t.Fatal("git init replaced corrupted .git file with a directory")
+			}
+		})
+	}
+}
+
+// TestE1_AcquireParent_CyclicSymlinkRejection proves that a cyclic symlink in
+// the parent path is rejected as fs.unsafe_path before any git init work can
+// begin (Section 31.2 / REQ-214).
+func TestE1_AcquireParent_CyclicSymlinkRejection(t *testing.T) {
+	for fsLabel, root := range fsRoots(t) {
+		if isNegativeFS(fsLabel) {
+			continue
+		}
+		fsLabel, root := fsLabel, root
+		t.Run(fsLabel, func(t *testing.T) {
+			log := NewProbeLog()
+			base := privateParent(t, root, "symlink-loop-base")
+			// A directory symlink pointing back at its own parent creates a cycle
+			// when the walk tries to descend base/loop/loop/... .
+			loop := filepath.Join(base, "loop")
+			if err := os.Symlink(base, loop); err != nil {
+				t.Fatal(err)
+			}
+			dest := filepath.Join(loop, "proj")
+			_, _, err := AcquireParent(dest, log, fsLabel)
+			if err == nil {
+				t.Fatal("expected fs.unsafe_path for cyclic symlink parent")
+			}
+			se, ok := err.(*SpikeError)
+			if !ok || se.ID != ErrUnsafePath {
+				t.Fatalf("got %v want %s", err, ErrUnsafePath)
+			}
+			log.Record(ProbeEntry{FS: fsLabel, Probe: "symlink_loop_reject", Step: "done", Outcome: "pass", Detail: se.Error()})
+		})
+	}
 }
