@@ -44,17 +44,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 
-	if *showVersion {
-		line := version.Version
-		if version.Commit != "" {
-			line += " (" + version.Commit + ")"
-		}
-		fmt.Fprintf(stdout, "[[.Binary]] %s\n", line)
-		return 0
-	}
-
 	// Capture startup working directory once for exclusive debug-log create
-	// (Section 18.8). Parents are never created.
+	// (Section 18.8). Parents are never created. Debug-log is validated before
+	// --version short-circuit so invalid basenames always fail closed.
 	startupWD, err := os.Getwd()
 	if err != nil {
 		fmt.Fprintf(stderr, "startup: working directory: %v\n", err)
@@ -82,6 +74,15 @@ func run(args []string, stdout, stderr io.Writer) int {
 		slog.SetDefault(slog.New(handler))
 	}
 	_ = logCloser
+
+	if *showVersion {
+		line := version.Version
+		if version.Commit != "" {
+			line += " (" + version.Commit + ")"
+		}
+		fmt.Fprintf(stdout, "[[.Binary]] %s\n", line)
+		return 0
+	}
 
 	// Single signal owner (Section 18.3 #1).
 	appCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
