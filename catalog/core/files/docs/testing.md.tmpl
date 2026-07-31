@@ -35,11 +35,13 @@ See `.github/workflows/strict.yml` (not a PR gate by default):
 - Representative macOS test + vet
 - Bounded fuzz only when `Fuzz*` targets exist
 
-## Promoting a strict check
+## Promoting a strict check (RSK-403)
 
-If concurrency, platform, or security risk justifies it, promote a scheduled
-check into the required PR job and document the change here. Do not silently
-drop merge gates.
+Generated Core CI is intentionally lighter than Foundry's matrix (FND-016):
+some macOS/race/vulnerability defects may surface after merge rather than
+before. If concurrency, platform, or security risk justifies it, promote a
+scheduled strict check into the required PR job and document the change here
+(risk-based promotion). Do not silently drop merge gates.
 
 ## Coverage and fuzz
 
