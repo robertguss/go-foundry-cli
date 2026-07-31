@@ -65,7 +65,7 @@ Plan identity includes absolute destination; compare content digests / tree gold
 | Go-test measured cold | 1459 | `TestDogfoodSmokeCLI` |
 | Go-test measured warm | 1445 | `TestDogfoodSmokeCLI` |
 
-Full cold-module-cache captures and write-free p50/p95 belong to **`go-foundry-cli-j8h.1`**. These rows only **seed** baselines from real dogfood (REQ-165).
+Full cold-module-cache captures and write-free p50/p95 are owned by **`go-foundry-cli-j8h.1`** and live under [`perf/`](perf/) (`baselines-latest.json`, `summary.md`, harness `scripts/perf/capture-baselines.sh`). These dogfood rows only **seed** baselines from real dogfood (REQ-165). P2.8 cites [`perf/P2.8-citation.md`](perf/P2.8-citation.md).
 
 Raw: [`dogfood-cli-logs/timings.env`](dogfood-cli-logs/timings.env), [`dogfood-cli-logs/script-run.txt`](dogfood-cli-logs/script-run.txt).
 

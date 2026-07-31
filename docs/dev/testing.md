@@ -24,7 +24,8 @@ Implementation authority:
 | REQ-214 sentinel (permanent) | `integration/hostile/sentinel` + `internal/toolrun` Sentinel* | CI job `linux-hostile-sentinel`; `FOUNDRY_SENTINEL_ARTIFACT_DIR` for redacted dumps |
 | REQ-213 hostile FS (permanent) | `integration/hostile/fsx` + `internal/fsx` (`//go:build hostile`) | CI job `linux-hostile-fsx`; `go test -tags=hostile ./integration/hostile/fsx/`; `FOUNDRY_HOSTILE_FSX_ARTIFACT_DIR` for probe JSON; multi-FS via `FOUNDRY_FSX_ROOTS` / `scripts/fsx-mount-matrix.sh` |
 | Race | CI / explicit | `CGO_ENABLED=1 go test -race` after compiler preflight |
-| Perf | tagged | `go test -tags=perf` (when benchmarks exist) |
+| Perf baselines (REQ-165) | script + schema test | `./scripts/perf/capture-baselines.sh`; `go test ./internal/archtest -run TestPerfBaselineSchema` |
+| Perf benchmarks | tagged | `go test -tags=perf` (when microbenchmarks exist) |
 
 ### Build tags
 
@@ -32,7 +33,7 @@ Implementation authority:
 | --- | ------- |
 | `integration` | Optional heavier integration tests (when introduced) |
 | `hostile` | Hostile FS/env suites that may need special mounts |
-| `perf` | Benchmarks / perf gates |
+| `perf` | Optional microbenchmarks only — **not** absolute Section 49 gates |
 | `race` | Helpers only meaningful under `-race` |
 
 Default `go test ./...` must stay green without extra tags. Product builds use
@@ -208,6 +209,28 @@ FOUNDRY_DOGFOOD_ARTIFACT_DIR=docs/evidence/dogfood-cli-logs \
 go test -count=1 -timeout 10m -v ./integration/dogfood/
 ```
 
+## Performance baselines (`j8h.1` / P2.7.b / REQ-165 / Section 49)
+
+Scripted warm/cold generate + write-free p50/p95 captures. **No absolute
+pass/fail gates** until multi-machine history exists. Format locked by
+`TestPerfBaselineSchema` and `docs/evidence/perf/schema.json`.
+
+| Layer | Path | Run |
+| ----- | ---- | --- |
+| Capture harness | `scripts/perf/capture-baselines.sh` | `./scripts/perf/capture-baselines.sh` (`--quick`, `--skip-cold`) |
+| Evidence pack | `docs/evidence/perf/` | `baselines-latest.json`, `summary.md`, `P2.8-citation.md` |
+| Format lock | `internal/archtest` `TestPerfBaselineSchema` | `go test ./internal/archtest -run TestPerfBaselineSchema` |
+| Optional CI | `.github/workflows/perf-baselines.yml` | `workflow_dispatch` / weekly; **not** a required gate |
+
+```bash
+./scripts/perf/capture-baselines.sh
+# FOUNDRY_PERF_OUT=/tmp/perf WRITE_FREE_N=10 WARM_N=2 COLD_N=1 \
+#   ./scripts/perf/capture-baselines.sh
+go test -count=1 ./internal/archtest/ -run TestPerfBaselineSchema
+```
+
+P2.8 exit (`5pr`) cites [`docs/evidence/perf/P2.8-citation.md`](../evidence/perf/P2.8-citation.md).
+
 ## Canonical commands
 
 ```bash
@@ -217,8 +240,10 @@ go test ./cmd/foundry -run TestPlanGenerateEquality -count=1
 go test ./cmd/foundry -run TestGenerateE2E -count=1
 go test -count=1 -timeout 15m ./integration/generate/
 go test -count=1 -timeout 10m ./integration/dogfood/
+go test ./internal/archtest -run TestPerfBaselineSchema -count=1
 go vet ./...
 gofmt -l .
 CGO_ENABLED=0 go build -o /tmp/foundry ./cmd/foundry
 ./scripts/dogfood-cli.sh --with-repo-map
+./scripts/perf/capture-baselines.sh
 ```

@@ -1601,10 +1601,14 @@
       ],
       "tests": [
         "docs/evidence/",
-        "cmd/foundry/testdata/"
+        "cmd/foundry/testdata/",
+        "docs/evidence/perf/",
+        "scripts/perf/capture-baselines.sh",
+        "internal/archtest/perf_baseline.go",
+        "internal/archtest/perf_baseline_test.go"
       ],
       "status": "planned",
-      "last_update": "2026-07-30",
+      "last_update": "2026-07-31",
       "summary": "Performance MUST meet Section 49: write-free commands immediate and tool-free; per-stage generation timing reported; baselines measured in Phase 2 dogfood befor",
       "spec_verification": "Timing-report tests; recorded baselines"
     },

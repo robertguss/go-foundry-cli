@@ -146,7 +146,7 @@ On failure the checker prints **sorted** missing and extra REQ ids and exits non
 | REQ-162 | P1 | `verified` | `go-foundry-cli-c6b`, `go-foundry-cli-zhm` | `internal/version/version_test.go`, `internal/cli/surface_test.go`, `cmd/foundry/testdata/writefree/version.txt` | 2026-07-31 |
 | REQ-163 | P4 | `planned` | `go-foundry-cli-cf1` | `.github/`, `docs/evidence/` | 2026-07-30 |
 | REQ-164 | P4 | `planned` | `go-foundry-cli-1wl`, `go-foundry-cli-chf` | `docs/`, `cmd/foundry/testdata/` | 2026-07-30 |
-| REQ-165 | P2 | `planned` | `go-foundry-cli-j8h.1`, `go-foundry-cli-vu8`, `go-foundry-cli-5an.1` | `docs/evidence/`, `cmd/foundry/testdata/` | 2026-07-30 |
+| REQ-165 | P2 | `planned` | `go-foundry-cli-j8h.1`, `go-foundry-cli-vu8`, `go-foundry-cli-5an.1` | `docs/evidence/perf/`, `scripts/perf/capture-baselines.sh`, `internal/archtest/perf_baseline*.go`, `cmd/foundry/testdata/` | 2026-07-31 |
 | REQ-180 | P1 | `verified` | `go-foundry-cli-zhm`, `go-foundry-cli-4hi`, `go-foundry-cli-2y7` | `internal/archtest/arch_test.go`, `internal/archtest/rules.go`, `internal/archtest/redline_test.go` | 2026-07-31 |
 | REQ-181 | P1 | `verified` | `go-foundry-cli-zhm`, `go-foundry-cli-4hi`, `go-foundry-cli-c6b` | `cmd/foundry/main.go`, `internal/archtest/arch_test.go`, `internal/cli/surface_test.go` | 2026-07-31 |
 | REQ-182 | P1 | `verified` | `go-foundry-cli-di6`, `go-foundry-cli-wkz`, `go-foundry-cli-4hi` | `internal/spec/suite_test.go`, `internal/catalog/catalog_test.go`, `internal/archtest/arch_test.go` | 2026-07-31 |
