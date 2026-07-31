@@ -62,4 +62,4 @@ integration/fixtures/
 
 - **go-foundry-cli-wly** (this package) — fixtures + goldens + double-generation
 - **go-foundry-cli-j8h.2** — full generate e2e matrix consuming smoke-cli (`integration/generate/` + `cmd/foundry/testdata/generate/`)
-- **go-foundry-cli-vu8** — dogfood: smoke-cli then real `repo-map`
+- **go-foundry-cli-vu8** — dogfood: smoke-cli then real `repo-map` (`integration/dogfood/`, `scripts/dogfood-cli.sh`, `dogfood/repo-map/`, evidence under `docs/evidence/dogfood-cli-*`)

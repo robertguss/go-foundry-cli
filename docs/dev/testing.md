@@ -185,6 +185,29 @@ FOUNDRY_GENERATE_E2E_ARTIFACT_DIR=/tmp/gen-e2e \
 go test ./cmd/foundry -run TestGenerateE2E -count=1
 ```
 
+## CLI dogfood (`vu8` / P2.7)
+
+Earliest real-use exercise after one green generate fixture (Section 52 / 60,
+REQ-242 / REQ-245 / REQ-247). Complements — does **not** replace — the generate
+e2e matrix or hostile suite. Phase 2 exit (`5pr`) still requires both.
+
+| Layer | Path | Run |
+| ----- | ---- | --- |
+| Script | `scripts/dogfood-cli.sh` | `./scripts/dogfood-cli.sh` / `--with-repo-map` |
+| Integration | `integration/dogfood/` | `go test -count=1 -timeout 10m ./integration/dogfood/` |
+| Inputs | `dogfood/repo-map/` + smoke fixture | specs + post-generate overlays only |
+| Evidence | `docs/evidence/dogfood-cli-*.md` | plan_sha256, timings, REQ-247 seeds |
+
+Requires pinned **go1.26.5** on `PATH` (or resolvable via
+`$HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.5.*`). Set
+`FOUNDRY_DOGFOOD_ARTIFACT_DIR` to capture script logs.
+
+```bash
+FOUNDRY_DOGFOOD_ARTIFACT_DIR=docs/evidence/dogfood-cli-logs \
+  ./scripts/dogfood-cli.sh --with-repo-map
+go test -count=1 -timeout 10m -v ./integration/dogfood/
+```
+
 ## Canonical commands
 
 ```bash
@@ -193,7 +216,9 @@ go test ./cmd/foundry -run TestWriteFree -count=1
 go test ./cmd/foundry -run TestPlanGenerateEquality -count=1
 go test ./cmd/foundry -run TestGenerateE2E -count=1
 go test -count=1 -timeout 15m ./integration/generate/
+go test -count=1 -timeout 10m ./integration/dogfood/
 go vet ./...
 gofmt -l .
 CGO_ENABLED=0 go build -o /tmp/foundry ./cmd/foundry
+./scripts/dogfood-cli.sh --with-repo-map
 ```
