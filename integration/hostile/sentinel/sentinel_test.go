@@ -354,7 +354,7 @@ func TestSentinel_Toolrun_ProcessTreeEqualsPlan(t *testing.T) {
 	steps := []plan.ExternalStep{
 		{
 			ID: "go-mod-tidy", Binary: goBin,
-			Argv: []string{"go", "mod", "tidy", "-mod=mod"},
+			Argv: []string{"go", "mod", "tidy"},
 			Cwd:  plan.StageDescriptorCWD, Mutates: []string{"go.mod", "go.sum"},
 			Network: plan.NetworkMay, TimeoutS: 600, OutputCapBytes: plan.OutputCapBytes,
 			Env: copyMap(goEnv),

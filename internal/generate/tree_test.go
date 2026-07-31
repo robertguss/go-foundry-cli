@@ -108,7 +108,7 @@ func TestProcessTree_EqualsPlan_FakeRunner(t *testing.T) {
 	planned := []plan.ExternalStep{
 		{
 			ID: generate.PlanStepGoModTidy, Binary: goBin,
-			Argv: []string{"go", "mod", "tidy", "-mod=mod"},
+			Argv: []string{"go", "mod", "tidy"},
 			Cwd:  plan.StageDescriptorCWD, Network: plan.NetworkMay,
 			TimeoutS: 600, OutputCapBytes: plan.OutputCapBytes, Env: copyEnv(goEnv),
 		},

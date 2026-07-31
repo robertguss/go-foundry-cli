@@ -38,7 +38,7 @@ func DefaultExternalSteps() []ExternalStep {
 	return []ExternalStep{
 		{
 			ID: "go-mod-tidy", Binary: "go",
-			Argv: []string{"go", "mod", "tidy", "-mod=mod"},
+			Argv: []string{"go", "mod", "tidy"},
 			Cwd:  "stage-descriptor", Mutates: []string{"go.mod", "go.sum"},
 			Network: "may", TimeoutS: 600, OutputCapBytes: 4 << 20, Env: copyMap(goEnv),
 		},

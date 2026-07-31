@@ -67,7 +67,8 @@ func DefaultSteps() []Step {
 	return []Step{
 		{
 			ID: StepGoModTidy, Kind: KindExternal,
-			Argv: []string{"go", "mod", "tidy", "-mod=mod"},
+			// No -mod flag: go mod tidy rejects -mod=… (Go 1.16+). See plan.buildExternalSteps.
+			Argv:        []string{"go", "mod", "tidy"},
 			Description: "go mod tidy (network-may; mutates go.mod/go.sum only)",
 			When: "Always", Timeout: 600 * time.Second, NetworkMay: true,
 			Mutates: []string{"go.mod", "go.sum"},

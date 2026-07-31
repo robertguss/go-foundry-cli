@@ -493,7 +493,11 @@ func buildExternalSteps(in Inputs, rp *resolve.ResolvedProject, verify VerifyMod
 	steps := []ExternalStep{
 		{
 			ID: "go-mod-tidy", Binary: goBin,
-			Argv: []string{"go", "mod", "tidy", "-mod=mod"},
+			// Argv is `go mod tidy` only: Go 1.16+ rejects `-mod` on the tidy
+			// subcommand (Appendix E historical `-mod=mod` is not a valid tidy flag).
+			// Tidy always rewrites go.mod/go.sum; -mod=readonly is used on
+			// verify/test/vet so those steps cannot mutate the module graph.
+			Argv: []string{"go", "mod", "tidy"},
 			Cwd:  StageDescriptorCWD, Mutates: []string{"go.mod", "go.sum"},
 			Network: NetworkMay, TimeoutS: 600, OutputCapBytes: OutputCapBytes,
 			Env: copyStringMap(goEnv),

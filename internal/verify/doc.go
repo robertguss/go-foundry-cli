@@ -17,7 +17,7 @@
 // Pipeline (stages 11–14 of Section 29.2, owned here):
 //
 //  1. Snapshot pre-tidy inventory
-//  2. Run go mod tidy -mod=mod (toolrun StepRunner)
+//  2. Run go mod tidy (toolrun StepRunner; mutates go.mod/go.sum only)
 //  3. Mutation-set: only go.mod/go.sum may change; reparse pins; reject
 //     replace/exclude/workspace → verify.module_mutation
 //  4. Freeze ConformanceBaseline (paths, types, modes, digests + aggregate)

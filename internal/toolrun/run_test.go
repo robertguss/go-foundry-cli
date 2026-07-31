@@ -350,7 +350,7 @@ func TestExecutor_RunFromPlan_ArgvAndTimeout(t *testing.T) {
 	step := plan.ExternalStep{
 		ID:             "go-mod-tidy",
 		Binary:         "/opt/go/bin/go",
-		Argv:           []string{"go", "mod", "tidy", "-mod=mod"},
+		Argv:           []string{"go", "mod", "tidy"},
 		Cwd:            plan.StageDescriptorCWD,
 		TimeoutS:       600,
 		OutputCapBytes: 128,
@@ -361,8 +361,8 @@ func TestExecutor_RunFromPlan_ArgvAndTimeout(t *testing.T) {
 	if !res.OK() {
 		log.Fail("ok", res.Err().Error())
 	}
-	log.Assert("argv", strings.Join(sawArgs, " ") == "go mod tidy -mod=mod",
-		"go mod tidy -mod=mod", strings.Join(sawArgs, " "))
+	log.Assert("argv", strings.Join(sawArgs, " ") == "go mod tidy",
+		"go mod tidy", strings.Join(sawArgs, " "))
 	log.Assert("step_id", res.StepID == "go-mod-tidy", "go-mod-tidy", res.StepID)
 	log.Assert("env_hash_set", res.EnvHash != "", true, res.EnvHash)
 }
@@ -381,7 +381,7 @@ func TestExecutor_ProcessTree_NoShell(t *testing.T) {
 		},
 	})
 	steps := []toolrun.StepRequest{
-		{StepID: "go-mod-tidy", Binary: "/bin/go", Args: []string{"mod", "tidy", "-mod=mod"}, Env: map[string]string{"PATH": "/bin"}, StageFD: stageFD, Timeout: time.Second},
+		{StepID: "go-mod-tidy", Binary: "/bin/go", Args: []string{"mod", "tidy"}, Env: map[string]string{"PATH": "/bin"}, StageFD: stageFD, Timeout: time.Second},
 		{StepID: "go-test", Binary: "/bin/go", Args: []string{"test", "-count=1", "./..."}, Env: map[string]string{"PATH": "/bin"}, StageFD: stageFD, Timeout: time.Second},
 		{StepID: "git-init", Binary: "/bin/git", Args: []string{"init", "--initial-branch=main", "--template=/tmp/t", "."}, Env: map[string]string{"PATH": "/bin"}, StageFD: stageFD, Timeout: time.Second},
 	}
