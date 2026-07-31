@@ -119,10 +119,10 @@ These identifiers are **not** schema-1 profiles. They remain **recipes**
 until (and unless) a full Section 19.4 admission passes **and** an accepted
 specification revision reclassifies them.
 
-| Former / aspirational ID | Current classification | Spec locus | Catalog rule |
-| ------------------------ | ---------------------- | ---------- | ------------ |
-| `configuration` | **Recipe only** | §21.1; REQ-073, REQ-074 | MUST NOT appear as a profile ID; selection fails `resolve.unknown_profile` |
-| `local-persistence` | **Recipe only** | §21.2; REQ-075 | MUST NOT appear as a profile ID; selection fails `resolve.unknown_profile` |
+| Former / aspirational ID | Current classification | Spec locus | Written recipe | Catalog rule |
+| ------------------------ | ---------------------- | ---------- | -------------- | ------------ |
+| `configuration` | **Recipe only** | §21.1; REQ-073, REQ-074 | [`docs/recipes/configuration.md`](../recipes/configuration.md) | MUST NOT appear as a profile ID; selection fails `resolve.unknown_profile` |
+| `local-persistence` | **Recipe only** | §21.2; REQ-075 | [`docs/recipes/local-persistence.md`](../recipes/local-persistence.md) | MUST NOT appear as a profile ID; selection fails `resolve.unknown_profile` |
 
 ### What recipes may do
 
@@ -216,7 +216,7 @@ profile (`profiles = []`).
 | **REQ-247** | Dogfood pattern measurements feeding recurrence evidence |
 | `go-foundry-cli-tpa` | This process document + heading checks |
 | `go-foundry-cli-dlv` | Cross-cutting governance parent |
-| `go-foundry-cli-6hp` | Section 21 recipe content (not profiles) |
+| `go-foundry-cli-6hp` | Section 21 recipe content: [`docs/recipes/configuration.md`](../recipes/configuration.md), [`docs/recipes/local-persistence.md`](../recipes/local-persistence.md) |
 | `go-foundry-cli-vu8` / `go-foundry-cli-bjt` | Dogfood / residual-risk paths that feed admission evidence |
 
 ---

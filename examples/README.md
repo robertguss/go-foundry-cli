@@ -19,7 +19,10 @@ ids). Do not invent product behavior outside that document.
    ```
    The only profile ID defined by the specification is `distribution`
    (post-MVP). `configuration` and `local-persistence` are **not** profile
-   IDs — they fail `resolve.unknown_profile`.
+   IDs — they fail `resolve.unknown_profile`. After generate, owners add config
+   or persistence by hand using the Section 21 recipes:
+   [`docs/recipes/configuration.md`](../docs/recipes/configuration.md) and
+   [`docs/recipes/local-persistence.md`](../docs/recipes/local-persistence.md).
 4. **Validate** (no filesystem writes):
    ```bash
    foundry validate --spec examples/minimal-cli.toml
@@ -102,7 +105,8 @@ env interpolation, no includes.
 | [SPEC-FOUNDRY-002](../docs/02-definitive-foundry-specification-revised-fable-5.md) | Implementation authority |
 | [docs/dev/testing.md](../docs/dev/testing.md) | Unit vs e2e, step logger, goldens, build tags |
 | [README.md](../README.md) | Repo quickstart (validate → plan → generate) |
-| Recipes (configuration / local-persistence) | Not profiles; land as recipe docs when present — until then do not put those IDs in `profiles` |
+| [Configuration recipe](../docs/recipes/configuration.md) | §21.1 post-generation guidance — **not** a profile ID |
+| [Local persistence recipe](../docs/recipes/local-persistence.md) | §21.2 post-generation guidance — **not** a profile ID |
 
 ## Consumers
 

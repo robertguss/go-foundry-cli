@@ -36,6 +36,11 @@
 // TestProfileAdmissionDocHeadings keeps required headings and needles present
 // so vague profile proposals stay process-blocked.
 //
+// Section 21 recipes (REQ-073–075 / 6hp):
+// docs/recipes/configuration.md and docs/recipes/local-persistence.md.
+// TestSection21RecipeDocsExist / TestSection21RecipesReferencedFromRemediation
+// keep content, w4n remediation pointers, and catalog exclusion green.
+//
 // Package directories are created only when real code exists (Section 42.1);
 // rules for packages that do not yet exist are still declared so violations
 // fail as soon as the package appears with a bad import.
