@@ -26,7 +26,7 @@
 | **xfs** | 320 MiB loop image | `/tmp/e1-matrix-*/mnt/xfs` |
 | **btrfs** | 128 MiB loop image | `/tmp/e1-matrix-*/mnt/btrfs` |
 | **vfat** | 32 MiB loop image (`uid/gid` mount opts) | `/tmp/e1-matrix-*/mnt/vfat` |
-| **APFS** | *No Darwin host in this run* | Deferred: live run on macOS (see follow-up); Darwin adapter **cross-compiles** |
+| **APFS** | GitHub Actions macos-latest (arm64, APFS) | **PASS** live RenameatxNp matrix (bead 962; run 30626724956) |
 
 ## Exact commands
 
@@ -104,7 +104,7 @@ No pathname fallback was invented for FAT.
 | `commit_darwin.go` uses `unix.RenameatxNp(..., RENAME_EXCL\|RENAME_NOFOLLOW_ANY)` | Present |
 | `GOOS=darwin go test -c` (amd64 + arm64) | Exit 0; binary links `renameatx_np` ([`e1-logs/darwin-crosscompile.txt`](e1-logs/darwin-crosscompile.txt)) |
 | FS label on Darwin | `detectFSType` via `Statfs.Fstypename` (`fsdetect_darwin.go`) → `apfs` |
-| Live APFS run on macOS | **Pending** — follow-up bead `go-foundry-cli-962`. Harness ready: [`scripts/e1-darwin-apfs.sh`](../../integration/hostile/e1/scripts/e1-darwin-apfs.sh) |
+| Live APFS run on macOS | **PASS** — GitHub Actions `macos-latest` run `30626724956` (`darwin-evidence` / `macos-e1-apfs`); logs [`e1-logs/darwin-apfs-*.txt`](e1-logs/) |
 
 Primary-source SV-02 already documents Darwin rename APIs; E1 adds an executable, build-tagged adapter ready for promotion.
 
@@ -206,3 +206,21 @@ promotion-source spike (still green under CI).
 2. **Live APFS / Darwin rename execution** awaits a macOS host (adapter present and cross-compiles). Track under P2.1.e macOS leg / follow-up bead — does not waive Linux E1 gate evidence above.
 
 **OQ-400 / RSK-400:** architecture executable on supported Linux filesystems; proceed to Phase 2 `internal/fsx` implementation using this spike as the primitive template. Live APFS confirmation is a promotion/CI obligation, not a Section 31 redesign trigger.
+
+
+## Live APFS pass table (2026-07-31, CI macos-latest)
+
+| Field | Value |
+| ----- | ----- |
+| Runner | GitHub Actions `macos-latest` (darwin/arm64) |
+| Workflow | `.github/workflows/darwin-evidence.yml` job `macos-e1-apfs` |
+| Run | https://github.com/robertguss/go-foundry-cli/actions/runs/30626724956 |
+| OS | macOS 26.4 (Darwin 25.4.0) |
+| FS | APFS (`/System/Volumes/Data`) |
+| Go | go1.26.5 |
+| Exclusive rename | `RenameatxNp(RENAME_EXCL\|RENAME_NOFOLLOW_ANY)` |
+| Harness | `./integration/hostile/e1/scripts/e1-darwin-apfs.sh` |
+| Package result | `go test ./integration/hostile/e1/ -count=1` **PASS** (exit 0) |
+| Raw logs | [`e1-logs/darwin-apfs-machine.txt`](e1-logs/darwin-apfs-machine.txt), [`darwin-apfs-go-test.txt`](e1-logs/darwin-apfs-go-test.txt), [`darwin-apfs-summary.txt`](e1-logs/darwin-apfs-summary.txt) |
+
+**Outcome:** CONFIRMS Section 31 Darwin adapter on live APFS. No Section 31 revision required.

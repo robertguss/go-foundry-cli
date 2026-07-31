@@ -1,16 +1,16 @@
 ==================
 WARNING: DATA RACE
-Read at 0x00c000094198 by goroutine 9:
-  github.com/robertguss/go-foundry-cli/integration/hostile/e3/knownrace.(*RacyCounter).Inc.func2()
-      /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race.go:29 +0x34
-
-Previous write at 0x00c000094198 by goroutine 8:
+Read at 0x00c00009e198 by goroutine 8:
   github.com/robertguss/go-foundry-cli/integration/hostile/e3/knownrace.(*RacyCounter).Inc.func1()
-      /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race.go:25 +0x44
+      /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race.go:25 +0x34
 
-Goroutine 9 (running) created at:
+Previous write at 0x00c00009e198 by goroutine 9:
+  github.com/robertguss/go-foundry-cli/integration/hostile/e3/knownrace.(*RacyCounter).Inc.func2()
+      /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race.go:29 +0x44
+
+Goroutine 8 (running) created at:
   github.com/robertguss/go-foundry-cli/integration/hostile/e3/knownrace.(*RacyCounter).Inc()
-      /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race.go:28 +0x164
+      /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race.go:24 +0xcc
   github.com/robertguss/go-foundry-cli/integration/hostile/e3/knownrace.TestKnownDataRace()
       /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race_test.go:23 +0xa8
   testing.tRunner()
@@ -18,9 +18,9 @@ Goroutine 9 (running) created at:
   testing.(*T).Run.gowrap1()
       /Users/runner/hostedtoolcache/go/1.26.5/arm64/src/testing/testing.go:2101 +0x34
 
-Goroutine 8 (finished) created at:
+Goroutine 9 (finished) created at:
   github.com/robertguss/go-foundry-cli/integration/hostile/e3/knownrace.(*RacyCounter).Inc()
-      /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race.go:24 +0xcc
+      /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race.go:28 +0x164
   github.com/robertguss/go-foundry-cli/integration/hostile/e3/knownrace.TestKnownDataRace()
       /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race_test.go:23 +0xa8
   testing.tRunner()
@@ -30,17 +30,17 @@ Goroutine 8 (finished) created at:
 ==================
 ==================
 WARNING: DATA RACE
-Read at 0x00c0000941b8 by goroutine 18:
-  github.com/robertguss/go-foundry-cli/integration/hostile/e3/knownrace.(*RacyCounter).Inc.func1()
-      /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race.go:25 +0x34
-
-Previous write at 0x00c0000941b8 by goroutine 19:
+Read at 0x00c00009e1a8 by goroutine 11:
   github.com/robertguss/go-foundry-cli/integration/hostile/e3/knownrace.(*RacyCounter).Inc.func2()
-      /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race.go:29 +0x44
+      /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race.go:29 +0x34
 
-Goroutine 18 (running) created at:
+Previous write at 0x00c00009e1a8 by goroutine 10:
+  github.com/robertguss/go-foundry-cli/integration/hostile/e3/knownrace.(*RacyCounter).Inc.func1()
+      /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race.go:25 +0x44
+
+Goroutine 11 (running) created at:
   github.com/robertguss/go-foundry-cli/integration/hostile/e3/knownrace.(*RacyCounter).Inc()
-      /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race.go:24 +0xcc
+      /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race.go:28 +0x164
   github.com/robertguss/go-foundry-cli/integration/hostile/e3/knownrace.TestKnownDataRace()
       /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race_test.go:23 +0xa8
   testing.tRunner()
@@ -48,9 +48,9 @@ Goroutine 18 (running) created at:
   testing.(*T).Run.gowrap1()
       /Users/runner/hostedtoolcache/go/1.26.5/arm64/src/testing/testing.go:2101 +0x34
 
-Goroutine 19 (finished) created at:
+Goroutine 10 (finished) created at:
   github.com/robertguss/go-foundry-cli/integration/hostile/e3/knownrace.(*RacyCounter).Inc()
-      /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race.go:28 +0x164
+      /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race.go:24 +0xcc
   github.com/robertguss/go-foundry-cli/integration/hostile/e3/knownrace.TestKnownDataRace()
       /Users/runner/work/go-foundry-cli/go-foundry-cli/integration/hostile/e3/knownrace/race_test.go:23 +0xa8
   testing.tRunner()
@@ -61,5 +61,5 @@ Goroutine 19 (finished) created at:
 --- FAIL: TestKnownDataRace (0.00s)
     testing.go:1712: race detected during execution of test
 FAIL
-FAIL	github.com/robertguss/go-foundry-cli/integration/hostile/e3/knownrace	0.012s
+FAIL	github.com/robertguss/go-foundry-cli/integration/hostile/e3/knownrace	0.010s
 FAIL
