@@ -13,8 +13,9 @@
 //     host template files and hook scripts are never copied.
 //  4. Observed process trees equal the plan's external_steps (no extras, no shell).
 //
-// Patterns here promote into the permanent REQ-214 sentinel suite
-// (bead go-foundry-cli-bhn / package toolrun) without rewrite.
+// Patterns promote into the permanent REQ-214 sentinel suite without rewrite:
+// integration/hostile/sentinel exercises production internal/toolrun constructors
+// against these plants; CI job linux-hostile-sentinel (go-foundry-cli-bhn).
 //
-// Bound: ≤2 days. Does not implement production toolrun (Phase 2).
+// Bound: ≤2 days. Spike evidence gate; production path is toolrun + sentinel.
 package e2

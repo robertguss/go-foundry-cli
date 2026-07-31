@@ -415,12 +415,12 @@ func TestFieldRulesPositiveBoundary(t *testing.T) {
 	// name length exactly 63
 	n63 := "a" + strings.Repeat("b", 62)
 	doc := validDoc(map[string]string{
-		"name":        n63,
-		"module":      "github.com/example/" + n63,
-		"destination": "./" + n63,
-		"binary":      n63,
-		"visibility":  "private",
-		"git.init":    "true",
+		"name":               n63,
+		"module":             "github.com/example/" + n63,
+		"destination":        "./" + n63,
+		"binary":             n63,
+		"visibility":         "private",
+		"git.init":           "true",
 		"git.initial_branch": "main",
 	})
 	log.Phase("name_63")

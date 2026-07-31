@@ -19,6 +19,7 @@ Implementation authority:
 | Profile admission process (REQ-078 / §19.4) | `internal/archtest` (`TestProfileAdmissionDocHeadings`) | always-on heading/content check; process doc at `docs/dev/profile-admission.md` |
 | testscript e2e (write-free) | `cmd/foundry/testdata/writefree/` | `go test ./cmd/foundry -run TestWriteFree` (5an.1); generate e2e later (`j8h.2`) |
 | Hostile / evidence | `integration/hostile/e{1..5}` | `go test -count=1 ./integration/...` |
+| REQ-214 sentinel (permanent) | `integration/hostile/sentinel` + `internal/toolrun` Sentinel* | CI job `linux-hostile-sentinel`; `FOUNDRY_SENTINEL_ARTIFACT_DIR` for redacted dumps |
 | Race | CI / explicit | `CGO_ENABLED=1 go test -race` after compiler preflight |
 | Perf | tagged | `go test -tags=perf` (when benchmarks exist) |
 

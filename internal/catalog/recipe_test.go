@@ -86,7 +86,7 @@ func TestRejectUnknownProfilesRecipeOnly(t *testing.T) {
 
 	// Available sets exercised: empty (MVP) and a non-empty post-MVP-ish set.
 	availableCases := []struct {
-		name string
+		name  string
 		avail []string
 	}{
 		{"mvp_empty", nil},

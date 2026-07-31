@@ -23,13 +23,13 @@ const (
 // reports (Section 37 / REQ-156). Failure cases use Envelope.Error instead and
 // MUST NOT set CommitOutcome to committed together with ok=false (FND-012).
 type GenerateResult struct {
-	CommitOutcome               CommitOutcome `json:"commit_outcome"`
-	Destination                 string        `json:"destination,omitempty"`
-	StagePath                   string        `json:"stage_path,omitempty"`
-	PlanSHA256                  string        `json:"plan_sha256,omitempty"`
-	ConformanceBaselineDigest   string        `json:"conformance_baseline_digest,omitempty"`
-	NetworkDisclosure           []string      `json:"network_disclosure,omitempty"`
-	NextSteps                   []string      `json:"next_steps,omitempty"`
+	CommitOutcome             CommitOutcome `json:"commit_outcome"`
+	Destination               string        `json:"destination,omitempty"`
+	StagePath                 string        `json:"stage_path,omitempty"`
+	PlanSHA256                string        `json:"plan_sha256,omitempty"`
+	ConformanceBaselineDigest string        `json:"conformance_baseline_digest,omitempty"`
+	NetworkDisclosure         []string      `json:"network_disclosure,omitempty"`
+	NextSteps                 []string      `json:"next_steps,omitempty"`
 }
 
 // GenerationEvent is a typed lifecycle unit report can encode without

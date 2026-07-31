@@ -148,4 +148,3 @@ func bytesOfSize(n int) []byte {
 	b[n-1] = '\n'
 	return b
 }
-

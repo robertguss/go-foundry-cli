@@ -1,5 +1,5 @@
-# Minimal Foundry CI (P1.0 scaffold).
-# Full Section 47 matrix (macOS, race, hostile, Staticcheck, catalog-digest)
+# Foundry CI (P1 scaffold + P2.2.c REQ-214 hostile sentinel suite).
+# Full Section 47 matrix (macOS race/strict, Staticcheck, catalog-digest)
 # expands in later beads (P3.2 cic).
 #
 # Action pins from catalog/versions.toml (REQ-224). Full commit SHAs only.
@@ -49,3 +49,48 @@ jobs:
 
       - name: Test
         run: go test -count=1 ./...
+
+  # REQ-214 / go-foundry-cli-bhn — hostile env/config/template sentinel suite.
+  # Linux required; macOS job added when a Darwin runner is available.
+  # Isolation failure dumps (env key names + argv only) land in artifacts/.
+  sentinel:
+    name: linux-hostile-sentinel
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: "0"
+      CI: "true"
+      FOUNDRY_SENTINEL_ARTIFACT_DIR: ${{ github.workspace }}/artifacts/sentinel
+    steps:
+      - name: Checkout
+        # actions/checkout v5.1.0
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Set up Go
+        # actions/setup-go v6.5.0 — toolchain from go.mod (1.26.5)
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Prepare isolation artifact directory
+        run: mkdir -p "${FOUNDRY_SENTINEL_ARTIFACT_DIR}"
+
+      - name: Hostile sentinel suite (toolrun unit + permanent + E2)
+        run: |
+          set -euo pipefail
+          # Unit: negative allowlist table, fake-runner key set, template, process-tree, redaction.
+          go test -count=1 -timeout 180s ./internal/toolrun/ \
+            -run 'Sentinel|ProcessTree|ConstructGoEnv|ConstructGitEnv|Allowlist'
+          # Permanent REQ-214 suite (production Construct* under polluted host).
+          go test -count=1 -timeout 180s -v ./integration/hostile/sentinel/
+          # E2 evidence fixtures remain green (promotion source; no rewrite).
+          go test -count=1 -timeout 180s ./integration/hostile/e2/
+
+      - name: Upload isolation artifacts
+        if: failure()
+        # actions/upload-artifact v5.0.0
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: sentinel-isolation-logs
+          path: artifacts/sentinel/
+          if-no-files-found: warn

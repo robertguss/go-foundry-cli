@@ -57,7 +57,7 @@ func LoadDir(dir string) (*Catalog, error) {
 			diagnostic.PathLocation(abs),
 			err,
 		).WithRemediation(
-			"Ensure the path exists, is a directory, and is readable. "+
+			"Ensure the path exists, is a directory, and is readable. " +
 				"Dev filesystem loading is fail-closed (REQ-091).",
 		)
 	}
