@@ -338,9 +338,15 @@ func isSystemPrefix(path string) bool {
 	case "/", "/home", "/Users", "/tmp", "/var", "/var/tmp",
 		"/private", "/private/tmp", "/private/var", "/private/var/tmp":
 		return true
-	default:
-		return false
 	}
+	// Darwin per-user temporary hierarchy: root-owned intermediates under
+	// /private/var/folders/... (and the sticky /private/tmp tree).
+	if strings.HasPrefix(path, "/private/var/folders") ||
+		strings.HasPrefix(path, "/var/folders") ||
+		strings.HasPrefix(path, "/private/tmp/") {
+		return true
+	}
+	return false
 }
 
 func fileIDFromFD(fd int) (FileID, error) {
