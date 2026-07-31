@@ -177,17 +177,22 @@ E1PROBE ... probe=rename_unsupported step=injected_enotsup
 
 ## P2.1.e promotion path (fixtures without rewrite)
 
-Promote this package into the permanent hostile suite (`go-foundry-cli-qd8` / P2.1.e):
+**Promoted (go-foundry-cli-qd8):** permanent suite at
+[`integration/hostile/fsx/`](../../integration/hostile/fsx/) (`//go:build hostile`)
+against production `internal/fsx`; injection matrix in
+`internal/fsx/hostile_test.go`; CI job `linux-hostile-fsx`; multi-FS script
+`integration/hostile/fsx/scripts/fsx-mount-matrix.sh`. E1 remains the
+promotion-source spike (still green under CI).
 
 | Spike path | Promotion target |
 | ---------- | ---------------- |
-| `integration/hostile/e1/` | Keep as hostile fixture package **or** move probes into `internal/fsx` tests with `//go:build hostile` |
-| `AcquireParent` / `checkCustody` | `internal/fsx` parent walk (P2.1.a) |
+| `integration/hostile/e1/` | **Kept** as evidence spike; permanent probes in `integration/hostile/fsx` + `internal/fsx` (`//go:build hostile`) |
+| `AcquireParent` / `checkCustody` | `internal/fsx` parent walk (P2.1.a) — exercised by hostile custody matrix |
 | `CreateStage` + `os.Root` writer | `internal/fsx` stage + rooted writer (P2.1.b) |
 | `Commit` + `ClassifyCommit` + platform `exclusiveRename` | `internal/fsx` commit (P2.1.c); keep `commit_linux.go` / `commit_darwin.go` build tags |
 | `RunInStage` / `ProvePathnameSwap` | `internal/toolrun` child-cwd protocol (P2.2) |
-| `e1_test.go` probe table + `E1_FS_ROOTS` + `scripts/e1-mount-matrix.sh` | P2.1.e CI matrix (Linux loopbacks; macOS native APFS) |
-| `ProbeLog` JSON/line format | P2.1.e detailed probe logging (per-step OS/FS/syscall/errno/outcome) |
+| `e1_test.go` probe table + `E1_FS_ROOTS` + `scripts/e1-mount-matrix.sh` | `FOUNDRY_FSX_ROOTS` / `E1_FS_ROOTS` + `scripts/fsx-mount-matrix.sh`; CI `linux-hostile-fsx` |
+| `ProbeLog` JSON/line format | `integration/hostile/fsx` ProbeLog (`HOSTILEFSX` lines + JSON artifacts) |
 
 **Do not rewrite:** identity classification matrix, EEXIST two-writer race, parent-swap reobserve, child-cwd pathname swap, custody mode/sticky cases.
 

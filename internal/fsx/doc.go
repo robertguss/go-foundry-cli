@@ -31,6 +31,9 @@
 //     no unlink/remove/scavenge API; every uncommitted CommitResult carries
 //     StagePath + RSK-310 manual inspect/remove remediation; PreserveReport
 //     for human/JSON; static audit forbids production stage deletion
+//   - Permanent hostile FS suite (REQ-213 / P2.1.e): integration/hostile/fsx
+//     (//go:build hostile) + internal/fsx/hostile_test.go injection matrix;
+//     CI job linux-hostile-fsx; E1 fixtures remain the promotion source
 //
 // Explicitly forbidden:
 //
