@@ -7,8 +7,11 @@
 // descriptor for the transaction's life, and performs all existence checks,
 // stage creation, and commit relative to that handle.
 //
-// Implemented (P2.1.a–d):
+// Implemented (P2.1.a–d + Transaction surface):
 //
+//   - Transaction (Section 43): Begin → Writer/RootedWriter / DuplicateStageHandle /
+//     Commit() CommitResult / Close(); holds retained parent+stage handles and
+//     recorded stage identity; exposes no deletion method (REQ-124–131/184)
 //   - No-follow parent component walk (Section 31.2)
 //   - Namespace custody: reject shared-writable non-sticky → fs.namespace_not_private (31.3)
 //   - Destination must not exist in any form (15.3, 31.4, REQ-003)
@@ -17,6 +20,8 @@
 //     bounded EEXIST retries (16) (Section 31.5 / REQ-125)
 //   - RootedWriter bound to stage object (os.Root / openat family); identity
 //     verified before writes; exact modes via fchmod (REQ-125/184)
+//   - DuplicateStageHandle: CLOEXEC dup of stage directory FD for Section 34.4
+//     fchdir child start (toolrun never re-opens by path)
 //   - Exclusive no-replace commit relative to parent: Linux Renameat2(RENAME_NOREPLACE),
 //     Darwin RenameatxNp(RENAME_EXCL|RENAME_NOFOLLOW_ANY) (Section 31.7 / REQ-129)
 //   - Post-syscall identity classification + Section 31.9 CommitResult matrix

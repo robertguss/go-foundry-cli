@@ -97,9 +97,9 @@ func TestStaticAudit_NoStageDeleteInProductionFSX(t *testing.T) {
 							pos.String()+": forbidden stage-delete API "+ban)
 					}
 				}
-				// Methods on Stage named Remove/Delete/Cleanup/Destroy/Scavenge.
+				// Methods on Stage / Transaction named Remove/Delete/Cleanup/Destroy/Scavenge.
 				if x.Recv != nil && len(x.Recv.List) > 0 {
-					if recvIsStage(x.Recv) {
+					if recvIsStage(x.Recv) || recvIsTransaction(x.Recv) {
 						lower := strings.ToLower(fname)
 						for _, bad := range []string{"remove", "delete", "cleanup", "destroy", "scavenge", "purge", "unlink"} {
 							if strings.Contains(lower, bad) {
@@ -108,8 +108,12 @@ func TestStaticAudit_NoStageDeleteInProductionFSX(t *testing.T) {
 									continue
 								}
 								pos := fset.Position(x.Pos())
+								recv := "Stage"
+								if recvIsTransaction(x.Recv) {
+									recv = "Transaction"
+								}
 								violations = append(violations,
-									pos.String()+": Stage method looks like deletion: "+fname)
+									pos.String()+": "+recv+" method looks like deletion: "+fname)
 							}
 						}
 					}
@@ -203,6 +207,62 @@ func TestStaticAudit_StageHasNoDeleteMethod(t *testing.T) {
 	log.PhaseEnd("assert", testutil.OutcomeOK)
 }
 
+func TestStaticAudit_TransactionHasNoDeleteMethod(t *testing.T) {
+	// Section 43 Transaction: RootedWriter, DuplicateStageHandle, Commit, Close —
+	// never Delete/Remove. AST scan of transaction_*.go production files.
+	log := testutil.New(t)
+	dir := packageDir(t)
+	fset := token.NewFileSet()
+	var methods []string
+	required := map[string]bool{
+		"RootedWriter": false, "DuplicateStageHandle": false, "Commit": false, "Close": false,
+	}
+	for _, name := range []string{"transaction_unix.go", "transaction_stub.go"} {
+		path := filepath.Join(dir, name)
+		src, err := os.ReadFile(path)
+		if err != nil {
+			if os.IsNotExist(err) {
+				continue
+			}
+			t.Fatal(err)
+		}
+		file, err := parser.ParseFile(fset, path, src, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ast.Inspect(file, func(n ast.Node) bool {
+			fd, ok := n.(*ast.FuncDecl)
+			if !ok || fd.Name == nil || fd.Recv == nil {
+				return true
+			}
+			if recvIsTransaction(fd.Recv) {
+				methods = append(methods, fd.Name.Name)
+				if _, ok := required[fd.Name.Name]; ok {
+					required[fd.Name.Name] = true
+				}
+			}
+			return true
+		})
+	}
+	log.Phase("assert")
+	for name, found := range required {
+		log.Assert("has_"+name, found, true, found)
+		if !found {
+			t.Errorf("Transaction missing required method %s", name)
+		}
+	}
+	for _, m := range methods {
+		lower := strings.ToLower(m)
+		for _, bad := range []string{"remove", "delete", "cleanup", "destroy", "scavenge", "purge", "unlink"} {
+			if strings.Contains(lower, bad) && m != "Close" {
+				t.Errorf("Transaction must not expose deletion method %s", m)
+			}
+		}
+	}
+	log.Assert("method_count", len(methods) > 0, ">0", len(methods))
+	log.PhaseEnd("assert", testutil.OutcomeOK)
+}
+
 func packageDir(t *testing.T) string {
 	t.Helper()
 	// Tests run with cwd = package directory for `go test ./internal/fsx`.
@@ -224,6 +284,14 @@ func packageDir(t *testing.T) string {
 }
 
 func recvIsStage(recv *ast.FieldList) bool {
+	return recvNamed(recv, "Stage")
+}
+
+func recvIsTransaction(recv *ast.FieldList) bool {
+	return recvNamed(recv, "Transaction")
+}
+
+func recvNamed(recv *ast.FieldList, name string) bool {
 	if recv == nil || len(recv.List) == 0 {
 		return false
 	}
@@ -231,10 +299,10 @@ func recvIsStage(recv *ast.FieldList) bool {
 	switch t := expr.(type) {
 	case *ast.StarExpr:
 		if id, ok := t.X.(*ast.Ident); ok {
-			return id.Name == "Stage"
+			return id.Name == name
 		}
 	case *ast.Ident:
-		return t.Name == "Stage"
+		return t.Name == name
 	}
 	return false
 }
