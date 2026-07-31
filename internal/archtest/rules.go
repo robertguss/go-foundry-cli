@@ -96,6 +96,11 @@ func RepoRoot(start string) (string, error) {
 // Check runs all architecture rules and returns violations.
 // Section 58 red-line negatives (CheckRedlines) are included so P1.8 (4hi)
 // consumes one suite — failures name the redline id in Violation.Rule.
+//
+// Write-free purity (CheckPurity) and golden CI discipline
+// (CheckGoldenDiscipline) are separate entry points also required by P1.8;
+// TestP1QualitySuperSuite runs the full set. Check stays focused on import
+// graph / forbidden packages / red-lines so layer failures stay legible.
 func Check(root string) ([]Violation, error) {
 	var all []Violation
 

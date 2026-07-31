@@ -1,5 +1,7 @@
 // Package archtest holds static architecture checks for the Foundry module
-// (REQ-180–REQ-188, Section 42, Section 58).
+// (REQ-180–REQ-188, Section 42, Section 58) and the Phase-1 quality super-suite
+// (P1.8 / go-foundry-cli-4hi: REQ-031 purity, REQ-219 golden discipline,
+// REQ-157/188 registry completeness).
 //
 // Rules enforced:
 //   - Forbidden packages (compose/structured/provenance/capability/greet) must not exist
@@ -11,10 +13,17 @@
 //   - Dependency direction (Section 42.3) when packages exist
 //   - No import cycles (delegated to the Go toolchain; we assert graph acyclicity
 //     of the declared layer order)
+//   - Write-free purity (CheckPurity): P1 packages ban net/os/exec/syscall; cli
+//     allows exec.LookPath only (no Command/Start) — complements P1.8.a e2e
+//   - Golden CI discipline (CheckGoldenDiscipline): UPDATE_GOLDEN only outside CI;
+//     workflows set CI=true and never UPDATE_GOLDEN (REQ-219)
+//   - P1 registry completeness (CheckP1RegistryCompleteness): Appendix D ids
+//     registered with remediation for every P1 domain
 //
 // Living red-line register: docs/evidence/section-58-redlines.md
 // (table Redlines + CheckRedlines). P1.8 (4hi) consumes this suite — extend
 // here when later packages land; do not open a second red-line system.
+// Super-suite entry: TestP1QualitySuperSuite in quality_test.go.
 //
 // Living REQ→test matrix (Section 59 DoD #2 / dlv.1):
 // docs/evidence/req-traceability.md + req-traceability.json.
