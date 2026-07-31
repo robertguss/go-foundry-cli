@@ -118,87 +118,6 @@ func stageWithFiles(t *testing.T, files map[string]string) string {
 	return dir
 }
 
-// fakeRunner records StepRequests and optionally runs a real StartChild-less path.
-type fakeRunner struct {
-	mu       sync.Mutex
-	Calls    []toolrun.StepRequest
-	Result   toolrun.StepResult
-	ResultFn func(toolrun.StepRequest) toolrun.StepResult
-}
-
-func (f *fakeRunner) Run(_ context.Context, req toolrun.StepRequest) toolrun.StepResult {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	// deep-ish copy of request for assertions
-	cp := req
-	cp.Args = append([]string(nil), req.Args...)
-	if req.Env != nil {
-		cp.Env = make(map[string]string, len(req.Env))
-		for k, v := range req.Env {
-			cp.Env[k] = v
-		}
-	}
-	f.Calls = append(f.Calls, cp)
-	if f.ResultFn != nil {
-		return f.ResultFn(req)
-	}
-	return f.Result
-}
-
-func (f *fakeRunner) CallCount() int {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return len(f.Calls)
-}
-
-func (f *fakeRunner) Last() toolrun.StepRequest {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if len(f.Calls) == 0 {
-		return toolrun.StepRequest{}
-	}
-	return f.Calls[len(f.Calls)-1]
-}
-
-// successStep builds a synthetic successful StepResult for fakeRunner tests
-// that still need semantic validation to pass — those tests must plant a
-// real .git or skip semantic via a real executor.
-func successStep(argv []string, env map[string]string) toolrun.StepResult {
-	// Use a real zero result shape: OK() requires err==nil, FailClass=="", ExitCode==0.
-	// StepResult fields are mostly public; err is private — so we cannot construct
-	// a true OK() from outside toolrun without running Executor.
-	// Therefore unit tests that need OK() use real Executor + StartChild fake
-	// that creates a minimal .git layout, or use real git.
-	_ = argv
-	_ = env
-	return toolrun.StepResult{ExitCode: 0, Argv: argv, EnvHash: toolrun.AllowlistHash(env)}
-}
-
-// plantMinimalGit creates the minimum .git layout ValidateSemanticGit accepts.
-func plantMinimalGit(t *testing.T, stageDir, branch string) {
-	t.Helper()
-	if branch == "" {
-		branch = "main"
-	}
-	git := filepath.Join(stageDir, ".git")
-	for _, d := range []string{
-		filepath.Join(git, "objects", "info"),
-		filepath.Join(git, "objects", "pack"),
-		filepath.Join(git, "refs", "heads"),
-		filepath.Join(git, "refs", "tags"),
-	} {
-		if err := os.MkdirAll(d, 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := os.WriteFile(filepath.Join(git, "HEAD"), []byte("ref: refs/heads/"+branch+"\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(git, "config"), []byte("[core]\n\trepositoryformatversion = 0\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-}
-
 // plantGitViaFakeStart is a StartChild that plants semantic-valid .git and succeeds.
 func plantGitViaFakeStart(stageDir, branch string) toolrun.BoundStarterOptions {
 	return toolrun.BoundStarterOptions{
@@ -206,21 +125,16 @@ func plantGitViaFakeStart(stageDir, branch string) toolrun.BoundStarterOptions {
 			if dir != "" {
 				return 0, nil, fmt.Errorf("pathname Dir set: %q", dir)
 			}
-			// Mimic git init by planting layout.
-			// Extract branch from args.
+			// Mimic git init by planting layout; extract branch from args.
 			b := branch
 			for _, a := range args {
 				if strings.HasPrefix(a, "--initial-branch=") {
 					b = strings.TrimPrefix(a, "--initial-branch=")
 				}
 			}
-			git := filepath.Join(stageDir, ".git")
-			_ = os.MkdirAll(filepath.Join(git, "objects", "info"), 0o755)
-			_ = os.MkdirAll(filepath.Join(git, "objects", "pack"), 0o755)
-			_ = os.MkdirAll(filepath.Join(git, "refs", "heads"), 0o755)
-			_ = os.MkdirAll(filepath.Join(git, "refs", "tags"), 0o755)
-			_ = os.WriteFile(filepath.Join(git, "HEAD"), []byte("ref: refs/heads/"+b+"\n"), 0o644)
-			_ = os.WriteFile(filepath.Join(git, "config"), []byte("[core]\n\trepositoryformatversion = 0\n"), 0o644)
+			if err := PlantMinimalGitDir(stageDir, b); err != nil {
+				return 0, nil, err
+			}
 			_ = binary
 			_ = env
 			return 7001, func() ([]byte, []byte, error) {

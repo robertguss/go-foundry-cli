@@ -242,7 +242,7 @@ func TestFirstLastLines_AndMapStepFailure(t *testing.T) {
 		t.Fatalf("missing first in %v", rl.entries)
 	}
 
-	// Non-nil non-Foundry cause: need StepResult with err. Use Executor? 
+	// Non-nil non-Foundry cause: need StepResult with err. Use Executor?
 	// Instead duplicate mapStepFailure branches by constructing via a local helper
 	// that sets err through failResult-style isn't possible for StepResult.
 	// Call mapStepFailure after wrapping: toolrun.StepResult can't set err from outside.
@@ -251,13 +251,13 @@ func TestFirstLastLines_AndMapStepFailure(t *testing.T) {
 	log.Step("map_nil_cause", testutil.OutcomeOK, res.FailClass)
 }
 
-// errStepRunner returns a fixed StepResult with a controllable error.
-type errStepRunner struct {
+// errGitRunner returns a fixed StepResult with a controllable error.
+type errGitRunner struct {
 	res toolrun.StepResult
 	err error
 }
 
-func (e errStepRunner) Run(_ context.Context, req toolrun.StepRequest) toolrun.StepResult {
+func (e errGitRunner) Run(_ context.Context, req toolrun.StepRequest) toolrun.StepResult {
 	// Clone request into a result shell — we cannot set unexported err on StepResult
 	// from outside toolrun. Instead run real classification is blocked.
 	// For mapStepFailure unit tests we call mapStepFailure directly after
@@ -270,7 +270,7 @@ func TestMapStepFailure_ViaExportedInitPaths(t *testing.T) {
 	log := testutil.New(t)
 	// Direct unit test of non-nil cause branches by calling mapStepFailure with
 	// a step that carries err — StepResult.err is package-private in toolrun,
-	// so exercise through Init with a custom StepRunner that returns FailClass set
+	// so exercise through Init with a custom GitRunner that returns FailClass set
 	// and uses a step whose Err is nil (already covered), plus removeOwned edges.
 
 	rl := &recLog{}
@@ -411,7 +411,7 @@ func TestInit_PrecheckBranches(t *testing.T) {
 	}
 	// nil runner
 	res = Init(ctx, nil, Options{Init: true, GitBinary: "/bin/git", StageFD: 3, StageDir: stage, PATH: "/bin", Logger: rl})
-	if res.OK() || !strings.Contains(res.Err().Error(), "nil StepRunner") {
+	if res.OK() || !strings.Contains(res.Err().Error(), "nil GitRunner") {
 		t.Fatalf("runner: %v", res.Err())
 	}
 	// default branch when empty — exercised once runner is non-nil; use failing runner after template
@@ -420,7 +420,7 @@ func TestInit_PrecheckBranches(t *testing.T) {
 	if err := os.WriteFile(badParent, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	res = Init(ctx, errStepRunner{}, Options{
+	res = Init(ctx, errGitRunner{}, Options{
 		Init: true, GitBinary: "/bin/git", StageFD: 3, StageDir: stage, PATH: "/bin",
 		TempRoot: badParent, Logger: rl,
 	})

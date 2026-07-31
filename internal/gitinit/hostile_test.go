@@ -161,11 +161,11 @@ func TestInit_HostileTemplate_NoHostCopy(t *testing.T) {
 	log.PhaseEnd("assert", testutil.OutcomeOK)
 }
 
-// TestInit_Hostile_ProcessTreeNoExtraGit ensures hostile path still only
-// runs one planned git init (no config/commit/remote probes).
+// TestInit_Hostile_ProcessTreeNoExtraGit ensures hostile env still only
+// produces one planned git init argv (no config/commit/remote probes).
+// Uses FakeGitRunner so it is not gated on a host git binary.
 func TestInit_Hostile_ProcessTreeNoExtraGit(t *testing.T) {
 	log := testutil.New(t)
-	gitBin := lookGit(t)
 	base := t.TempDir()
 	hostile := plantHostileTemplate(t, base)
 	t.Setenv("GIT_TEMPLATE_DIR", hostile)
@@ -173,29 +173,23 @@ func TestInit_Hostile_ProcessTreeNoExtraGit(t *testing.T) {
 
 	stage := stageWithFiles(t, map[string]string{"f": "1\n"})
 	stageFD := openStageFD(t, stage)
-	var argvLists [][]string
-	ex := newExecutor(t, toolrun.BoundStarterOptions{
-		OnCommand: func(dir, binary string, args []string) {
-			argvLists = append(argvLists, append([]string{filepath.Base(binary)}, args...))
-		},
-	})
-	res := gitinit.Init(context.Background(), ex, gitinit.Options{
-		Init: true, InitialBranch: "main", GitBinary: gitBin,
-		PATH: os.Getenv("PATH"), StageFD: stageFD, StageDir: stage,
+	fake := &FakeGitRunner{PlantGitDir: stage}
+	res := gitinit.Init(context.Background(), fake, gitinit.Options{
+		Init: true, InitialBranch: "main", GitBinary: "/usr/bin/git",
+		PATH: "/usr/bin:/bin", StageFD: stageFD, StageDir: stage,
 		TempRoot: filepath.Join(base, "tmp"), Timeout: 30 * time.Second,
 	})
 	if !res.OK() {
 		log.Fail("ok", res.Err().Error())
 	}
-	log.Assert("one_git", len(argvLists) == 1, 1, len(argvLists))
-	if len(argvLists) > 0 {
-		sub := gitinit.SubcommandOf(argvLists[0])
-		log.Assert("only_init", sub == "init", "init", sub)
-		for _, f := range []string{"commit", "config", "remote", "push", "add"} {
-			joined := strings.Join(argvLists[0], " ")
-			if strings.Contains(joined, " "+f+" ") || strings.HasSuffix(joined, " "+f) {
-				log.Fail("extra_sub", f+" in "+joined)
-			}
+	log.Assert("one_git", fake.CallCount() == 1, 1, fake.CallCount())
+	argv := fake.ObservedArgv(0)
+	sub := gitinit.SubcommandOf(argv)
+	log.Assert("only_init", sub == "init", "init", sub)
+	joined := strings.Join(argv, " ")
+	for _, f := range []string{"commit", "config", "remote", "push", "add"} {
+		if strings.Contains(joined, " "+f+" ") || strings.HasSuffix(joined, " "+f) {
+			log.Fail("extra_sub", f+" in "+joined)
 		}
 	}
 }

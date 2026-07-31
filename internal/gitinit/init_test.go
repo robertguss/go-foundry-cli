@@ -44,28 +44,28 @@ func TestInit_False_LeavesNoGit(t *testing.T) {
 	log.PhaseEnd("assert", testutil.OutcomeOK)
 }
 
-// TestInit_True_CreatesRepoWithBranch runs real isolated git init.
+// TestInit_True_CreatesRepoWithBranch exercises the full success path with a
+// FakeGitRunner so the test is not gated on a host git binary.
 func TestInit_True_CreatesRepoWithBranch(t *testing.T) {
 	log := testutil.New(t)
-	gitBin := lookGit(t)
 	log.Phase("arrange")
 	stage := stageWithFiles(t, map[string]string{
 		"README.md": "# demo\n",
 		"main.go":   "package main\n",
 	})
 	stageFD := openStageFD(t, stage)
-	ex := newExecutor(t, toolrun.BoundStarterOptions{})
+	fake := &FakeGitRunner{PlantGitDir: stage}
 	ml := &memLog{}
 	tempRoot := t.TempDir()
 	log.Inputs(map[string]string{"branch": "main", "files": "2"})
 	log.PhaseEnd("arrange", testutil.OutcomeOK)
 
 	log.Phase("act")
-	res := gitinit.Init(context.Background(), ex, gitinit.Options{
+	res := gitinit.Init(context.Background(), fake, gitinit.Options{
 		Init:          true,
 		InitialBranch: "main",
-		GitBinary:     gitBin,
-		PATH:          os.Getenv("PATH"),
+		GitBinary:     "/usr/bin/git",
+		PATH:          "/usr/bin:/bin",
 		StageFD:       stageFD,
 		StageDir:      stage,
 		TempRoot:      tempRoot,
@@ -81,6 +81,7 @@ func TestInit_True_CreatesRepoWithBranch(t *testing.T) {
 	if !res.OK() {
 		log.Fail("init_ok", fmt.Sprintf("err=%v class=%s", res.Err(), res.FailClass))
 	}
+	log.Assert("one_call", fake.CallCount() == 1, 1, fake.CallCount())
 	log.Assert("git_exists", gitinit.GitDirExists(stage), true, true)
 	log.Assert("semantic", res.Semantic.OK, true, res.Semantic.OK)
 	log.Assert("HEAD", res.Semantic.HEADRef == "ref: refs/heads/main",
@@ -117,16 +118,15 @@ func TestInit_True_CreatesRepoWithBranch(t *testing.T) {
 	log.PhaseEnd("assert", testutil.OutcomeOK)
 }
 
-// TestInit_CustomBranch proves initial_branch is honored.
+// TestInit_CustomBranch proves initial_branch is honored using FakeGitRunner.
 func TestInit_CustomBranch(t *testing.T) {
 	log := testutil.New(t)
-	gitBin := lookGit(t)
 	stage := stageWithFiles(t, map[string]string{"f.txt": "x\n"})
 	stageFD := openStageFD(t, stage)
-	ex := newExecutor(t, toolrun.BoundStarterOptions{})
-	res := gitinit.Init(context.Background(), ex, gitinit.Options{
-		Init: true, InitialBranch: "develop", GitBinary: gitBin,
-		PATH: os.Getenv("PATH"), StageFD: stageFD, StageDir: stage,
+	fake := &FakeGitRunner{PlantGitDir: stage}
+	res := gitinit.Init(context.Background(), fake, gitinit.Options{
+		Init: true, InitialBranch: "develop", GitBinary: "/usr/bin/git",
+		PATH: "/usr/bin:/bin", StageFD: stageFD, StageDir: stage,
 		TempRoot: t.TempDir(), Timeout: 30 * time.Second,
 	})
 	if !res.OK() {
@@ -292,7 +292,9 @@ func TestInit_SnapshotDetectsNonGitMutation(t *testing.T) {
 			// Mutate a non-.git file — must be detected by re-conformance.
 			_ = os.WriteFile(filepath.Join(stage, "keep.txt"), []byte("MUTATED\n"), 0o644)
 			// Also plant valid .git so only snapshot fails.
-			plantMinimalGit(t, stage, "main")
+			if err := PlantMinimalGitDir(stage, "main"); err != nil {
+				t.Fatal(err)
+			}
 			return 1, func() ([]byte, []byte, error) { return nil, nil, nil }, nil
 		},
 	})

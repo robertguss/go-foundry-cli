@@ -16,10 +16,10 @@ import (
 // DefaultTimeout is the plan-declared git init timeout (Section 34.3: 1 min).
 const DefaultTimeout = 60 * time.Second
 
-// StepRunner executes one plan-declared external step. *toolrun.Executor
+// GitRunner executes one plan-declared external step for git init. *toolrun.Executor
 // satisfies this interface. Tests inject fakes that record argv/env without
 // starting real processes.
-type StepRunner interface {
+type GitRunner interface {
 	Run(ctx context.Context, req toolrun.StepRequest) toolrun.StepResult
 }
 
@@ -123,7 +123,7 @@ func (r Result) LogDetail() string {
 //
 // runner must be non-nil when opts.Init is true (*toolrun.Executor in production).
 // Failure never deletes the stage.
-func Init(ctx context.Context, runner StepRunner, opts Options) Result {
+func Init(ctx context.Context, runner GitRunner, opts Options) Result {
 	log := loggerOrNop(opts.Logger)
 	res := Result{SnapshotOK: true}
 
@@ -155,7 +155,7 @@ func Init(ctx context.Context, runner StepRunner, opts Options) Result {
 		return failResult(res, log, "precheck", "empty PATH for git env")
 	}
 	if runner == nil {
-		return failResult(res, log, "precheck", "nil StepRunner")
+		return failResult(res, log, "precheck", "nil GitRunner")
 	}
 
 	timeout := opts.Timeout
