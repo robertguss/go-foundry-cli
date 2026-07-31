@@ -1,6 +1,7 @@
 package toolrun
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -27,17 +28,31 @@ const EnvFoundryGoBin = "FOUNDRY_GO_BIN"
 // Each candidate is probed with GOTOOLCHAIN=local so auto-toolchain
 // upgrades (which would mask a nearby PATH version) do not count as a match.
 //
-// required defaults to DefaultPinnedGoTag when empty.
+// FindPinnedGoBinary is the production entry point: it probes candidates
+// using OSRunner. See FindPinnedGoBinaryWithRunner for test injection.
 func FindPinnedGoBinary(required string) string {
+	return FindPinnedGoBinaryWithRunner(required, OSRunner{})
+}
+
+// FindPinnedGoBinaryWithRunner returns an absolute path to a go binary that
+// reports the exact required toolchain tag under GOTOOLCHAIN=local, or "" when
+// none is found. The Runner injection lets unit tests avoid real subprocess
+// execution while still exercising candidate ordering and version matching.
+//
+// required defaults to DefaultPinnedGoTag when empty.
+func FindPinnedGoBinaryWithRunner(required string, runner Runner) string {
 	required = strings.TrimSpace(required)
 	if required == "" {
 		required = DefaultPinnedGoTag
+	}
+	if runner == nil {
+		runner = OSRunner{}
 	}
 	for _, c := range pinnedGoCandidates(required) {
 		if c == "" {
 			continue
 		}
-		if tag, err := ProbeGoVersionLocal(c); err == nil && tag == required {
+		if tag, err := ProbeGoVersionLocalWithRunner(context.Background(), c, runner); err == nil && tag == required {
 			return c
 		}
 	}
@@ -47,31 +62,46 @@ func FindPinnedGoBinary(required string) string {
 // ProbeGoVersionLocal runs `go version` under GOTOOLCHAIN=local and returns
 // the parsed tag (e.g. "go1.26.5"). The binary may be absolute or on PATH.
 func ProbeGoVersionLocal(goBinary string) (string, error) {
+	return ProbeGoVersionLocalWithRunner(context.Background(), goBinary, OSRunner{})
+}
+
+// ProbeGoVersionLocalWithRunner probes a go binary via the supplied Runner so
+// tests can inject a fake instead of spawning a real go binary.
+func ProbeGoVersionLocalWithRunner(ctx context.Context, goBinary string, runner Runner) (string, error) {
 	goBinary = strings.TrimSpace(goBinary)
 	if goBinary == "" {
 		return "", fmt.Errorf("empty go binary")
 	}
+	if runner == nil {
+		runner = OSRunner{}
+	}
 	if !filepath.IsAbs(goBinary) {
-		p, err := exec.LookPath(goBinary)
+		p, err := runner.LookPath(goBinary)
 		if err != nil {
 			return "", err
 		}
 		goBinary = p
 	}
-	if err := ensureExecutable(goBinary); err != nil {
-		return "", err
+	// OSRunner.LookPath already checks executability; FakeRunner does not model
+	// file permissions, so only enforce this for real filesystem paths.
+	if _, ok := runner.(OSRunner); ok {
+		if err := ensureExecutable(goBinary); err != nil {
+			return "", err
+		}
 	}
-	cmd := exec.Command(goBinary, "version")
 	// Minimal env: closed enough that ambient GOTOOLCHAIN=auto cannot promote
 	// a nearby base toolchain to the catalog pin during the probe.
-	cmd.Env = []string{
+	env := []string{
 		"PATH=" + filepath.Dir(goBinary) + string(os.PathListSeparator) + "/usr/bin:/bin",
 		"HOME=" + os.Getenv("HOME"),
 		"GOTOOLCHAIN=local",
 		"GOENV=off",
 		"CGO_ENABLED=0",
 	}
-	out, err := cmd.Output()
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	out, _, err := runner.Run(ctx, goBinary, []string{"version"}, env)
 	if err != nil {
 		return "", err
 	}

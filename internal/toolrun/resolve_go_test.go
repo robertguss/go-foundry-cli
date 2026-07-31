@@ -2,7 +2,6 @@ package toolrun_test
 
 import (
 	"context"
-	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -49,69 +48,67 @@ func TestWrongVersionRemediation_SamePath(t *testing.T) {
 	}
 }
 
-func TestProbeGoVersionLocal_FakeBinary(t *testing.T) {
+func TestProbeGoVersionLocal_FakeRunner(t *testing.T) {
 	log := testutil.New(t)
-	dir := t.TempDir()
-	goBin, err := toolrun.WriteFakeBinary(dir, "go", "go version go1.26.5 linux/amd64")
-	if err != nil {
-		t.Fatal(err)
+	goBin := "/fake/go"
+	fake := &toolrun.FakeRunner{
+		PathMap: map[string]string{goBin: goBin},
+		Outputs: map[string]string{goBin: "go version go1.26.5 linux/amd64\n"},
 	}
-	tag, err := toolrun.ProbeGoVersionLocal(goBin)
+	tag, err := toolrun.ProbeGoVersionLocalWithRunner(context.Background(), goBin, fake)
 	if err != nil {
 		t.Fatal(err)
 	}
 	log.Assert("tag", tag == "go1.26.5", "go1.26.5", tag)
 }
 
-func TestFindPinnedGoBinary_FromFOUNDRY_GO_BIN(t *testing.T) {
+func TestFindPinnedGoBinary_FromFOUNDRY_GO_BIN_FakeRunner(t *testing.T) {
 	log := testutil.New(t)
-	dir := t.TempDir()
-	goBin, err := toolrun.WriteFakeBinary(dir, "go", "go version go1.26.5 linux/amd64")
-	if err != nil {
-		t.Fatal(err)
-	}
+	goBin := "/fake/from-env/go"
 	t.Setenv(toolrun.EnvFoundryGoBin, goBin)
 	t.Setenv("GOMODCACHE", t.TempDir())
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+"/bin:/usr/bin")
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("PATH", "/bin:/usr/bin")
+	fake := &toolrun.FakeRunner{
+		PathMap: map[string]string{goBin: goBin},
+		Outputs: map[string]string{goBin: "go version go1.26.5 linux/amd64\n"},
+	}
 
-	got := toolrun.FindPinnedGoBinary("go1.26.5")
+	got := toolrun.FindPinnedGoBinaryWithRunner("go1.26.5", fake)
 	log.Assert("found", got == goBin, goBin, got)
 }
 
-func TestFindPinnedGoBinary_ModuleCacheLayout(t *testing.T) {
+func TestFindPinnedGoBinary_ModuleCacheLayout_FakeRunner(t *testing.T) {
 	log := testutil.New(t)
 	modcache := t.TempDir()
 	name := "golang.org/toolchain@v0.0.1-go1.26.5." + runtime.GOOS + "-" + runtime.GOARCH
-	binDir := filepath.Join(modcache, name, "bin")
-	if err := os.MkdirAll(binDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	goBin, err := toolrun.WriteFakeBinary(binDir, "go", "go version go1.26.5 linux/amd64")
-	if err != nil {
-		t.Fatal(err)
-	}
+	goBin := filepath.Join(modcache, name, "bin", "go")
 	t.Setenv(toolrun.EnvFoundryGoBin, "")
 	t.Setenv("GOMODCACHE", modcache)
 	// Empty HOME so $HOME/sdk and mise candidates under the real home are skipped.
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("PATH", "/bin:/usr/bin")
+	fake := &toolrun.FakeRunner{
+		PathMap: map[string]string{goBin: goBin},
+		Outputs: map[string]string{goBin: "go version go1.26.5 linux/amd64\n"},
+	}
 
-	got := toolrun.FindPinnedGoBinary("go1.26.5")
+	got := toolrun.FindPinnedGoBinaryWithRunner("go1.26.5", fake)
 	log.Assert("found", got == goBin, goBin, got)
 }
 
-func TestFindPinnedGoBinary_RejectsNearbyVersion(t *testing.T) {
-	dir := t.TempDir()
-	goBin, err := toolrun.WriteFakeBinary(dir, "go", "go version go1.26.4 linux/amd64")
-	if err != nil {
-		t.Fatal(err)
-	}
+func TestFindPinnedGoBinary_RejectsNearbyVersion_FakeRunner(t *testing.T) {
+	goBin := "/fake/nearby/go"
 	t.Setenv(toolrun.EnvFoundryGoBin, goBin)
 	t.Setenv("GOMODCACHE", t.TempDir())
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+"/bin:/usr/bin")
+	t.Setenv("PATH", "/bin:/usr/bin")
 	t.Setenv("HOME", t.TempDir())
+	fake := &toolrun.FakeRunner{
+		PathMap: map[string]string{goBin: goBin},
+		Outputs: map[string]string{goBin: "go version go1.26.4 linux/amd64\n"},
+	}
 
-	got := toolrun.FindPinnedGoBinary("go1.26.5")
+	got := toolrun.FindPinnedGoBinaryWithRunner("go1.26.5", fake)
 	if got != "" {
 		t.Fatalf("nearby version must not match: got %q", got)
 	}

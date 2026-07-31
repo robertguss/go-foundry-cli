@@ -192,7 +192,7 @@ func Preflight(ctx context.Context, opts PreflightOptions) PreflightResult {
 		res.FailClass = FailClassWrongVersion
 		res.FailStep = StepGoPreflight
 		res.GoVersion = strings.TrimSpace(string(stdout))
-		nearby := FindPinnedGoBinary(res.RequiredGo)
+		nearby := FindPinnedGoBinaryWithRunner(res.RequiredGo, runner)
 		res.err = diagnostic.Newf(
 			diagnostic.IDToolWrongVersion,
 			diagnostic.StepLocation(StepGoPreflight),
@@ -207,7 +207,7 @@ func Preflight(ctx context.Context, opts PreflightOptions) PreflightResult {
 		res.FailStep = StepGoPreflight
 		// Name a nearby matching binary when present so agents need not hunt
 		// the module-cache toolchain path (dogfood friction go-foundry-cli-0wc).
-		nearby := FindPinnedGoBinary(res.RequiredGo)
+		nearby := FindPinnedGoBinaryWithRunner(res.RequiredGo, runner)
 		res.err = diagnostic.Newf(
 			diagnostic.IDToolWrongVersion,
 			diagnostic.StepLocation(StepGoPreflight),

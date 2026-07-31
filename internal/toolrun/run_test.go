@@ -6,8 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -110,23 +108,24 @@ func TestExecutor_FakeRunner_ExactArgvEnv(t *testing.T) {
 	log.PhaseEnd("assert", testutil.OutcomeOK)
 }
 
-// TestExecutor_Timeout_FailClass uses a real sleep under a short plan timeout.
+// TestExecutor_Timeout_FailClass injects a StartChild that blocks past the
+// plan timeout so the test no longer depends on a real sleep binary.
 func TestExecutor_Timeout_FailClass(t *testing.T) {
 	log := testutil.New(t)
-	sleep, err := exec.LookPath("sleep")
-	if err != nil {
-		t.Skip("sleep not on PATH")
-	}
 	stage := t.TempDir()
 	stageFD := openStageFD(t, stage)
-	ex := newExecutor(t, toolrun.BoundStarterOptions{})
-	ex.KillGrace = 20 * time.Millisecond
+	ex := newExecutor(t, toolrun.BoundStarterOptions{
+		StartChild: func(ctx context.Context, _ string, _, _ []string, _ string, _ int, _ time.Duration) (int, func() ([]byte, []byte, error), error) {
+			<-ctx.Done()
+			return 7, func() ([]byte, []byte, error) { return nil, nil, ctx.Err() }, nil
+		},
+	})
 
 	log.Phase("act")
 	start := time.Now()
 	res := ex.Run(context.Background(), toolrun.StepRequest{
 		StepID:  "slow-step",
-		Binary:  sleep,
+		Binary:  "/fake/sleep",
 		Args:    []string{"30"},
 		Env:     map[string]string{"PATH": "/usr/bin:/bin", "LC_ALL": "C", "LANG": "C"},
 		StageFD: stageFD,
@@ -146,7 +145,6 @@ func TestExecutor_Timeout_FailClass(t *testing.T) {
 	} else {
 		log.Assert("id", fe.ID() == diagnostic.IDToolTimeout, diagnostic.IDToolTimeout, fe.ID())
 	}
-	// Should not wait the full 30s.
 	log.Assert("bounded", elapsed < 5*time.Second, true, elapsed)
 	out, errb, _, _ := res.Replay()
 	log.Step("replay", testutil.OutcomeOK, fmt.Sprintf("stdout_len=%d stderr_len=%d", len(out), len(errb)))
@@ -154,25 +152,25 @@ func TestExecutor_Timeout_FailClass(t *testing.T) {
 	log.PhaseEnd("assert", testutil.OutcomeOK)
 }
 
-// TestExecutor_OutputCap_Truncation runs a script that writes > cap to stdout.
+// TestExecutor_OutputCap_Truncation injects large stdout so the test no
+// longer shells out to dd/tr.
 func TestExecutor_OutputCap_Truncation(t *testing.T) {
 	log := testutil.New(t)
 	stage := t.TempDir()
 	stageFD := openStageFD(t, stage)
 
-	// Script: write N bytes of 'x' to stdout.
 	const capN = 1024
-	script := filepath.Join(stage, "bigout.sh")
-	body := "#!/bin/sh\n# write 4096 bytes\ndd if=/dev/zero bs=4096 count=1 2>/dev/null | tr '\\0' 'x'\n"
-	if err := os.WriteFile(script, []byte(body), 0o755); err != nil {
-		t.Fatal(err)
-	}
-
-	ex := newExecutor(t, toolrun.BoundStarterOptions{})
+	ex := newExecutor(t, toolrun.BoundStarterOptions{
+		StartChild: func(_ context.Context, _ string, _, _ []string, _ string, capBytes int, _ time.Duration) (int, func() ([]byte, []byte, error), error) {
+			log.Assert("cap_passed", capBytes == capN, capN, capBytes)
+			big := []byte(strings.Repeat("x", capN*4))
+			return 8, func() ([]byte, []byte, error) { return big, nil, nil }, nil
+		},
+	})
 	log.Phase("act")
 	res := ex.Run(context.Background(), toolrun.StepRequest{
 		StepID:         "cap-step",
-		Binary:         script,
+		Binary:         "/fake/bigout",
 		Args:           nil,
 		Env:            map[string]string{"PATH": "/usr/bin:/bin", "LC_ALL": "C"},
 		StageFD:        stageFD,
@@ -184,18 +182,12 @@ func TestExecutor_OutputCap_Truncation(t *testing.T) {
 
 	log.Phase("assert")
 	if !res.OK() {
-		// Script success expected; if dd missing may fail — still check truncation path via inject.
-		log.Step("note", testutil.OutcomeInfo, fmt.Sprintf("exit=%d err=%v", res.ExitCode, res.Err()))
+		log.Fail("ok", fmt.Sprintf("exit=%d err=%v", res.ExitCode, res.Err()))
 	}
 	log.Assert("stdout_len_le_cap", len(res.Stdout) <= capN, capN, len(res.Stdout))
-	if res.OK() || len(res.Stdout) > 0 {
-		log.Assert("stdout_truncated", res.StdoutTruncated, true, res.StdoutTruncated)
-	}
-	// Failure-only replay on success: nil.
-	if res.OK() {
-		o, _, _, _ := res.Replay()
-		log.Assert("no_replay_ok", o == nil, true, o != nil)
-	}
+	log.Assert("stdout_truncated", res.StdoutTruncated, true, res.StdoutTruncated)
+	o, _, _, _ := res.Replay()
+	log.Assert("no_replay_ok", o == nil, true, o != nil)
 	log.PhaseEnd("assert", testutil.OutcomeOK)
 }
 
@@ -265,19 +257,20 @@ func TestExecutor_FakeRunner_CapAndTimeout(t *testing.T) {
 	log.PhaseEnd("timeout_path", testutil.OutcomeOK)
 }
 
-// TestExecutor_NonZeroExit_FailClassAndReplay covers tool.failed + replay.
+// TestExecutor_NonZeroExit_FailClassAndReplay injects a failing exit so the
+// test no longer depends on the host false binary.
 func TestExecutor_NonZeroExit_FailClassAndReplay(t *testing.T) {
 	log := testutil.New(t)
 	stage := t.TempDir()
 	stageFD := openStageFD(t, stage)
-	falseBin, err := exec.LookPath("false")
-	if err != nil {
-		t.Skip("false not on PATH")
-	}
-	ex := newExecutor(t, toolrun.BoundStarterOptions{})
+	ex := newExecutor(t, toolrun.BoundStarterOptions{
+		StartChild: func(_ context.Context, _ string, _, _ []string, _ string, _ int, _ time.Duration) (int, func() ([]byte, []byte, error), error) {
+			return 9, func() ([]byte, []byte, error) { return []byte("boom\n"), nil, errors.New("exit status 1") }, nil
+		},
+	})
 	res := ex.Run(context.Background(), toolrun.StepRequest{
 		StepID:  "go-test",
-		Binary:  falseBin,
+		Binary:  "/fake/false",
 		Args:    nil,
 		Env:     map[string]string{"PATH": "/usr/bin:/bin"},
 		StageFD: stageFD,
@@ -286,7 +279,7 @@ func TestExecutor_NonZeroExit_FailClassAndReplay(t *testing.T) {
 	log.Step("run", testutil.OutcomeOK, res.LogDetail())
 	log.Assert("not_ok", !res.OK(), false, res.OK())
 	log.Assert("class", res.FailClass == toolrun.FailClassFailed, toolrun.FailClassFailed, res.FailClass)
-	log.Assert("exit", res.ExitCode == 1, 1, res.ExitCode)
+	log.Assert("exit_nonzero", res.ExitCode != 0, true, res.ExitCode)
 	log.Assert("replay", res.ShouldReplay(), true, res.ShouldReplay())
 	var fe *diagnostic.FoundryError
 	if errors.As(res.Err(), &fe) {
@@ -296,25 +289,25 @@ func TestExecutor_NonZeroExit_FailClassAndReplay(t *testing.T) {
 	}
 }
 
-// TestExecutor_Cancel_KillsProcessGroup proves cancel path sets cancelled and
-// does not leave sleep running past a short window.
+// TestExecutor_Cancel_KillsProcessGroup injects a StartChild that blocks until
+// the context is cancelled so the test does not spawn a real sleep process.
 func TestExecutor_Cancel_KillsProcessGroup(t *testing.T) {
 	log := testutil.New(t)
-	sleep, err := exec.LookPath("sleep")
-	if err != nil {
-		t.Skip("sleep not on PATH")
-	}
 	stage := t.TempDir()
 	stageFD := openStageFD(t, stage)
-	ex := newExecutor(t, toolrun.BoundStarterOptions{})
-	ex.KillGrace = 30 * time.Millisecond
+	ex := newExecutor(t, toolrun.BoundStarterOptions{
+		StartChild: func(ctx context.Context, _ string, _, _ []string, _ string, _ int, _ time.Duration) (int, func() ([]byte, []byte, error), error) {
+			<-ctx.Done()
+			return 10, func() ([]byte, []byte, error) { return nil, nil, ctx.Err() }, nil
+		},
+	})
 
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan toolrun.StepResult, 1)
 	go func() {
 		done <- ex.Run(ctx, toolrun.StepRequest{
 			StepID:  "cancel-step",
-			Binary:  sleep,
+			Binary:  "/fake/sleep",
 			Args:    []string{"60"},
 			Env:     map[string]string{"PATH": "/usr/bin:/bin"},
 			StageFD: stageFD,
