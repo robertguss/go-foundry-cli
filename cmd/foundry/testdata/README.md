@@ -1,14 +1,51 @@
 # testscript fixtures (`cmd/foundry/testdata`)
 
-Skeleton for end-to-end `testscript` suites that drive the real `foundry`
-binary (REQ-218 / Section 45.1).
+End-to-end `testscript` suites drive the real `foundry` binary (REQ-218 /
+Section 45.1).
 
-Scripts are filled by later beads:
+## Write-free e2e (`writefree/`) — P1.8.a / `5an.1`
 
-- **P1.8.a / `5an.1`** — write-free e2e: `validate`, `plan`, `catalog`, `version`
+| Script | Covers |
+| ------ | ------ |
+| `version.txt` | version text/JSON fields, quiet |
+| `catalog.txt` | list/show goldens-shape, unknown id |
+| `validate_examples.txt` | examples/ + Appendix B fixtures |
+| `validate_invalid.txt` | exact error ids (examples + specs/invalid) |
+| `plan.txt` | dry-run plan, verify modes, plan_sha256 stability |
+| `flags.txt` | quiet/verbose/color/JSON; banned tokens |
+| `stdin.txt` | `--spec -` validate/plan |
+| `profiles.txt` | configuration / local-persistence / typos |
+| `generate_hardstop.txt` | Phase-1 refusal, zero FS mutation |
+| `purity_snapshot.txt` | no destination files from write-free cmds |
+
+Run:
+
+```bash
+go test ./cmd/foundry -run TestWriteFree -count=1
+go test ./cmd/foundry -run 'TestWriteFree' -count=1 -v   # step logs
+```
+
+Companion Go e2e (step logger + optional Linux strace purity):
+
+```bash
+go test ./cmd/foundry -run 'TestWriteFreeVerbose|TestWriteFreePurity' -count=1 -v
+```
+
+## Spec fixtures (`specs/`)
+
+Project Specification fixtures for write-free e2e were **exported by
+P1.2.c (`go-foundry-cli-d0i`)**:
+
+- `specs/valid/` — Appendix B + minimal examples
+- `specs/invalid/` — one fixture per applicable Appendix D `spec.*` id
+  (plus mirrors of `examples/invalid-*.toml`)
+
+See [`specs/README.md`](specs/README.md). Product copy-paste surface remains
+under [`examples/`](../../../examples/).
+
+## Later beads
+
 - **`j8h.2`** — generate e2e (cancel/failure/double-generation paths)
-- Phase 3 — cross-platform expansion
+- Phase 3 — cross-platform expansion (REQ-218 full matrix)
 
-Do not add product scripts here until the corresponding command constructors
-exist. A placeholder `scaffold.txt` keeps the directory non-empty for
-discoverability; it is not executed until a `TestScript` harness lands.
+`scaffold.txt` is a historical placeholder and is not executed.

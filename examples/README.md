@@ -48,9 +48,16 @@ commands above once those subcommands exist.
 | ---- | ---- | ------------------- |
 | [`minimal-cli.toml`](minimal-cli.toml) | Fully valid private CLI | `validate` + `plan` succeed |
 | [`minimal-tui.toml`](minimal-tui.toml) | Shape-valid private TUI | Schema-valid; plan either succeeds **or** fails with the exact resolution error for an archetype not yet in the embedded catalog (TUI catalog content is Phase 3). Do **not** weaken the schema. |
+| [`appendix-b-private-cli.toml`](appendix-b-private-cli.toml) | Appendix B private CLI (canonical) | `validate` succeeds; plan succeeds when CLI catalog is present |
+| [`appendix-b-private-tui.toml`](appendix-b-private-tui.toml) | Appendix B private TUI (canonical) | Schema-valid; same Phase 1 TUI note as `minimal-tui.toml` |
+| [`appendix-b-public-cli.toml`](appendix-b-public-cli.toml) | Appendix B public + `distribution` | Spec-layer validate OK; plan/resolve rejects `distribution` until that profile ships (`resolve.unknown_profile`) |
 | [`invalid-unknown-field.toml`](invalid-unknown-field.toml) | Negative: unknown key | Exit 2, id **`spec.unknown_field`** |
 | [`invalid-bad-profile.toml`](invalid-bad-profile.toml) | Negative: non-profile / unimplemented ID | Exit 2, id **`resolve.unknown_profile`** |
 | [`invalid-bad-name.toml`](invalid-bad-name.toml) | Negative: name rule | Exit 2, id **`spec.invalid_field`** |
+
+Full per-id negative matrix for e2e lives under
+[`cmd/foundry/testdata/specs/`](../cmd/foundry/testdata/specs/) (exported by
+P1.2.c / **go-foundry-cli-d0i**).
 
 ### Invalid fixtures — exact error ids
 
