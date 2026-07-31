@@ -129,6 +129,153 @@ func mustSmokePlan(t *testing.T) (*plan.Plan, *catalog.Catalog) {
 	return p, cat
 }
 
+func smokeTUISpecBytes(t *testing.T) []byte {
+	t.Helper()
+	b, err := os.ReadFile(fixtureDir(t, "foundry-smoke-tui/foundry.toml"))
+	if err != nil {
+		t.Fatalf("read smoke-tui spec: %v", err)
+	}
+	return b
+}
+
+func mustValidateSmokeTUI(t *testing.T) *spec.ValidatedSpecification {
+	t.Helper()
+	raw, err := spec.Decode("foundry.toml", smokeTUISpecBytes(t))
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	vs, err := spec.Validate(raw)
+	if err != nil {
+		t.Fatalf("Validate: %v", err)
+	}
+	return vs
+}
+
+func smokeTUIPipelineOpts(t *testing.T) plan.PipelineOptions {
+	t.Helper()
+	vs := mustValidateSmokeTUI(t)
+	dest := vs.Destination()
+	p := dest
+	if strings.HasPrefix(p, "./") {
+		p = "/home/foundry/projects/" + strings.TrimPrefix(p, "./")
+	}
+	parent, base := splitPath(p)
+	return plan.PipelineOptions{
+		FoundryVersion: plan.DefaultFoundryVersion,
+		FoundryCommit:  fixedCommit,
+		GoVersion:      "go1.26.5",
+		SpecSource:     plan.SpecSourcePath,
+		SpecPath:       "foundry.toml",
+		Destination: plan.DestinationInfo{
+			Path:        p,
+			Parent:      parent,
+			Basename:    base,
+			Observation: plan.ObservationAbsent,
+		},
+		Verify:         plan.VerifyDefault,
+		GoBinary:       fixedGoBinary,
+		GitBinary:      fixedGitBinary,
+		GitTemplateDir: fixedGitTmpl,
+		Host:           fixedHostEnv(),
+	}
+}
+
+func mustSmokeTUIPlan(t *testing.T) (*plan.Plan, *catalog.Catalog) {
+	t.Helper()
+	cat := mustLoadCatalog(t)
+	vs := mustValidateSmokeTUI(t)
+	opts := smokeTUIPipelineOpts(t)
+	p, err := plan.Pipeline(vs, cat, opts)
+	if err != nil {
+		t.Fatalf("Pipeline: %v", err)
+	}
+	return p, cat
+}
+
+// runGenerateSmokeTUI runs production generate for foundry-smoke-tui into absDest.
+func runGenerateSmokeTUI(t *testing.T, goBin, absDest string) (planSHA string) {
+	t.Helper()
+	cat := mustLoadCatalog(t)
+	absDest, err := filepath.Abs(absDest)
+	if err != nil {
+		t.Fatalf("abs dest: %v", err)
+	}
+	parent, base := filepath.Dir(absDest), filepath.Base(absDest)
+	opts := plan.PipelineOptions{
+		FoundryVersion: plan.DefaultFoundryVersion,
+		FoundryCommit:  fixedCommit,
+		GoVersion:      "go1.26.5",
+		SpecSource:     plan.SpecSourcePath,
+		SpecPath:       fixtureDir(t, "foundry-smoke-tui/foundry.toml"),
+		Destination: plan.DestinationInfo{
+			Path:        absDest,
+			Parent:      parent,
+			Basename:    base,
+			Observation: plan.ObservationAbsent,
+		},
+		Verify:         plan.VerifyDefault,
+		GoBinary:       goBin,
+		GitBinary:      firstNonEmpty(lookPath("git"), fixedGitBinary),
+		GitTemplateDir: "",
+		Host: plan.HostEnv{
+			PATH:       os.Getenv("PATH"),
+			HOME:       hostCapture().HOME,
+			TMPDIR:     os.TempDir(),
+			GOMODCACHE: hostCapture().GOMODCACHE,
+			GOCACHE:    hostCapture().GOCACHE,
+			GOPATH:     hostCapture().GOPATH,
+			GOPROXY:    hostCapture().GOPROXY,
+			GOSUMDB:    hostCapture().GOSUMDB,
+		},
+	}
+	vs := mustValidateSmokeTUIGit(t, false)
+	p, err := plan.Pipeline(vs, cat, opts)
+	if err != nil {
+		t.Fatalf("Pipeline: %v", err)
+	}
+	planSHA = p.PlanSHA256()
+
+	host := hostCapture()
+	host.PATH = filepath.Dir(goBin) + string(os.PathListSeparator) + host.PATH
+	orch := &generate.Orchestrator{
+		Plan:      p,
+		Catalog:   cat,
+		Host:      host,
+		GoBinary:  goBin,
+		GitBinary: opts.GitBinary,
+		TempRoot:  t.TempDir(),
+	}
+	defer func() { _ = orch.Close() }()
+	m := generate.New(generate.Config{Stages: orch.Stages()})
+	res := m.Run(t.Context())
+	if res.Outcome != generate.OutcomeCommitted {
+		t.Fatalf("generate outcome=%s exit=%d stage=%s err=%v path=%s",
+			res.Outcome, res.Exit, res.FailedStage, res.Err, res.StagePath)
+	}
+	return planSHA
+}
+
+func mustValidateSmokeTUIGit(t *testing.T, init bool) *spec.ValidatedSpecification {
+	t.Helper()
+	toml := string(smokeTUISpecBytes(t))
+	if !init {
+		if strings.Contains(toml, "init = true") {
+			toml = strings.Replace(toml, "init = true", "init = false", 1)
+		} else if !strings.Contains(toml, "[git]") {
+			toml += "\n[git]\ninit = false\n"
+		}
+	}
+	raw, err := spec.Decode("foundry.toml", []byte(toml))
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	vs, err := spec.Validate(raw)
+	if err != nil {
+		t.Fatalf("Validate: %v", err)
+	}
+	return vs
+}
+
 func splitPath(p string) (parent, base string) {
 	i := strings.LastIndex(p, "/")
 	if i < 0 {
