@@ -230,20 +230,36 @@ of writefree + surface suites.
 
 ## 5. Work breakdown (beads)
 
-| Bead | Title | Role |
-| ---- | ----- | ---- |
-| `go-foundry-cli-79a` | Product E2E plan + durable suite | Epic |
-| `go-foundry-cli-79a.1` | Write product E2E plan doc | This file |
-| `go-foundry-cli-79a.2` | Gap analysis | Finalize §4 status column |
-| `go-foundry-cli-79a.3` | Commands + global flags gaps | Fill A/B gaps |
-| `go-foundry-cli-79a.4` | Examples matrix | G rows |
-| `go-foundry-cli-79a.5` | Generate matrix full dogfood | C1–C5 dogfood |
-| `go-foundry-cli-79a.6` | TUI scripted PTY dogfood | C2/C4 PTY |
-| `go-foundry-cli-79a.7` | Safety / negatives | E rows residual |
-| `go-foundry-cli-79a.8` | `make product-e2e` | Entrypoint (no CI) |
-| `go-foundry-cli-79a.9` | Execute on Linux | Green + evidence |
-| `go-foundry-cli-79a.10` | macOS MBP checklist | Operator handoff |
-| `go-foundry-cli-79a.11` | Consistency closeout | Doc ↔ suite |
+### 5.1 Implementation epic — **closed** (`go-foundry-cli-79a`)
+
+Delivered the plan doc, gap fill, `make product-e2e`, product matrix dogfood,
+TUI PTY, and Linux green run.
+
+| Bead | Title | Role | Status |
+| ---- | ----- | ---- | ------ |
+| `go-foundry-cli-79a` | Product E2E plan + durable suite | Epic | closed |
+| `go-foundry-cli-79a.1` | Write product E2E plan doc | This file | closed |
+| `go-foundry-cli-79a.2` | Gap analysis | Finalize §4 status column | closed |
+| `go-foundry-cli-79a.3` | Commands + global flags gaps | A/B | closed |
+| `go-foundry-cli-79a.4` | Examples matrix | G rows | closed |
+| `go-foundry-cli-79a.5` | Generate matrix full dogfood | C1–C5 | closed |
+| `go-foundry-cli-79a.6` | TUI scripted PTY dogfood | C2/C4 PTY | closed |
+| `go-foundry-cli-79a.7` | Safety / negatives | E rows | closed |
+| `go-foundry-cli-79a.8` | `make product-e2e` | Entrypoint (no CI) | closed |
+| `go-foundry-cli-79a.9` | Execute on Linux | Green + evidence | closed |
+| `go-foundry-cli-79a.10` | macOS MBP checklist (instructions) | Operator handoff text | closed |
+| `go-foundry-cli-79a.11` | Consistency closeout | Doc ↔ suite | closed |
+
+### 5.2 Residual / operator epic — **open** (`go-foundry-cli-q8b`)
+
+Plan items that still need human or optional env work after 79a.
+
+| Bead | Title | Role | Status |
+| ---- | ----- | ---- | ------ |
+| `go-foundry-cli-q8b` | Product E2E residual / operator verification | Epic | open |
+| `go-foundry-cli-mpc` | Verify `make product-e2e` on macOS (MBP) | H2 — you run on MBP | open |
+| `go-foundry-cli-b0z` | Optional env-gated wrong-Go (E8) probe | E8 residual | open |
+| `go-foundry-cli-tuo` | Link residual beads into this plan §7 | Doc sync | closed when plan updated |
 
 ---
 
@@ -265,11 +281,11 @@ of writefree + surface suites.
 
 ## 7. Residual / manual
 
-| Item | Who | Notes |
-| ---- | --- | ----- |
-| macOS full `make product-e2e` | Human on MBP | §2 checklist; bead `79a.10` |
-| Wrong-Go preflight (E8) | Env-gated | Only when a non-pin toolchain can be invoked safely |
-| “Does the TUI feel good?” | Optional human | **Not** a gate; PTY automation is the bar |
+| Item | Who | Bead | Notes |
+| ---- | --- | ---- | ----- |
+| macOS full `make product-e2e` | Human on MBP | **`go-foundry-cli-mpc`** (under epic `go-foundry-cli-q8b`) | §2 checklist; 79a.10 only delivered instructions |
+| Wrong-Go preflight (E8) | Env-gated / optional | **`go-foundry-cli-b0z`** | Only when a non-pin toolchain can be invoked safely |
+| “Does the TUI feel good?” | Optional human | — | **Not** a gate; PTY automation is the bar; no bead |
 
 ---
 
@@ -294,4 +310,5 @@ of writefree + surface suites.
 | 2026-08-01 | Initial plan (`go-foundry-cli-79a.1`); no CI; macOS = MBP checklist |
 | 2026-08-01 | Gap analysis (`go-foundry-cli-79a.2`): inventory statuses + primary gaps (distribution dogfood, tui+dist, appendix generate, `tui_pty` make wiring) |
 | 2026-08-01 | Automation: `TestDogfoodProductMatrix`, invalid examples matrix, dist TUI PTY, `make product-e2e`; fixed `toolrun` Linux `sysconfARGMAX` build break |
+| 2026-08-01 | Residual beads epic `go-foundry-cli-q8b` (macOS verify `mpc`, E8 optional `b0z`); §5/§7 updated |
 |
