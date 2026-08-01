@@ -184,7 +184,7 @@ of writefree + surface suites.
 | E5 | second generate same dest | pre-existing dest + mutation tests; double-gen is **sibling dest** equality not same-dest refuse | **covered** via E4 | — |
 | E6 | usage errors | writefree `error_ids.txt`, `exit_codes.txt`, flags | **covered** | — |
 | E7 | concurrent dest | `TestGenerateConcurrentDestinationConflict` | **covered** | — |
-| E8 | wrong Go version | host-dependent | **env-gated** | document skip in 79a.7; optional probe |
+| E8 | wrong Go version | `TestGenerateWrongGoVersionProductProbe` (fake `go` via PipelineHost / FOUNDRY_GO_BIN path) | **covered** | closed `b0z` / `n0y.1` |
 | E9 | mid-stage / cancel | generate matrix failure tests | **covered** | — |
 
 **Bead 79a.7:** mostly documentation + optional E8; little new code expected.
@@ -210,8 +210,8 @@ of writefree + surface suites.
 
 | ID | Platform | Status | Follow-up |
 | -- | -------- | ------ | --------- |
-| H1 | Linux | suite exists in pieces; **no** `make product-e2e` yet | **79a.8**, **79a.9** |
-| H2 | macOS MBP | same entrypoint; operator-run; **no CI** | **79a.10** |
+| H1 | Linux | **`make product-e2e` green** (~11.5m); evidence `product-e2e-linux.md` | closed |
+| H2 | macOS MBP | same entrypoint; **operator-run**; **no CI** | **`go-foundry-cli-mpc`** |
 
 ### Gap summary (implementation status)
 
@@ -221,7 +221,7 @@ of writefree + surface suites.
 | Examples valid/invalid + appendix generate dogfood | 79a.4 | **done** (`TestDogfoodProductMatrix`, `TestDogfoodExamplesInvalidMatrix`) |
 | Distribution CLI/TUI full dogfood | 79a.5 | **done** (same matrix) |
 | Scripted PTY bare + distribution TUI | 79a.6 | **done** (`TestTUI_PTY_*`, including `TestTUI_PTY_DistributionQuitRestore`) |
-| Safety/negatives (E8 env-gated only) | 79a.7 | **done** (E1–E7/E9 covered; E8 remains env-gated) |
+| Safety/negatives | 79a.7 + n0y.1 | **done** (E1–E9; E8 automated product probe) |
 | `make product-e2e` | 79a.8 | **done** |
 | Linux full execute | 79a.9 | **done** — `make product-e2e` PASS ~11.5m; evidence `docs/evidence/product-e2e-linux.md` |
 | macOS MBP checklist | 79a.10 | instructions in §2; **you** run on MBP |
@@ -256,9 +256,9 @@ Plan items that still need human or optional env work after 79a.
 
 | Bead | Title | Role | Status |
 | ---- | ----- | ---- | ------ |
-| `go-foundry-cli-q8b` | Product E2E residual / operator verification | Epic | open |
-| `go-foundry-cli-mpc` | Verify `make product-e2e` on macOS (MBP) | H2 — you run on MBP | open |
-| `go-foundry-cli-b0z` | Optional env-gated wrong-Go (E8) probe | E8 residual | open |
+| `go-foundry-cli-q8b` | Product E2E residual / operator verification | Epic | open (H2 only) |
+| `go-foundry-cli-mpc` | Verify `make product-e2e` on macOS (MBP) | H2 — **you** run on MBP; agents cannot close | open |
+| `go-foundry-cli-b0z` | Wrong-Go (E8) product probe | E8 | **closed** — `TestGenerateWrongGoVersionProductProbe` |
 | `go-foundry-cli-tuo` | Link residual beads into this plan §7 | Doc sync | closed |
 
 ### 5.3 Fine-grained inventory checklist — **open** (`go-foundry-cli-874`)
@@ -272,7 +272,7 @@ One bead per plan §4 inventory ID (A1…H2). Covered rows closed after Linux
 | `874.3` | B1–B5 | `874.3.1`…`874.3.5` | closed (all covered) |
 | `874.4` | C1–C6 | `874.4.1`…`874.4.6` | closed (all covered) |
 | `874.5` | D1–D4 | `874.5.1`…`874.5.4` | closed (all covered) |
-| `874.6` | E1–E9 | `874.6.1`…`874.6.9` | **open** — only **`874.6.8` [E8]** remains |
+| `874.6` | E1–E9 | `874.6.1`…`874.6.9` | closed (E8 via `TestGenerateWrongGoVersionProductProbe`) |
 | `874.7` | F1–F2 | `874.7.1`…`874.7.2` | closed (all covered) |
 | `874.8` | G1–G6 | `874.8.1`…`874.8.6` | closed (all covered) |
 | `874.9` | H1–H2 | `874.9.1`, `874.9.2` | **open** — only **`874.9.2` [H2]** remains |
@@ -281,8 +281,7 @@ One bead per plan §4 inventory ID (A1…H2). Covered rows closed after Linux
 
 | Plan ID | Checklist bead | Depends on |
 | ------- | -------------- | ---------- |
-| E8 | `go-foundry-cli-874.6.8` | `go-foundry-cli-b0z` |
-| H2 | `go-foundry-cli-874.9.2` | `go-foundry-cli-mpc` |
+| H2 | `go-foundry-cli-874.9.2` | `go-foundry-cli-mpc` (operator MBP only) |
 
 Browse: `bd children go-foundry-cli-874`
 
@@ -308,8 +307,8 @@ Browse: `bd children go-foundry-cli-874`
 
 | Item | Who | Bead | Notes |
 | ---- | --- | ---- | ----- |
-| macOS full `make product-e2e` | Human on MBP | **`go-foundry-cli-mpc`** (under epic `go-foundry-cli-q8b`) | §2 checklist; 79a.10 only delivered instructions |
-| Wrong-Go preflight (E8) | Env-gated / optional | **`go-foundry-cli-b0z`** | Only when a non-pin toolchain can be invoked safely |
+| macOS full `make product-e2e` | **Human on MBP only** | **`go-foundry-cli-mpc`** (under epic `go-foundry-cli-q8b`) | Agents on Linux cannot close this. Follow §2 checklist; record pass/fail under `docs/evidence/product-e2e-macos/` optional. Linux already green. |
+| Wrong-Go preflight (E8) | Automated | **`go-foundry-cli-b0z` closed** | `integration/generate/wrong_go_test.go` injects fake go binary |
 | “Does the TUI feel good?” | Optional human | — | **Not** a gate; PTY automation is the bar; no bead |
 
 ---
@@ -337,4 +336,5 @@ Browse: `bd children go-foundry-cli-874`
 | 2026-08-01 | Automation: `TestDogfoodProductMatrix`, invalid examples matrix, dist TUI PTY, `make product-e2e`; fixed `toolrun` Linux `sysconfARGMAX` build break |
 | 2026-08-01 | Residual beads epic `go-foundry-cli-q8b` (macOS verify `mpc`, E8 optional `b0z`); §5/§7 updated |
 | 2026-08-01 | Fine-grained inventory checklist epic `go-foundry-cli-874` (A1–H2 leaves); covered closed; E8/H2 open |
+| 2026-08-01 | E8 automated (`TestGenerateWrongGoVersionProductProbe`); residual operator work is H2/`mpc` only; post-hardening `n0y` follow-through |
 |

@@ -157,16 +157,53 @@ validates them and rejects updates when `CI=true`.
 
 Super-suite: `go test ./internal/archtest -run TestP1QualitySuperSuite`.
 
-## CI (minimal P1.0)
+## CI (current matrix)
 
-`.github/workflows/ci.yml` (Linux):
-
-- format check (`gofmt`)
-- `go test -count=1 ./...`
-- `go vet ./...`
-
+Primary workflow: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml).
 Actions are full-SHA pinned with version comments (`catalog/versions.toml`).
-Full Section 47 matrix (macOS, race, hostile, Staticcheck) expands later.
+Never set `UPDATE_GOLDEN` in CI; always set `CI=true` (REQ-219).
+
+| Job | OS | What it gates |
+| --- | -- | ------------- |
+| `unit` | ubuntu + macos | `gofmt`, `go mod verify`, `go vet`, `go test -count=1 ./...`, property tests `-count=10`, Staticcheck |
+| `windows-unit` | windows-latest | **Hard gate** for compile/vet hygiene only — not a product-support claim. Product platforms are **Linux + macOS**. Unix-only tests are build-tagged out. |
+| `coverage` | ubuntu | Total ≥86%, `cmd/foundry` ≥50% (honest floor; main via `testscript.Main`), plus package floors: generate/fsx/plan ≥80%, cli ≥85%, resolve ≥90% |
+| `race` | ubuntu | `CGO_ENABLED=1 go test -race` after compiler preflight |
+| `catalog-digest` | ubuntu | Embedded catalog digest matches on-disk `catalog/` |
+| `golden-matrix` | ubuntu | Plan/render/CLI goldens + dogfood slices; refuses golden updates |
+| `sentinel` / `hostile-fsx` | ubuntu | REQ-214 / REQ-213 permanent hostile suites |
+| `*-generate-e2e` | ubuntu + macos | Generate e2e matrix |
+
+Additional workflows (not all PR-required):
+
+| Workflow | Role |
+| -------- | ---- |
+| `bench-regression.yml` | Microbench vs `docs/evidence/perf/microbench-baseline.json` (PR) |
+| `perf-regression.yml` / `perf-baselines.yml` | Warm generate p50 gate / weekly capture |
+| `flaky.yml` | Non-blocking flake detector (`-count=5` on long suites) |
+| `strict.yml` | Weekly: govulncheck, bounded fuzz, full hostile |
+| `darwin-evidence.yml` | macOS E1 APFS + E3 race harnesses |
+| `docs-validate.yml` / `lint-testscripts.yml` | Docs recipes + testscript lint |
+
+**Product E2E** (`make product-e2e`) is **not** a CI job — local/agent only.
+See [`product-e2e-plan.md`](product-e2e-plan.md).
+
+### Supported platforms
+
+| Platform | Product | CI role |
+| -------- | ------- | ------- |
+| Linux | Full support | Primary unit, race, hostile, generate-e2e |
+| macOS | Full support | unit matrix + generate-e2e + darwin-evidence; product-e2e on MBP (`go-foundry-cli-mpc`) |
+| Windows | **Not a product platform** | Hard-gated compile/vet of stubs only |
+
+### Suite budget (agent guidance)
+
+| Path | Command | When |
+| ---- | ------- | ---- |
+| **Fast** | `go test -count=1 ./internal/...` + `go test ./cmd/foundry -run TestWriteFree` | Default agent loop |
+| **Medium** | `go test -count=1 ./integration/generate/ -timeout 15m` | Generate-path changes |
+| **Full product** | `make product-e2e` (~15–40 min warm) | Release bar / phase exit / inventory claims |
+| **Hostile** | `make hostile` / `make sentinel` | FS/env changes |
 
 ## Write-free e2e (`TestWriteFree`)
 

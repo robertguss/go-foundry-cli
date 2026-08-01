@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "authority": "docs/02-definitive-foundry-specification-revised-fable-5.md §53 / §54 / §59 DoD#2",
+  "authority": "docs/02-definitive-foundry-specification-revised-fable-5.md \u00a753 / \u00a754 / \u00a759 DoD#2",
   "bead": "go-foundry-cli-dlv.1",
   "seeded": "2026-07-30",
-  "last_update": "2026-07-31",
+  "last_update": "2026-08-01",
   "status_enum": [
     "planned",
     "implemented",
@@ -28,10 +28,12 @@
       "tests": [
         "cmd/foundry/writefree_e2e_test.go",
         "cmd/foundry/testdata/writefree/",
-        "examples/"
+        "examples/",
+        "docs/dev/product-e2e-plan.md",
+        "integration/dogfood/product_matrix_test.go"
       ],
       "status": "verified",
-      "last_update": "2026-07-31",
+      "last_update": "2026-08-01",
       "summary": "The Foundry MUST be a personal, repository-first tool creating brand-new Go application repositories, optimized first for the owner's macOS/Linux workflow.",
       "spec_verification": "Specification inspection; end-to-end generation tests; dogfood repositories"
     },
@@ -64,10 +66,12 @@
       "tests": [
         "internal/fsx/destination_test.go",
         "cmd/foundry/testdata/generate/preexisting_dest.txt",
-        "integration/generate/matrix_failure_test.go"
+        "integration/generate/matrix_failure_test.go",
+        "integration/generate/conflict_test.go",
+        "integration/dogfood/product_matrix_test.go"
       ],
       "status": "verified",
-      "last_update": "2026-07-31",
+      "last_update": "2026-08-01",
       "summary": "The Foundry MUST NOT modify, merge into, upgrade, synchronize, migrate, or add profiles to any existing project or existing destination.",
       "spec_verification": "Destination-refusal tests: existing file/dir/symlink/repo/empty dir all fail before staging"
     },
@@ -308,10 +312,12 @@
       "tests": [
         "internal/plan/golden_test.go",
         "internal/cli/pipeline_test.go",
-        "cmd/foundry/testdata/writefree/plan.txt"
+        "cmd/foundry/testdata/writefree/plan.txt",
+        "internal/cli/plan_generate_equality_test.go",
+        "integration/fixtures/plan_generate_equality_test.go"
       ],
       "status": "verified",
-      "last_update": "2026-07-31",
+      "last_update": "2026-08-01",
       "summary": "`plan` MUST be the authoritative dry run: it produces the complete Generation Plan without side effects, accepts `--verify` so the recorded step list matches ge",
       "spec_verification": "Plan golden tests; plan/generate equality tests; absence-of-writes audit"
     },
@@ -329,10 +335,12 @@
         "internal/generate/machine_test.go",
         "internal/cli/generate_test.go",
         "integration/generate/matrix_success_test.go",
-        "cmd/foundry/testdata/generate/success_default.txt"
+        "cmd/foundry/testdata/generate/success_default.txt",
+        "integration/generate/wrong_go_test.go",
+        "integration/dogfood/product_matrix_test.go"
       ],
       "status": "verified",
-      "last_update": "2026-07-31",
+      "last_update": "2026-08-01",
       "summary": "`generate` MUST execute exactly the plan (Section 29), disclose possible network steps before staging, and place output only through the Section 31 transaction.",
       "spec_verification": "End-to-end generation tests; disclosure output goldens; process-tree audit"
     },
@@ -409,7 +417,7 @@
       ],
       "status": "verified",
       "last_update": "2026-07-31",
-      "summary": "The Project Specification MUST be one strict TOML document ≤ 1 MiB, UTF-8, canonically `foundry.toml`, that is input only and never copied into output.",
+      "summary": "The Project Specification MUST be one strict TOML document \u2264 1 MiB, UTF-8, canonically `foundry.toml`, that is input only and never copied into output.",
       "spec_verification": "Parser tests incl. size/encoding limits"
     },
     {
@@ -476,7 +484,7 @@
       ],
       "status": "verified",
       "last_update": "2026-07-31",
-      "summary": "`name` MUST be lowercase ASCII kebab-case starting with a letter, 1–63 bytes, and MUST equal the destination basename; `binary` defaults to `name` with the same",
+      "summary": "`name` MUST be lowercase ASCII kebab-case starting with a letter, 1\u201363 bytes, and MUST equal the destination basename; `binary` defaults to `name` with the same",
       "spec_verification": "Name/description-validation table tests"
     },
     {
@@ -967,7 +975,7 @@
       ],
       "status": "verified",
       "last_update": "2026-07-31",
-      "summary": "Every ordinary output file MUST have exactly one owner; any duplicate output path — including byte-identical content — MUST fail `plan.file_collision` naming ev",
+      "summary": "Every ordinary output file MUST have exactly one owner; any duplicate output path \u2014 including byte-identical content \u2014 MUST fail `plan.file_collision` naming ev",
       "spec_verification": "Collision tests incl. parent/child conflicts"
     },
     {
@@ -1022,7 +1030,7 @@
       ],
       "status": "verified",
       "last_update": "2026-07-31",
-      "summary": "Exactly three rendering mechanisms MUST exist — static copy, restricted complete-file template, typed `go.mod` — with no token-substitution language and no type",
+      "summary": "Exactly three rendering mechanisms MUST exist \u2014 static copy, restricted complete-file template, typed `go.mod` \u2014 with no token-substitution language and no type",
       "spec_verification": "Render-strategy enum tests; native-tool parse of generated workflow files"
     },
     {
@@ -1071,7 +1079,7 @@
       ],
       "status": "verified",
       "last_update": "2026-07-31",
-      "summary": "Resolution MUST implement exactly the Section 23.2 rules — unknown/duplicate/incompatible selection failures with exact identifiers — and MUST NOT implement gra",
+      "summary": "Resolution MUST implement exactly the Section 23.2 rules \u2014 unknown/duplicate/incompatible selection failures with exact identifiers \u2014 and MUST NOT implement gra",
       "spec_verification": "Flat-resolution table tests; static absence audit"
     },
     {
@@ -1139,7 +1147,7 @@
       ],
       "status": "verified",
       "last_update": "2026-07-31",
-      "summary": "The plan MUST contain exactly the Section 28.2 fields — including per-file source and planned-content digests, exact external-step argv/environment/timeout/outp",
+      "summary": "The plan MUST contain exactly the Section 28.2 fields \u2014 including per-file source and planned-content digests, exact external-step argv/environment/timeout/outp",
       "spec_verification": "Plan JSON schema tests; golden plans; digest-conformance tests"
     },
     {
@@ -1311,7 +1319,7 @@
       ],
       "status": "verified",
       "last_update": "2026-07-31",
-      "summary": "**No production code path may automatically delete a created stage.** Every uncommitted outcome — failure, cancellation, conflict, ambiguity — MUST preserve the",
+      "summary": "**No production code path may automatically delete a created stage.** Every uncommitted outcome \u2014 failure, cancellation, conflict, ambiguity \u2014 MUST preserve the",
       "spec_verification": "Static no-stage-delete audit; preservation-reporting tests; table-driven commit-result state-machine tests with cancellation injection"
     },
     {
@@ -1907,10 +1915,13 @@
         "internal/resolve/resolve_test.go",
         "internal/plan/golden_test.go",
         "internal/plan/plan_test.go",
-        "cmd/foundry/testdata/writefree/plan.txt"
+        "cmd/foundry/testdata/writefree/plan.txt",
+        "internal/plan/property_test.go",
+        "internal/resolve/property_test.go",
+        "internal/testutil/propfixture.go"
       ],
       "status": "verified",
-      "last_update": "2026-07-31",
+      "last_update": "2026-08-01",
       "summary": "Resolver and planner MUST have unit, property (determinism/ordering), and golden-plan tests for every fixture.",
       "spec_verification": "Golden suite in CI"
     },
@@ -2188,7 +2199,7 @@
       ],
       "status": "verified",
       "last_update": "2026-07-31",
-      "summary": "The five phase-entry evidence gates (E1–E5, Section 51.2) MUST be executed and recorded at their exact phase boundaries — E5 before Phase 1 exit, E1–E3 before a",
+      "summary": "The five phase-entry evidence gates (E1\u2013E5, Section 51.2) MUST be executed and recorded at their exact phase boundaries \u2014 E5 before Phase 1 exit, E1\u2013E3 before a",
       "spec_verification": "Recorded evidence per Appendix I; phase-boundary review"
     },
     {
@@ -2225,10 +2236,13 @@
         "docs/evidence/dogfood-cli-repo-map.md",
         "docs/evidence/perf/P2.8-citation.md",
         "integration/generate/matrix_success_test.go",
-        "cmd/foundry/testdata/generate/"
+        "cmd/foundry/testdata/generate/",
+        "integration/dogfood/product_matrix_test.go",
+        "docs/evidence/product-e2e-linux.md",
+        "docs/dev/product-e2e-plan.md"
       ],
       "status": "verified",
-      "last_update": "2026-07-31",
+      "last_update": "2026-08-01",
       "summary": "Phase 2 MUST deliver transactional CLI generation passing default and strict verification plus the hostile/race/preservation suites on macOS/Linux, and MUST cre",
       "spec_verification": "Phase 2 exit checklist; dogfood records"
     },
@@ -2282,10 +2296,12 @@
         "docs/evidence/dogfood-cli-repo-map.md",
         "integration/dogfood/smoke_test.go",
         "integration/dogfood/repo_map_test.go",
-        "scripts/dogfood-cli.sh"
+        "scripts/dogfood-cli.sh",
+        "integration/dogfood/product_matrix_test.go",
+        "docs/evidence/product-e2e-linux.md"
       ],
       "status": "verified",
-      "last_update": "2026-07-31",
+      "last_update": "2026-08-01",
       "summary": "Dogfooding MUST proceed in order through `foundry-smoke-cli`, `foundry-smoke-tui`, then real `repo-map` and `worktree-status`; dogfood repositories stay indepen",
       "spec_verification": "Repository inspection; recorded dogfood reports"
     },
@@ -2319,11 +2335,12 @@
         "docs/evidence/dogfood-cli-repo-map.md",
         "docs/evidence/perf/summary.md",
         "integration/dogfood/smoke_test.go",
-        "integration/dogfood/repo_map_test.go"
+        "integration/dogfood/repo_map_test.go",
+        "integration/dogfood/product_matrix_test.go"
       ],
       "status": "verified",
-      "last_update": "2026-07-31",
-      "summary": "Dogfood MUST record the Section 52.2 measurements — orientation/edit metrics, retained/deleted files, first-feature diff, latency, PR CI latency, escaped defect",
+      "last_update": "2026-08-01",
+      "summary": "Dogfood MUST record the Section 52.2 measurements \u2014 orientation/edit metrics, retained/deleted files, first-feature diff, latency, PR CI latency, escaped defect",
       "spec_verification": "Dogfood measurement records; trigger-review records"
     },
     {

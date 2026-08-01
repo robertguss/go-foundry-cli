@@ -1,8 +1,6 @@
 package resolve
 
 import (
-	"errors"
-	"fmt"
 	"math/rand"
 	"reflect"
 	"strings"
@@ -10,95 +8,12 @@ import (
 	"testing/quick"
 
 	"github.com/robertguss/go-foundry-cli/internal/catalog"
-	"github.com/robertguss/go-foundry-cli/internal/spec"
 	"github.com/robertguss/go-foundry-cli/internal/testutil"
 )
 
-// specFixture is a property-test input bag that can be turned into a valid
-// Foundry specification. It implements String so quick failures are readable.
-type specFixture struct {
-	Name        string
-	Description string
-	Archetype   string
-	Visibility  string
-	Profiles    []string
-}
-
-func (f specFixture) String() string {
-	return fmt.Sprintf("specFixture{name=%q archetype=%q visibility=%q profiles=%v}",
-		f.Name, f.Archetype, f.Visibility, f.Profiles)
-}
-
-func (f specFixture) Spec() (*spec.ValidatedSpecification, error) {
-	mod := "github.com/example/" + f.Name
-	dest := "./" + f.Name
-	profiles := "[]"
-	if len(f.Profiles) > 0 {
-		parts := make([]string, len(f.Profiles))
-		for i, p := range f.Profiles {
-			parts[i] = fmt.Sprintf("%q", p)
-		}
-		profiles = "[" + strings.Join(parts, ", ") + "]"
-	}
-	toml := fmt.Sprintf(`schema = 1
-name = %q
-module = %q
-description = %q
-archetype = %q
-destination = %q
-visibility = %q
-profiles = %s
-`, f.Name, mod, f.Description, f.Archetype, dest, f.Visibility, profiles)
-	raw, err := spec.Decode("foundry.toml", []byte(toml))
-	if err != nil {
-		return nil, err
-	}
-	return spec.Validate(raw)
-}
-
-func genSpecFixture(r *rand.Rand) specFixture {
-	name := randomName(r)
-	archetypes := []string{"cli", "tui"}
-	visibilities := []string{"public", "private"}
-	f := specFixture{
-		Name:        name,
-		Description: randomSentence(r),
-		Archetype:   archetypes[r.Intn(len(archetypes))],
-		Visibility:  visibilities[r.Intn(len(visibilities))],
-	}
-	// Property tests that call Resolve directly must use an empty profile set
-	// because the production implemented set is empty in MVP.
-	f.Profiles = nil
-	return f
-}
-
-func randomName(r *rand.Rand) string {
-	const letters = "abcdefghijklmnopqrstuvwxyz"
-	n := 3 + r.Intn(10)
-	b := make([]byte, n)
-	b[0] = letters[r.Intn(len(letters))]
-	for i := 1; i < n; i++ {
-		b[i] = letters[r.Intn(len(letters))]
-	}
-	return string(b)
-}
-
-func randomSentence(r *rand.Rand) string {
-	const words = "foundry test project demo sample property quick check"
-	parts := strings.Fields(words)
-	n := 2 + r.Intn(4)
-	var b strings.Builder
-	for i := 0; i < n; i++ {
-		if i > 0 {
-			b.WriteByte(' ')
-		}
-		b.WriteString(parts[r.Intn(len(parts))])
-	}
-	return b.String()
-}
-
 // TestResolveDeterministicProperty checks that Resolve returns byte-identical
-// results for two invocations with the same valid input (REQ-211).
+// results for two invocations with the same valid input (REQ-211). Includes
+// bare and distribution profile fixtures (bead go-foundry-cli-n0y.2).
 func TestResolveDeterministicProperty(t *testing.T) {
 	log := testutil.New(t)
 	cat, err := catalog.Load()
@@ -109,16 +24,13 @@ func TestResolveDeterministicProperty(t *testing.T) {
 	cfg := &quick.Config{
 		MaxCount: 50,
 		Values: func(args []reflect.Value, r *rand.Rand) {
-			args[0] = reflect.ValueOf(genSpecFixture(r))
+			args[0] = reflect.ValueOf(testutil.GenValidProfileFixture(r))
 		},
 	}
 
-	prop := func(f specFixture) bool {
-		vs, err := f.Spec()
+	prop := func(f testutil.SpecFixture) bool {
+		vs, err := f.Validate(testutil.FieldOrderA)
 		if err != nil {
-			// Generated spec was invalid; quick supplies many random specs, so
-			// discard rather than fail. The generator is tuned to mostly produce
-			// valid specs.
 			return true
 		}
 		rp1, err1 := Resolve(vs, cat)
@@ -204,8 +116,7 @@ func TestResolveCollisionDetectionIdempotentProperty(t *testing.T) {
 
 // TestResolveFlatProfileOrderIndependentProperty verifies that, when all
 // requested profiles are in the implemented set, the order of the requested
-// profile slice does not affect the resolved project. This exercises the
-// profile sorting step directly using the synthetic Phase 4 allowlist.
+// profile slice does not affect the resolved project.
 func TestResolveFlatProfileOrderIndependentProperty(t *testing.T) {
 	log := testutil.New(t)
 	cat, err := catalog.Load()
@@ -218,18 +129,17 @@ func TestResolveFlatProfileOrderIndependentProperty(t *testing.T) {
 	cfg := &quick.Config{
 		MaxCount: 30,
 		Values: func(args []reflect.Value, r *rand.Rand) {
-			args[0] = reflect.ValueOf(genDistributionFixture(r))
+			args[0] = reflect.ValueOf(testutil.GenDistributionFixture(r))
 		},
 	}
 
-	prop := func(f specFixture) bool {
-		vs, err := f.Spec()
+	prop := func(f testutil.SpecFixture) bool {
+		vs, err := f.Validate(testutil.FieldOrderA)
 		if err != nil {
 			return true
 		}
 		rp1, err1 := resolveFlat(vs, cat, implemented)
 		if err1 != nil {
-			// Invalid for this synthetic allowlist; discard.
 			return true
 		}
 		// Reverse profile order and re-resolve.
@@ -239,7 +149,7 @@ func TestResolveFlatProfileOrderIndependentProperty(t *testing.T) {
 		}
 		f2 := f
 		f2.Profiles = reversed
-		vs2, err := f2.Spec()
+		vs2, err := f2.Validate(testutil.FieldOrderA)
 		if err != nil {
 			t.Logf("reverse spec build failed for %s: %v", f, err)
 			return false
@@ -262,12 +172,96 @@ func TestResolveFlatProfileOrderIndependentProperty(t *testing.T) {
 	log.Step("profile_order_independent_property", testutil.OutcomeOK, "ok")
 }
 
-func genDistributionFixture(r *rand.Rand) specFixture {
-	f := genSpecFixture(r)
-	f.Archetype = "cli"
-	f.Visibility = "public"
-	f.Profiles = []string{"distribution"}
-	return f
+// TestResolveInvalidProfileRejectedProperty ensures unknown profiles and
+// private+distribution fail closed at Resolve (never succeed).
+func TestResolveInvalidProfileRejectedProperty(t *testing.T) {
+	log := testutil.New(t)
+	cat, err := catalog.Load()
+	if err != nil {
+		t.Fatalf("catalog.Load: %v", err)
+	}
+
+	cfg := &quick.Config{
+		MaxCount: 30,
+		Values: func(args []reflect.Value, r *rand.Rand) {
+			f := testutil.GenBareSpecFixture(r)
+			if r.Intn(2) == 0 {
+				f.Profiles = []string{"not-a-real-profile"}
+			} else {
+				f.Visibility = "private"
+				f.Archetype = "cli"
+				f.Profiles = []string{"distribution"}
+			}
+			args[0] = reflect.ValueOf(f)
+		},
+	}
+
+	prop := func(f testutil.SpecFixture) bool {
+		vs, err := f.Validate(testutil.FieldOrderA)
+		if err != nil {
+			return true
+		}
+		_, err = Resolve(vs, cat)
+		if err == nil {
+			t.Logf("expected Resolve failure for %s", f)
+			return false
+		}
+		return true
+	}
+
+	if err := quick.Check(prop, cfg); err != nil {
+		t.Fatalf("invalid profile property failed: %v", err)
+	}
+	log.Step("resolve_invalid_profile_rejected_property", testutil.OutcomeOK, "ok")
+}
+
+// TestResolveDistributionIncludesProfileFilesProperty asserts distribution
+// resolution always contributes profile-owned file paths.
+func TestResolveDistributionIncludesProfileFilesProperty(t *testing.T) {
+	log := testutil.New(t)
+	cat, err := catalog.Load()
+	if err != nil {
+		t.Fatalf("catalog.Load: %v", err)
+	}
+
+	cfg := &quick.Config{
+		MaxCount: 15,
+		Values: func(args []reflect.Value, r *rand.Rand) {
+			args[0] = reflect.ValueOf(testutil.GenDistributionFixture(r))
+		},
+	}
+
+	prop := func(f testutil.SpecFixture) bool {
+		vs, err := f.Validate(testutil.FieldOrderA)
+		if err != nil {
+			t.Logf("validate: %v", err)
+			return false
+		}
+		rp, err := Resolve(vs, cat)
+		if err != nil {
+			t.Logf("Resolve: %v", err)
+			return false
+		}
+		hasProfileOwner := false
+		for _, fc := range rp.Files() {
+			if fc.Owner == "profile:distribution" || fc.OwnerID == "distribution" ||
+				strings.Contains(fc.Source, "profiles/distribution") ||
+				strings.Contains(fc.Owner, "distribution") {
+				hasProfileOwner = true
+				break
+			}
+		}
+		if !hasProfileOwner {
+			t.Logf("no distribution-owned files for %s; files=%d", f, len(rp.Files()))
+			return false
+		}
+		return true
+	}
+
+	if err := quick.Check(prop, cfg); err != nil {
+		t.Fatalf("distribution files property failed: %v", err)
+	}
+	log.Step("resolve_distribution_files_property", testutil.OutcomeOK, "ok")
 }
 
 func genFileContributions(r *rand.Rand) []FileContribution {
@@ -322,7 +316,3 @@ func genDependencyContributions(r *rand.Rand) []DependencyContribution {
 	}
 	return out
 }
-
-// isKnownError reports whether err is one of the package-level sentinel
-// functions; used only to keep the linter happy about unused errors import.
-var _ = errors.New

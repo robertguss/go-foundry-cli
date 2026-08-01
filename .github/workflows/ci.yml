@@ -2,13 +2,16 @@
 # Larger matrix than generated projects (FND-016): owns cross-platform FS.
 #
 # Jobs:
-#   - linux-unit / macos-unit: format, test, vet, Staticcheck
-#   - windows-unit: format, vet, test (soft gate, continue-on-error until green)
+#   - linux-unit / macos-unit: format, test, vet, Staticcheck, property (-count=10)
+#   - windows-unit: format, vet, test — hard gate for compile hygiene only
+#     (product platforms are Linux + macOS; fsx/unix tests are build-tagged out)
+#   - coverage: total + cmd/foundry + critical package floors
 #   - linux-race: preflighted -race (CGO_ENABLED=1)
 #   - catalog-digest: embedded digest matches on-disk catalog/
 #   - golden-matrix: catalog inventory + plan/render goldens (CI refuses updates)
 #   - sentinel / hostile-fsx / generate-e2e: retained from P2
 #
+# Product E2E (`make product-e2e`) is intentionally NOT a CI job — local/agent.
 # Action pins from catalog/versions.toml (REQ-224). Full commit SHAs only.
 # Never enable golden auto-update env vars. Always set CI=true (REQ-219).
 
@@ -78,13 +81,13 @@ jobs:
       - name: Staticcheck
         run: go tool staticcheck ./...
 
-  # go-foundry-cli-wet.5.2 — Windows unit job. Soft gate (allowed to fail)
-  # until the suite is confirmed green on windows-latest.
+  # go-foundry-cli-wet.5.2 / n0y.4 — Windows unit job (hard gate).
+  # Product platforms are Linux + macOS only. This job is compile/vet hygiene
+  # for stubs and build-tag boundaries; it is not a product-support claim.
   windows-unit:
     name: windows-unit
     timeout-minutes: 20
     runs-on: windows-latest
-    continue-on-error: true
     env:
       CGO_ENABLED: "0"
       CI: "true"
@@ -116,9 +119,10 @@ jobs:
       - name: Test
         run: go test -count=1 ./...
 
-  # go-foundry-cli-wet.5.1 — coverage gate. Thresholds are pinned to the
-  # current measured baseline; raise COVERAGE_CMDFOUNDRY_THRESHOLD as the
-  # cmd/foundry entry-point tests grow (target >=70%).
+  # go-foundry-cli-wet.5.1 / n0y.5 — coverage gate.
+  # cmd/foundry stays at an honest 50% floor (main is exercised via testscript.Main).
+  # Critical packages get per-package floors so line-coverage chasing elsewhere
+  # cannot hide regressions in generate/fsx/plan/cli/resolve.
   coverage:
     name: coverage
     timeout-minutes: 25
@@ -126,8 +130,14 @@ jobs:
     env:
       CGO_ENABLED: "0"
       CI: "true"
-      COVERAGE_TOTAL_THRESHOLD: "85.0"
+      COVERAGE_TOTAL_THRESHOLD: "86.0"
       COVERAGE_CMDFOUNDRY_THRESHOLD: "50.0"
+      # Per-package floors (percent). Measured baseline ~82–96% for these packages.
+      COVERAGE_PKG_GENERATE: "80.0"
+      COVERAGE_PKG_FSX: "80.0"
+      COVERAGE_PKG_PLAN: "80.0"
+      COVERAGE_PKG_CLI: "85.0"
+      COVERAGE_PKG_RESOLVE: "90.0"
     steps:
       - name: Checkout
         # actions/checkout v5.1.0
@@ -161,6 +171,26 @@ jobs:
           echo "cmd/foundry coverage: ${cmd}% (threshold: ${COVERAGE_CMDFOUNDRY_THRESHOLD}%)"
           awk -v got="$total" -v want="$COVERAGE_TOTAL_THRESHOLD" 'BEGIN { if (got+0 < want+0) { printf "FAIL: total coverage %s%% < %s%%\n", got, want; exit 1 } }'
           awk -v got="$cmd" -v want="$COVERAGE_CMDFOUNDRY_THRESHOLD" 'BEGIN { if (got+0 < want+0) { printf "FAIL: cmd/foundry coverage %s%% < %s%%\n", got, want; exit 1 } }'
+
+          # Per-package floors: parse `ok path coverage: X.Y%` lines from coverage.log.
+          check_pkg() {
+            local label="$1" want="$2" pattern="$3"
+            local got
+            got=$(grep -E "${pattern}[[:space:]].*coverage:" coverage.log | tail -1 | sed -E 's/.*coverage: ([0-9.]+)%.*/\1/' || true)
+            if [ -z "$got" ]; then
+              echo "FAIL: no coverage line for $label ($pattern)"
+              exit 1
+            fi
+            echo "$label coverage: ${got}% (threshold: ${want}%)"
+            awk -v got="$got" -v want="$want" -v label="$label" 'BEGIN {
+              if (got+0 < want+0) { printf "FAIL: %s coverage %s%% < %s%%\n", label, got, want; exit 1 }
+            }'
+          }
+          check_pkg "internal/generate" "$COVERAGE_PKG_GENERATE" "github.com/robertguss/go-foundry-cli/internal/generate"
+          check_pkg "internal/fsx" "$COVERAGE_PKG_FSX" "github.com/robertguss/go-foundry-cli/internal/fsx"
+          check_pkg "internal/plan" "$COVERAGE_PKG_PLAN" "github.com/robertguss/go-foundry-cli/internal/plan"
+          check_pkg "internal/cli" "$COVERAGE_PKG_CLI" "github.com/robertguss/go-foundry-cli/internal/cli"
+          check_pkg "internal/resolve" "$COVERAGE_PKG_RESOLVE" "github.com/robertguss/go-foundry-cli/internal/resolve"
 
       - name: Upload coverage HTML report
         if: always()

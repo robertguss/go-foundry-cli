@@ -8,7 +8,7 @@ Section 59 Definition-of-Done #2 artifact, not a second requirements source.
 
 **Owning bead:** `go-foundry-cli-dlv.1`  
 **Seeded:** 2026-07-30 (after P1.0 scaffold `zhm`)  
-**Last update:** 2026-07-31  
+**Last update:** 2026-08-01  
 **Machine-readable twin:** [`req-traceability.json`](req-traceability.json)
 
 ## Lifecycle protocol

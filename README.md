@@ -68,9 +68,14 @@ selectable profile (see the [User Guide](docs/user-guide.md#profiles-distributio
 | [docs/evidence/](docs/evidence/)                                       | Phase-entry evidence (E1–E5)                         |
 
 ```bash
-go test -count=1 ./...
+# Fast path
+go test -count=1 ./internal/...
+go test ./cmd/foundry -run TestWriteFree -count=1
 go vet ./...
 gofmt -l .
+
+# Full product bar (local/agent only — not CI; see docs/dev/product-e2e-plan.md)
+make product-e2e
 ```
 
 Golden updates (local only; refused when `CI=true`):
@@ -79,11 +84,16 @@ Golden updates (local only; refused when `CI=true`):
 UPDATE_GOLDEN=1 go test ./internal/foo -run TestName
 ```
 
+Maintainer testing guide: [`docs/dev/testing.md`](docs/dev/testing.md).
+
 ## Module & toolchain
 
 - Module: `github.com/robertguss/go-foundry-cli`
 - Go toolchain: **1.26.5** exact (`catalog/versions.toml`)
-- Platforms: macOS and Linux; product builds `CGO_ENABLED=0`
+- **Supported product platforms: macOS and Linux** (`CGO_ENABLED=0` product builds)
+- **Windows is not a product platform.** CI may run a hard-gated Windows unit
+  job for compile/vet hygiene of stubs and build tags only — not for product
+  generate/dogfood claims.
 
 ### Exact `go1.26.5` for generate / dogfood
 
