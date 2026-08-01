@@ -259,7 +259,32 @@ Plan items that still need human or optional env work after 79a.
 | `go-foundry-cli-q8b` | Product E2E residual / operator verification | Epic | open |
 | `go-foundry-cli-mpc` | Verify `make product-e2e` on macOS (MBP) | H2 — you run on MBP | open |
 | `go-foundry-cli-b0z` | Optional env-gated wrong-Go (E8) probe | E8 residual | open |
-| `go-foundry-cli-tuo` | Link residual beads into this plan §7 | Doc sync | closed when plan updated |
+| `go-foundry-cli-tuo` | Link residual beads into this plan §7 | Doc sync | closed |
+
+### 5.3 Fine-grained inventory checklist — **open** (`go-foundry-cli-874`)
+
+One bead per plan §4 inventory ID (A1…H2). Covered rows closed after Linux
+`make product-e2e` green; residual rows stay open and depend on §5.2 work.
+
+| Section bead | Plan IDs | Leaf beads | Status |
+| ------------ | -------- | ---------- | ------ |
+| `874.2` | A1–A7 | `874.2.1`…`874.2.7` | closed (all covered) |
+| `874.3` | B1–B5 | `874.3.1`…`874.3.5` | closed (all covered) |
+| `874.4` | C1–C6 | `874.4.1`…`874.4.6` | closed (all covered) |
+| `874.5` | D1–D4 | `874.5.1`…`874.5.4` | closed (all covered) |
+| `874.6` | E1–E9 | `874.6.1`…`874.6.9` | **open** — only **`874.6.8` [E8]** remains |
+| `874.7` | F1–F2 | `874.7.1`…`874.7.2` | closed (all covered) |
+| `874.8` | G1–G6 | `874.8.1`…`874.8.6` | closed (all covered) |
+| `874.9` | H1–H2 | `874.9.1`, `874.9.2` | **open** — only **`874.9.2` [H2]** remains |
+
+**Still open (blocked on residual epic):**
+
+| Plan ID | Checklist bead | Depends on |
+| ------- | -------------- | ---------- |
+| E8 | `go-foundry-cli-874.6.8` | `go-foundry-cli-b0z` |
+| H2 | `go-foundry-cli-874.9.2` | `go-foundry-cli-mpc` |
+
+Browse: `bd children go-foundry-cli-874`
 
 ---
 
@@ -311,4 +336,5 @@ Plan items that still need human or optional env work after 79a.
 | 2026-08-01 | Gap analysis (`go-foundry-cli-79a.2`): inventory statuses + primary gaps (distribution dogfood, tui+dist, appendix generate, `tui_pty` make wiring) |
 | 2026-08-01 | Automation: `TestDogfoodProductMatrix`, invalid examples matrix, dist TUI PTY, `make product-e2e`; fixed `toolrun` Linux `sysconfARGMAX` build break |
 | 2026-08-01 | Residual beads epic `go-foundry-cli-q8b` (macOS verify `mpc`, E8 optional `b0z`); §5/§7 updated |
+| 2026-08-01 | Fine-grained inventory checklist epic `go-foundry-cli-874` (A1–H2 leaves); covered closed; E8/H2 open |
 |
