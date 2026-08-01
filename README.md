@@ -5,6 +5,10 @@ strict TOML specification and an embedded catalog — with descriptor-relative
 filesystem transactions, closed tool environments, and commit-dominant exit
 semantics.
 
+**New to Foundry? Read the [User Guide](docs/user-guide.md)** for
+installation, writing a Project Specification, every command, and the full
+field/error reference.
+
 ## Specification authority
 
 **SPEC-FOUNDRY-002** is the sole implementation authority:
@@ -14,58 +18,54 @@ semantics.
 Do not invent behavior outside that document. Agent workflow for this repo:
 [`AGENTS.md`](AGENTS.md).
 
-## Status
-
-Phase 1 scaffold is in place (`cmd/foundry`, test harness, architecture
-checks). Write-free commands (`validate`, `plan`, `catalog`, `version`) land
-next; `generate` follows in Phase 2 after evidence gates E1–E3.
-
-## Quickstart (when commands exist)
+## Quickstart
 
 Prefer a **dry-run** workflow — validate and plan before any filesystem write:
 
 ```bash
-# 1. Validate the specification (no writes)
-foundry validate ./project.toml
-
-# 2. Plan / dry-run: show the Generation Plan JSON (no writes)
-foundry plan ./project.toml
-
-# 3. Only then generate (Phase 2+)
-foundry generate ./project.toml --dest ./out
-```
-
-Until those commands ship, build the scaffold binary:
-
-```bash
 CGO_ENABLED=0 go build -o foundry ./cmd/foundry
-./foundry
+
+# 1. Validate the specification (no writes)
+./foundry validate --spec ./project.toml
+
+# 2. Plan: show the Generation Plan (no writes)
+./foundry plan --spec ./project.toml
+
+# 3. Generate: the only command that writes to disk
+./foundry generate --spec ./project.toml
 ```
+
+See the [User Guide](docs/user-guide.md) for a complete walkthrough,
+including the Project Specification field reference, archetypes (`cli`/`tui`),
+the `distribution` profile, and troubleshooting.
 
 ## Examples
 
 Copy-paste Project Specs and intentional invalids live under
 [`examples/`](examples/):
 
-| Path | Purpose |
-| ---- | ------- |
-| [`examples/minimal-cli.toml`](examples/minimal-cli.toml) | Valid CLI — `validate` + `plan` (dry-run) in Phase 1 |
-| [`examples/minimal-tui.toml`](examples/minimal-tui.toml) | Shape-valid TUI — full plan when TUI catalog lands (P3) |
-| [`examples/invalid-*.toml`](examples/) | Negative fixtures with exact Appendix D error ids |
-| [`examples/README.md`](examples/README.md) | Agent workflow: copy → edit → validate → plan → generate |
+| Path                                                                         | Purpose                                                  |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------- |
+| [`examples/minimal-cli.toml`](examples/minimal-cli.toml)                     | Valid CLI — `validate` + `plan` + `generate` all succeed |
+| [`examples/minimal-tui.toml`](examples/minimal-tui.toml)                     | Valid TUI — `validate` + `plan` + `generate` all succeed |
+| [`examples/appendix-b-public-cli.toml`](examples/appendix-b-public-cli.toml) | Public CLI with the `distribution` profile               |
+| [`examples/invalid-*.toml`](examples/)                                       | Negative fixtures with exact Appendix D error ids        |
+| [`examples/README.md`](examples/README.md)                                   | Agent workflow: copy → edit → validate → plan → generate |
 
-Do not invent fields or profile IDs; MVP uses `profiles = []`.
+Do not invent fields or profile IDs; `distribution` is currently the only
+selectable profile (see the [User Guide](docs/user-guide.md#profiles-distribution)).
 
 ## Development
 
-| Doc | Role |
-| --- | ---- |
-| [docs/dev/testing.md](docs/dev/testing.md) | Unit vs e2e, step logger, golden updates, build tags |
-| [docs/dev/profile-admission.md](docs/dev/profile-admission.md) | §19.4 profile admission process |
-| [docs/recipes/configuration.md](docs/recipes/configuration.md) | §21.1 config recipe (not a profile) |
-| [docs/recipes/local-persistence.md](docs/recipes/local-persistence.md) | §21.2 persistence recipe (not a profile) |
-| [catalog/versions.toml](catalog/versions.toml) | Single lock for modules, tools, action SHAs |
-| [docs/evidence/](docs/evidence/) | Phase-entry evidence (E1–E5) |
+| Doc                                                                    | Role                                                 |
+| ---------------------------------------------------------------------- | ---------------------------------------------------- |
+| [docs/user-guide.md](docs/user-guide.md)                               | End-user guide: install, commands, fields, errors    |
+| [docs/dev/testing.md](docs/dev/testing.md)                             | Unit vs e2e, step logger, golden updates, build tags |
+| [docs/dev/profile-admission.md](docs/dev/profile-admission.md)         | §19.4 profile admission process                      |
+| [docs/recipes/configuration.md](docs/recipes/configuration.md)         | §21.1 config recipe (not a profile)                  |
+| [docs/recipes/local-persistence.md](docs/recipes/local-persistence.md) | §21.2 persistence recipe (not a profile)             |
+| [catalog/versions.toml](catalog/versions.toml)                         | Single lock for modules, tools, action SHAs          |
+| [docs/evidence/](docs/evidence/)                                       | Phase-entry evidence (E1–E5)                         |
 
 ```bash
 go test -count=1 ./...
@@ -120,5 +120,5 @@ matching binary is nearby, its **absolute path**. Dogfood details:
 
 ## License
 
-See repository license when published. Until Phase 4, install via local build
-or `go install`.
+See repository license when published. Install via local build or
+`go install` until tagged binary releases are published.
