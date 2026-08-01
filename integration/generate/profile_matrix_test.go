@@ -56,6 +56,7 @@ profiles = [%q]
 // success plus the profile's contributed artifacts on disk (bead
 // go-foundry-cli-wet.3.3 / Section 20).
 func TestMatrixDistributionProfile_PublicSpec(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("distribution_profile")
 
@@ -102,6 +103,7 @@ func TestMatrixDistributionProfile_PublicSpec(t *testing.T) {
 // exit usage, and no destination placement (bead go-foundry-cli-wet.3.3 /
 // REQ-073/075).
 func TestMatrixRecipeOnlyProfile_Rejection(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("recipe_only_rejection")
 

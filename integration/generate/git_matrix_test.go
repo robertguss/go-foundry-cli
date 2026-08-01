@@ -39,6 +39,7 @@ initial_branch = %q
 // and asserts the real generated repository's HEAD matches (bead
 // go-foundry-cli-wet.3.4 / Generate Integration Matrix Expansion).
 func TestMatrixCustomInitialBranch(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("custom_branch")
 
@@ -88,6 +89,7 @@ func TestMatrixCustomInitialBranch(t *testing.T) {
 // (GIT_CONFIG_GLOBAL=/dev/null, GIT_CONFIG_NOSYSTEM=1, its own owned empty
 // scratch GIT_TEMPLATE_DIR), so ambient poisoning must have no effect.
 func TestMatrixCustomGitTemplateDir_HostHooksAbsent(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("hostile_template")
 

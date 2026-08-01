@@ -94,9 +94,9 @@ func WrapCauseForTest(fe *diagnostic.FoundryError, cause error) *diagnostic.Foun
 
 // IsExistErrnoForTest / IsRenameUnsupportedForTest / IsEXDEVForTest expose
 // commit errno classifiers.
-func IsExistErrnoForTest(err error) bool          { return isExistErrno(err) }
-func IsRenameUnsupportedForTest(err error) bool   { return isRenameUnsupported(err) }
-func IsEXDEVForTest(err error) bool               { return isEXDEV(err) }
+func IsExistErrnoForTest(err error) bool        { return isExistErrno(err) }
+func IsRenameUnsupportedForTest(err error) bool { return isRenameUnsupported(err) }
+func IsEXDEVForTest(err error) bool             { return isEXDEV(err) }
 
 // ErrnoStringForTest exposes errnoString.
 func ErrnoStringForTest(err error) string { return errnoString(err) }

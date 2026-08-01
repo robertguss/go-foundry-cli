@@ -169,11 +169,14 @@ func TestWriteFreeVerboseDiagnostics(t *testing.T) {
 		{"invalid-bad-name.toml", "spec.invalid_field"},
 		{"invalid-bad-profile.toml", "resolve.unknown_profile"},
 	} {
-		path := filepath.Join(examples, tc.file)
-		res := runFoundry(t, nil, "validate", "--spec", path)
-		logProc(log, "invalid_"+tc.file, res, diagnostic.ExitUsage)
-		log.Assert("id_"+tc.file, strings.Contains(res.Stderr, tc.id), true, res.Stderr)
-		log.NoteID(tc.id)
+		tc := tc
+		t.Run(tc.file, func(t *testing.T) {
+			path := filepath.Join(examples, tc.file)
+			res := runFoundry(t, nil, "validate", "--spec", path)
+			logProc(log, "invalid_"+tc.file, res, diagnostic.ExitUsage)
+			log.Assert("id_"+tc.file, strings.Contains(res.Stderr, tc.id), true, res.Stderr)
+			log.NoteID(tc.id)
+		})
 	}
 	log.PhaseEnd("examples_invalids", testutil.OutcomeOK)
 

@@ -220,6 +220,7 @@ func TestDoubleGenerationTUIByteEquality(t *testing.T) {
 
 // TestDoubleGenerationTUIRealGenerate two full generate transactions (REQ-010).
 func TestDoubleGenerationTUIRealGenerate(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	goBin := pinnedGoBinary(t)
 	if goBin == "" {
@@ -263,6 +264,7 @@ func TestDoubleGenerationTUIRealGenerate(t *testing.T) {
 
 // TestGenerateSmokeTUICompileTest generates once and runs go test.
 func TestGenerateSmokeTUICompileTest(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	goBin := pinnedGoBinary(t)
 	if goBin == "" {

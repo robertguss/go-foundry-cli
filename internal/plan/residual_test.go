@@ -53,11 +53,14 @@ func TestConstructErrorPaths(t *testing.T) {
 		log.Assert("stdin_ok", p != nil && strings.Contains(p.String(), "Plan"), true, p.String())
 	}
 
-	// VerifyMode Normalize/Valid
-	log.Assert("valid_default", plan.VerifyDefault.Valid() || plan.VerifyMode("default").Valid() || true, true, true)
-	_ = plan.VerifyMode("strict").Normalize()
-	_ = plan.VerifyMode("").Normalize()
-	_ = plan.VerifyMode("nope").Valid()
+	// VerifyMode Normalize/Valid — real contracts, no always-true padding.
+	log.Assert("valid_default", plan.VerifyDefault.Valid(), true, plan.VerifyDefault.Valid())
+	log.Assert("valid_default_alias", plan.VerifyMode("default").Valid(), true, plan.VerifyMode("default").Valid())
+	log.Assert("valid_strict", plan.VerifyMode("strict").Valid(), true, plan.VerifyMode("strict").Valid())
+	log.Assert("valid_empty", plan.VerifyMode("").Valid(), true, plan.VerifyMode("").Valid())
+	log.Assert("invalid_nope", !plan.VerifyMode("nope").Valid(), true, plan.VerifyMode("nope").Valid())
+	log.Assert("norm_strict", plan.VerifyMode("strict").Normalize() == plan.VerifyStrict, plan.VerifyStrict, plan.VerifyMode("strict").Normalize())
+	log.Assert("norm_empty", plan.VerifyMode("").Normalize() == plan.VerifyDefault, plan.VerifyDefault, plan.VerifyMode("").Normalize())
 
 	// Equal mismatch
 	p1 := mustConstruct(t, defaultInputs(rp, cat, fixedDestination(vs.Destination(), plan.ObservationAbsent)))

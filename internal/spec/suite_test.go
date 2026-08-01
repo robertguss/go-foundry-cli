@@ -299,12 +299,14 @@ schema = 1
 		log.PhaseEnd(tc.name, testutil.OutcomeOK)
 	}
 	log.Phase("compare")
+	allEqual := true
 	for i := 1; i < len(norms); i++ {
 		if !bytes.Equal(norms[0], norms[i]) {
+			allEqual = false
 			log.Fail("normalized_equal", "norm[0] != norm["+itoa(i)+"]")
 		}
 	}
-	log.Assert("all_equal", true, true, true)
+	log.Assert("all_equal", allEqual && len(norms) >= 3, true, len(norms))
 	log.PhaseEnd("compare", testutil.OutcomeOK)
 }
 

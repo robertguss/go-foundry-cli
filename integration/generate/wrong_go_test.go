@@ -18,6 +18,7 @@ import (
 // FOUNDRY_GO_BIN) so the probe never mutates the host toolchain
 // (beads go-foundry-cli-b0z / go-foundry-cli-n0y.1).
 func TestGenerateWrongGoVersionProductProbe(t *testing.T) {
+	skipIfShort(t)
 	if runtime.GOOS == "windows" {
 		t.Skip("product platforms are Linux and macOS; Windows is compile hygiene only")
 	}

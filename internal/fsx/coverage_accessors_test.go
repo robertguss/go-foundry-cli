@@ -729,7 +729,8 @@ func TestBegin_StageCreateFailure(t *testing.T) {
 func TestChildExists_BadNames(t *testing.T) {
 	log, tl, _ := newBridge(t)
 	parent, _ := arrangeParent(t, log, "child-bad")
-	for _, name := range []string{"", ".", "..", "a/b"} {
+	badNames := []string{"", ".", "..", "a/b"}
+	for _, name := range badNames {
 		exists, err := parent.ChildExists(name)
 		if err == nil || exists {
 			t.Fatalf("ChildExists(%q) exists=%v err=%v", name, exists, err)
@@ -737,8 +738,9 @@ func TestChildExists_BadNames(t *testing.T) {
 		requireID(t, err, diagnostic.IDFSUnsafePath)
 		_, _, err = parent.ChildLookup(name)
 		requireID(t, err, diagnostic.IDFSUnsafePath)
+		tl.Assert("bad_name:"+name, err != nil, true, err != nil)
 	}
-	tl.Assert("bad_names", true, true, true)
+	tl.Assert("bad_names_count", len(badNames) == 4, 4, len(badNames))
 }
 
 // TestClassifyDestination_Other covers non-file/dir/symlink (fifo) → ClassOther.
@@ -849,13 +851,18 @@ func TestMkdirAll_FileInPath(t *testing.T) {
 	if err := os.Rename(filepath.Join(parentDir, name), filepath.Join(parentDir, name+".gone")); err != nil {
 		t.Fatal(err)
 	}
-	if err := w.MkdirAll("after-swap", "0755"); err == nil {
+	errAfterAll := w.MkdirAll("after-swap", "0755")
+	if errAfterAll == nil {
 		t.Fatal("mkdirall after identity break")
 	}
-	if err := w.Mkdir("after-swap2", "0755"); err == nil {
+	errAfterMkdir := w.Mkdir("after-swap2", "0755")
+	if errAfterMkdir == nil {
 		t.Fatal("mkdir after identity break")
 	}
-	tl.Assert("file_in_path", true, true, true)
+	// File-in-path path already asserted via requireID; identity break must also fail.
+	tl.Assert("file_in_path_err", err != nil, true, err)
+	tl.Assert("after_swap_mkdirall", errAfterAll != nil, true, errAfterAll)
+	tl.Assert("after_swap_mkdir", errAfterMkdir != nil, true, errAfterMkdir)
 }
 
 // TestCommitResult_ReportEmptyStagePath covers Report StagePath fallback + fe rem.

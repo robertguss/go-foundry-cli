@@ -231,17 +231,23 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Race (preflighted)
+      # linux-race is fail-closed on ubuntu-latest (ipk.11): soft-skip is not
+      # allowed when the job already pins CGO_ENABLED=1 on a full Ubuntu image
+      # with a working C toolchain. Preflight failure must fail the job so a
+      # required PR race check cannot go green without running -race.
+      - name: Race (preflighted, fail-closed)
         run: |
           set -euo pipefail
           if ! go env CGO_ENABLED | grep -qx 1; then
-            echo "race: CGO_ENABLED!=1 after export; skipping with notice"
-            exit 0
+            echo "race: CGO_ENABLED!=1 after export on ubuntu-latest; fail-closed (ipk.11)" >&2
+            exit 1
           fi
           if ! go test -c -race -o /dev/null ./internal/catalog/ >/dev/null 2>&1; then
-            echo "race: compiler/preflight failed (missing C toolchain or unsupported); skipping with notice"
-            exit 0
+            echo "race: compiler/preflight failed on ubuntu-latest; fail-closed (install build-essential / fix CGO)" >&2
+            go test -c -race -o /dev/null ./internal/catalog/ || true
+            exit 1
           fi
+          echo "race_ran=true" >> "$GITHUB_STEP_SUMMARY"
           go test -count=1 -race ./...
 
   # REQ-222 — catalog-digest check against the tree (embed == disk catalog/).

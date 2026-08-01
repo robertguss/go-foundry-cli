@@ -41,6 +41,7 @@ init = false
 // coverage: process-tree ids, plan_sha256, commit outcome, go.mod/.git
 // presence, generated go test, REQ-133 scan.
 func TestMatrixSuccessTUIVerifyGit(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("matrix_success_tui")
 
@@ -146,6 +147,7 @@ func TestMatrixSuccessTUIVerifyGit(t *testing.T) {
 // equal digests + plan_sha256 (REQ-010, TUI companion to
 // TestMatrixDoubleGeneration; bead go-foundry-cli-wet.3.2).
 func TestMatrixDoubleGenerationTUI(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("double_generation_tui")
 

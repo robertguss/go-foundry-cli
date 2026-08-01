@@ -518,7 +518,7 @@ func firstNonEmpty(vals ...string) string {
 func privateParent(t *testing.T) string {
 	t.Helper()
 	// Prefer sticky /tmp (always admitted) then nest a 0700 child.
-	dir, err := os.MkdirTemp("/tmp", "foundry-fix-")
+	dir, err := os.MkdirTemp(stickyTempBase(), "foundry-fix-")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}
@@ -726,4 +726,17 @@ func goTestClean(t *testing.T, dir, goBin string) {
 
 func itoa(n int) string {
 	return fmt.Sprintf("%d", n)
+}
+
+// stickyTempBase returns a directory suitable for custody-private parents.
+// On Unix prefer sticky /tmp when present (fsx §31.3 realism); elsewhere
+// use os.TempDir so windows-unit hygiene can compile and run without
+// hardcoded /tmp failures (go-foundry-cli-ipk.6).
+func stickyTempBase() string {
+	if runtime.GOOS != "windows" {
+		if st, err := os.Stat("/tmp"); err == nil && st.IsDir() {
+			return "/tmp"
+		}
+	}
+	return os.TempDir()
 }

@@ -37,11 +37,10 @@ func TestProfileAdmissionDocHeadings(t *testing.T) {
 	log.Phase("assert_headings")
 	var missingHeadings []string
 	for _, h := range archtest.RequiredProfileAdmissionHeadings {
-		if !linePresent(body, h) {
+		present := linePresent(body, h)
+		log.Assert("heading:"+sanitize(h), present, true, present)
+		if !present {
 			missingHeadings = append(missingHeadings, h)
-			log.Assert("heading:"+sanitize(h), false, true, false)
-		} else {
-			log.Assert("heading:"+sanitize(h), true, true, true)
 		}
 	}
 	if len(missingHeadings) > 0 {

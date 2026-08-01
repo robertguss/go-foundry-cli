@@ -30,15 +30,49 @@ Implementation authority:
 
 ### Build tags
 
-| Tag           | Purpose                                                           |
-| ------------- | ----------------------------------------------------------------- |
-| `integration` | Optional heavier integration tests (when introduced)              |
-| `hostile`     | Hostile FS/env suites that may need special mounts                |
-| `perf`        | Optional microbenchmarks only — **not** absolute Section 49 gates |
-| `race`        | Helpers only meaningful under `-race`                             |
+| Tag           | Used in `//go:build` today? | Purpose |
+| ------------- | --------------------------- | ------- |
+| `hostile`     | Yes (`integration/hostile/fsx`, `internal/fsx` hostile cases) | Hostile FS mounts / ENOSPC probes; `make hostile` |
+| `unix`        | Yes (fsx, verify, toolrun, sentinel, gitinit, …) | Unix-only product paths |
+| `tui_pty`     | Yes (`integration/tui/pty_test.go`) | Scripted PTY TUI; `make product-e2e` |
+| `foundrydev`  | Yes (`internal/catalog` load-dir surface) | Dev-only catalog directory load |
+| `integration` | **No** | Not applied: heavy generate/dogfood stay default (ipk.4 decision A). Do not document as active. |
+| `perf`        | **No** | Benchmarks use `go test -bench`, not a build tag. |
+| `race`        | **No** | Race uses `go test -race` / `CGO_ENABLED=1`, not a build tag. |
 
 Default `go test ./...` must stay green without extra tags. Product builds use
 `CGO_ENABLED=0`; race is the sole CGO exception (Section 44.3).
+
+### Default-suite decision: generate / dogfood e2e (ipk.4)
+
+**Decision A (2026-08-01):** Heavy real-generate paths stay in the **default**
+`go test ./...` suite — **not** behind `//go:build integration`.
+
+| Package / path | Default `./...`? | Notes |
+| -------------- | ---------------- | ----- |
+| `integration/generate` | Yes | Multi-minute; CI also has dedicated `*-generate-e2e` with retries/artifacts |
+| `integration/dogfood` | Yes | CI golden-matrix dogfood slice re-runs with retries for isolation |
+| `integration/fixtures` (incl. real-generate cells) | Yes | Prefer `-short` skip on heavy cells (ipk.5) |
+| `integration/tui` (non-PTY) | Yes | debug-log matrix already honors `-short` |
+| `integration/tui` (`tui_pty`) | No | Requires `-tags=tui_pty`; product-e2e only |
+| `integration/hostile/fsx` | No | `-tags=hostile` only |
+
+**Why A (not B):** Agent/CI fast loops already use `./internal/...` + write-free;
+full `./...` is the honesty bar that product generate still works. Option B
+(tag everything `integration` and shrink unit CI) was rejected for this audit
+to avoid silent e2e drops and large CI/Makefile churn. Dedicated CI jobs that
+re-run generate/dogfood are intentional isolation (artifacts, OS matrix,
+retries), not a license to remove them from default.
+
+**Budgets (honest):**
+
+| Path | Command | Budget |
+| ---- | ------- | ------ |
+| Fast agent | `go test -count=1 ./internal/...` + write-free | seconds–low minutes |
+| Full default | `go test -count=1 ./...` | multi-minute (includes generate/dogfood) |
+| Short full | `go test -short -count=1 ./...` | skips heavy untagged e2e cells (ipk.5) |
+| Medium generate | `go test -count=1 -timeout 15m ./integration/generate/` | ≤15m |
+| Product E2E | `make product-e2e` | ~15–40m warm; **not** a CI job |
 
 ### Default-suite policy: hostile fsx & sentinel (`wet.4.6`)
 
@@ -68,6 +102,41 @@ Given that split:
   [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml); the `unit`
   job's `go test -count=1 ./...` on `ubuntu-latest`/`macos-latest` already
   covers sentinel/e1-e5 as part of the default suite on both platforms.
+
+## export_test / white-box policy (ipk.9)
+
+`export_test.go` and `*ForTest` helpers exist only for **behavior injection**
+or **classification seams** needed by real scenario tests (pipeline hosts,
+stream classify, stage FDs). Rules:
+
+| Prefer | Avoid |
+| ------ | ----- |
+| Public APIs and package-local white-box tests (`package foo`) | Cross-package reflect/unsafe on unexported fields |
+| `toolrun.NewStepResultForTest` (or similar named test constructors) | Residual coverage unlockers that only hit lines without contract asserts |
+| Deleting a `*ForTest` when public tests already cover the branch | Growing export surface for line floors alone |
+
+## Residual and coverage-chasing tests (ipk.3)
+
+Files named `*residual*_test.go` or `*coverage*_test.go` under `internal/` /
+`cmd/` are **quarantined inventory**, not a preferred place for new tests.
+
+| Rule | Detail |
+| ---- | ------ |
+| Prefer public contracts | New behavior is covered by suite/scenario/property/golden tests that exercise exported APIs and real inputs. |
+| No pure line-chasing | Do not add residual/coverage tests whose only job is to touch branches via `*ForTest` / `export_test` without a failing assertion on a contract. |
+| Allowlist growth gate | Every residual/coverage file path must appear in `archtest.ResidualCoverageAllowlist` with a short rationale. `TestResidualCoverageInventory` fails if a new file appears or an allowlisted file is deleted without updating the map. |
+| Rewrite or delete | When cleaning: rewrite padding into real contract asserts, or delete the test if package floors still hold via public scenarios. |
+| Coverage floors | CI total ≥86% and package floors (see CI table) must remain met by **real** behavior tests — residual files may help, but are not license to invent always-true asserts (see ipk.2). |
+
+Inventory (2026-08-01 audit): ~4k LOC across catalog/cli/diagnostic/fsx/plan/
+render/report/resolve/spec/testutil/verify/version residual and coverage
+files, plus `export_test.go` surfaces in cli/fsx/render/verify (reduced
+separately under ipk.9).
+
+```bash
+# Gate runs as part of archtest (default suite)
+go test -count=1 ./internal/archtest -run TestResidualCoverageInventory
+```
 
 ## Step logger (`internal/testutil`)
 
@@ -168,7 +237,7 @@ Never set `UPDATE_GOLDEN` in CI; always set `CI=true` (REQ-219).
 | `unit` | ubuntu + macos | `gofmt`, `go mod verify`, `go vet`, `go test -count=1 ./...`, property tests `-count=10`, Staticcheck |
 | `windows-unit` | windows-latest | **Hard gate** for compile/vet hygiene only — not a product-support claim. Product platforms are **Linux + macOS**. Unix-only tests are build-tagged out. |
 | `coverage` | ubuntu | Total ≥86%, `cmd/foundry` ≥50% (honest floor; main via `testscript.Main`), plus package floors: generate/fsx/plan ≥80%, cli ≥85%, resolve ≥90% |
-| `race` | ubuntu | `CGO_ENABLED=1 go test -race` after compiler preflight |
+| `race` | ubuntu | `CGO_ENABLED=1 go test -race` after compiler preflight; **fail-closed** if preflight fails (ipk.11 — no soft-skip green on ubuntu-latest) |
 | `catalog-digest` | ubuntu | Embedded catalog digest matches on-disk `catalog/` |
 | `golden-matrix` | ubuntu | Plan/render/CLI goldens + dogfood slices; refuses golden updates |
 | `sentinel` / `hostile-fsx` | ubuntu | REQ-214 / REQ-213 permanent hostile suites |
@@ -180,10 +249,31 @@ Additional workflows (not all PR-required):
 | -------- | ---- |
 | `bench-regression.yml` | Microbench vs `docs/evidence/perf/microbench-baseline.json` (PR) |
 | `perf-regression.yml` / `perf-baselines.yml` | Warm generate p50 gate / weekly capture |
-| `flaky.yml` | Non-blocking flake detector (`-count=5` on long suites) |
+| `flaky.yml` | Flake detector (`-count=5`); continue-on-error while baseline stabilizes — see flake policy below |
 | `strict.yml` | Weekly: govulncheck, bounded fuzz, full hostile |
 | `darwin-evidence.yml` | macOS E1 APFS + E3 race harnesses |
 | `docs-validate.yml` / `lint-testscripts.yml` | Docs recipes + testscript lint |
+
+### Flake policy: retries and flaky detection (ipk.17)
+
+| Mechanism | Policy |
+| --------- | ------ |
+| `flaky.yml` | Still `continue-on-error: true` while the suite baseline stabilizes. Always uploads `flaky-detection-report` artifact (JSON + summary). |
+| When flaky detector flags a test | **Required:** open a bead (`bd create`) naming the package/test and link the artifact run URL in the description. Do not ignore intermittent failures. |
+| CI generate-e2e / dogfood retries (3 attempts) | Retries are for throughput on long suites. **When attempt > 1 succeeds after a failure:** the job must keep uploaded artifacts; file a bead if the same test retries twice in 7 days. Prefer fixing root cause over raising retry counts. |
+| Race on flaky sample | Optional: run flaky detector with `-race` on `toolrun`/`generate`/`plan`/`resolve` locally when investigating concurrency flakes. |
+| Goal | Drive retries toward reporting-only once flake rate is near zero; never use retries as a substitute for fixing races/timeouts. |
+
+### Intentional CI gaps: product-e2e and `tui_pty` (ipk.18)
+
+| Surface | In PR CI? | Where it runs | Evidence / DoD |
+| ------- | --------- | ------------- | -------------- |
+| `make product-e2e` | **No** | Local/agent only (Linux + macOS MBP) | [`product-e2e-plan.md`](product-e2e-plan.md), [`docs/evidence/product-e2e-macos.md`](../evidence/product-e2e-macos.md) |
+| `integration/tui` with `-tags=tui_pty` | **No** | Local/`make product-e2e` only | Same plan + PTY sections; never claimed green by unit/generate-e2e jobs |
+
+These gaps are **intentional** (long wall time, real PTY, host go1.26 toolchain).
+Do **not** treat green PR CI as proof that product-e2e or scripted TUI PTY
+passed. Phase-exit / release DoD must cite local or agent evidence paths above.
 
 **Product E2E** (`make product-e2e`) is **not** a CI job — local/agent only.
 See [`product-e2e-plan.md`](product-e2e-plan.md).
@@ -201,6 +291,7 @@ See [`product-e2e-plan.md`](product-e2e-plan.md).
 | Path | Command | When |
 | ---- | ------- | ---- |
 | **Fast** | `go test -count=1 ./internal/...` + `go test ./cmd/foundry -run TestWriteFree` | Default agent loop |
+| **Short full tree** | `go test -short -count=1 ./...` | Full module under `-short`: multi-minute generate/dogfood/real-generate fixture cells skip (ipk.5); pure unit + goldens still run |
 | **Medium** | `go test -count=1 ./integration/generate/ -timeout 15m` | Generate-path changes |
 | **Full product** | `make product-e2e` (~15–40 min warm) | Release bar / phase exit / inventory claims |
 | **Hostile** | `make hostile` / `make sentinel` | FS/env changes |

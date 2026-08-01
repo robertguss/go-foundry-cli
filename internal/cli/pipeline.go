@@ -467,7 +467,6 @@ func (r *root) generatePipelineHost(gitInit bool) PipelineHost {
 	return h
 }
 
-
 // captureHostEnv records Section 34.2 allowlist values for plan env maps.
 // Read-only getenv; no subprocess.
 func captureHostEnv() plan.HostEnv {

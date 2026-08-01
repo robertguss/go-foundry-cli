@@ -62,15 +62,24 @@ func (t *EffectTracker) Snapshot() (active, started, finished int) {
 }
 
 // WaitUntilIdle blocks until Active()==0 or timeout. Returns true if idle.
+// Uses NewTicker so testing/synctest can advance the fake clock when every
+// bubble goroutine is durably blocked (ipk.12 / ipk.15).
 func (t *EffectTracker) WaitUntilIdle(timeout time.Duration) bool {
+	if t.Active() == 0 {
+		return true
+	}
 	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
+	tick := time.NewTicker(5 * time.Millisecond)
+	defer tick.Stop()
+	for {
 		if t.Active() == 0 {
 			return true
 		}
-		time.Sleep(5 * time.Millisecond)
+		if !time.Now().Before(deadline) {
+			return t.Active() == 0
+		}
+		<-tick.C
 	}
-	return t.Active() == 0
 }
 
 // effectDoneMsg reports cooperative-effect completion to Update.
@@ -88,14 +97,17 @@ type effectErrorMsg struct {
 
 // CooperativeSleep is a long-running tea.Cmd that blocks only on ctx or timer.
 // It is the worked example for generated docs/ui-architecture.md (Section 18.7).
+// Uses NewTimer+Stop so cancelled paths do not leak timers (ipk.12).
 func CooperativeSleep(ctx context.Context, tracker *EffectTracker, name string, d time.Duration) tea.Cmd {
 	return func() tea.Msg {
 		tracker.Start(name)
 		defer tracker.Finish(name)
+		timer := time.NewTimer(d)
+		defer timer.Stop()
 		select {
 		case <-ctx.Done():
 			return effectDoneMsg{Name: name, Cancelled: true}
-		case <-time.After(d):
+		case <-timer.C:
 			return effectDoneMsg{Name: name, Cancelled: false}
 		}
 	}

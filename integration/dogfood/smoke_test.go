@@ -14,6 +14,7 @@ import (
 // TestDogfoodSmokeCLI generates foundry-smoke-cli on the real platform, runs
 // its tests, builds the binary, and exercises help/version (Section 52.1 step 1).
 func TestDogfoodSmokeCLI(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	goBin := pinnedGoBinary(t)
 	if goBin == "" {
@@ -158,6 +159,7 @@ func isNetworkRelated(msg string) bool {
 // require outbound network access to fetch the vulnerability DB; when that
 // fails for network reasons the test skips rather than failing (REQ-247).
 func TestDogfoodSmokeCLI_StrictVerify(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	goBin := pinnedGoBinary(t)
 	if goBin == "" {

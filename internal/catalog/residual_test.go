@@ -17,7 +17,7 @@ func TestCatalogStringAndNilAccessors(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := c.String()
-	log.Assert("string", strings.Contains(s, "catalog") || len(s) > 0, true, s)
+	log.Assert("string", strings.Contains(s, "catalog"), true, s)
 	log.Assert("digest", c.Digest() != "", true, c.Digest())
 	log.Assert("files", c.FileCount() > 0, true, c.FileCount())
 	log.Assert("lock", c.Lock() != nil, true, c.Lock() != nil)
@@ -34,7 +34,7 @@ func TestCatalogStringAndNilAccessors(t *testing.T) {
 	log.Assert("nil_manifest", !ok, true, ok)
 	_, err = n.Read("x")
 	log.Assert("nil_read", err != nil, true, err != nil)
-	log.Assert("nil_list", n.List() == nil || len(n.List()) == 0, true, n.List())
+	log.Assert("nil_list", n.List() == nil, true, n.List())
 	// DigestFS empty map path via empty FS if available
 	if d, err := catalog.DigestFS(fstest.MapFS{}); err == nil {
 		log.Assert("empty_digest", d != "", true, d)

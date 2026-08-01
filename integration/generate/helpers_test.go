@@ -63,7 +63,7 @@ func smokeSpec(t *testing.T) string {
 // privateParent creates a 0700 custody-safe directory under sticky /tmp.
 func privateParent(t *testing.T) string {
 	t.Helper()
-	dir, err := os.MkdirTemp("/tmp", "foundry-e2e-")
+	dir, err := os.MkdirTemp(stickyTempBase(), "foundry-e2e-")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}
@@ -619,4 +619,25 @@ func exitClass(code int) string {
 	default:
 		return fmt.Sprintf("exit_%d", code)
 	}
+}
+
+// skipIfShort skips multi-minute generate e2e under go test -short (ipk.5 / docs/dev/testing.md).
+func skipIfShort(t *testing.T) {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("short: multi-minute generate e2e; use go test without -short or make integration")
+	}
+}
+
+// stickyTempBase returns a directory suitable for custody-private parents.
+// On Unix prefer sticky /tmp when present (fsx §31.3 realism); elsewhere
+// use os.TempDir so windows-unit hygiene can compile and run without
+// hardcoded /tmp failures (go-foundry-cli-ipk.6).
+func stickyTempBase() string {
+	if runtime.GOOS != "windows" {
+		if st, err := os.Stat("/tmp"); err == nil && st.IsDir() {
+			return "/tmp"
+		}
+	}
+	return os.TempDir()
 }

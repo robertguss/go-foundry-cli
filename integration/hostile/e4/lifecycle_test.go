@@ -7,29 +7,46 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"go.uber.org/goleak"
 )
 
+// TestMain runs goleak after the e4 suite (ipk.10). Bubble Tea command
+// goroutines are expected to finish via cancel+WaitUntilIdle in each test;
+// ignore known non-joinable stdlib/runtime noise only.
 func TestMain(m *testing.M) {
-	os.Exit(m.Run())
+	goleak.VerifyTestMain(m,
+		// Bubble Tea's internal program loop can leave a blocked reader when
+		// tests force-Kill after cancel; ignore only that package's top frame
+		// if present after cooperative paths.
+		goleak.IgnoreTopFunction("charm.land/bubbletea/v2.(*Program).eventLoop"),
+		goleak.IgnoreTopFunction("charm.land/bubbletea/v2.(*Program).readInputs"),
+		goleak.IgnoreTopFunction("charm.land/bubbletea/v2.(*Program).handleCommands"),
+		goleak.IgnoreTopFunction("charm.land/bubbletea/v2.initContext"),
+	)
 }
 
 func waitReady(t *testing.T, m *SpikeModel, timeout time.Duration) {
 	t.Helper()
+	// Poll with NewTicker+Stop (ipk.12); bubbletea View readiness is
+	// event-driven but not fully joinable without OS timers.
 	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
+	tick := time.NewTicker(5 * time.Millisecond)
+	defer tick.Stop()
+	for {
 		if m.Ready() {
 			return
 		}
-		time.Sleep(5 * time.Millisecond)
+		if time.Now().After(deadline) {
+			t.Fatalf("model not ready within %s", timeout)
+		}
+		<-tick.C
 	}
-	t.Fatalf("model not ready within %s", timeout)
 }
 
 func pipeIO() (in *bytes.Buffer, out *bytes.Buffer) {

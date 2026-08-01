@@ -31,10 +31,12 @@ func TestNilFoundryErrorAccessors(t *testing.T) {
 	got, ok = diagnostic.AsFoundryError(errors.New("plain"))
 	log.Assert("as_plain", !ok, true, ok)
 
-	// Remediation fallback when empty after construct with unknown id
+	// Remediation fallback when empty after construct with unknown id:
+	// Remediation() returns RemediationFor(id), which is empty for unknown ids.
 	unk := diagnostic.New(diagnostic.Identifier("not.a.real.id"), "msg", diagnostic.Location{})
 	log.Assert("unk_exit", unk.ExitCode() == diagnostic.ExitFailure, true, unk.ExitCode())
-	log.Assert("unk_rem_empty_or_fallback", unk.Remediation() == "" || unk.Remediation() != "", true, unk.Remediation())
+	log.Assert("unk_rem_empty", unk.Remediation() == "", "", unk.Remediation())
+	log.Assert("unk_rem_registry", diagnostic.RemediationFor(diagnostic.Identifier("not.a.real.id")) == "", "", diagnostic.RemediationFor(diagnostic.Identifier("not.a.real.id")))
 
 	// Error() without location and without message branches
 	onlyID := diagnostic.New(diagnostic.IDInternalBug, "", diagnostic.Location{})
@@ -48,6 +50,7 @@ func TestNilFoundryErrorAccessors(t *testing.T) {
 }
 
 func TestLocationIsZeroEqual(t *testing.T) {
+	t.Parallel()
 	log := testutil.New(t)
 	log.Phase("location")
 

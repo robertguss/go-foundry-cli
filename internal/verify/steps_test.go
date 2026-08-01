@@ -76,7 +76,7 @@ func TestSteps_DefaultVsStrict_Table(t *testing.T) {
 
 	// External argv shapes (Appendix E).
 	cases := map[string][]string{
-		verify.StepGoModTidy:   {"go", "mod", "tidy"},
+		verify.StepGoModTidy:    {"go", "mod", "tidy"},
 		verify.CheckGoModVerify: {"go", "mod", "verify"},
 		verify.CheckGoTest: {
 			"go", "test", "-count=1", "-buildvcs=false", "-mod=readonly", "./...",

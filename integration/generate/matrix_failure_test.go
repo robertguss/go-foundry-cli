@@ -21,6 +21,7 @@ import (
 
 // TestMatrixPreExistingDestination: exit 2, no overwrite, logs name cause.
 func TestMatrixPreExistingDestination(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("preexisting_dest")
 
@@ -73,6 +74,7 @@ func TestMatrixPreExistingDestination(t *testing.T) {
 
 // TestMatrixInjectedMidStageFailure: real create-stage then fail render → exit 1 + preserve.
 func TestMatrixInjectedMidStageFailure(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("mid_stage_fail")
 
@@ -166,6 +168,7 @@ func TestMatrixInjectedMidStageFailure(t *testing.T) {
 
 // TestMatrixCancelBeforeAfter covers REQ-036 cancel windows via context cancel.
 func TestMatrixCancelBeforeAfter(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("cancel_matrix")
 
@@ -282,6 +285,7 @@ func TestMatrixCancelBeforeAfter(t *testing.T) {
 
 // TestMatrixNetworkDisclosureBeforeStage asserts disclosure appears before create-stage.
 func TestMatrixNetworkDisclosureBeforeStage(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("network_disclosure")
 
@@ -321,6 +325,7 @@ func TestMatrixNetworkDisclosureBeforeStage(t *testing.T) {
 
 // TestMatrixQuietAndProgressNames covers REQ-155 stable names + quiet matrix.
 func TestMatrixQuietAndProgressNames(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("quiet_progress")
 
@@ -403,6 +408,7 @@ func TestMatrixQuietAndProgressNames(t *testing.T) {
 // Post-commit: failWriter after many successful progress writes → exit 0 absorbed
 // with destination present (commit dominates).
 func TestMatrixStreamFailurePrePost(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("stream_failure")
 
@@ -476,10 +482,11 @@ func TestMatrixStreamFailurePrePost(t *testing.T) {
 		tl.Step("exit", testutil.OutcomeInfo, exitClass(res.Code))
 		// Post-commit report/stream failure absorbed → exit 0; destination present.
 		tl.Assert("exit_0", res.Code == 0, 0, res.Code)
-		if _, err := os.Stat(filepath.Join(dest, "go.mod")); err != nil {
-			tl.Fail("dest_missing", err.Error())
+		gomodStat, gomodErr := os.Stat(filepath.Join(dest, "go.mod"))
+		if gomodErr != nil {
+			tl.Fail("dest_missing", gomodErr.Error())
 		} else {
-			tl.Assert("dest_ok", true, true, true)
+			tl.Assert("dest_ok", gomodErr == nil && !gomodStat.IsDir(), true, gomodStat.Name())
 		}
 		tl.Step("post_commit_absorbed", testutil.OutcomeOK, "exit=0 committed dominates")
 		art := failureFromProc("stream_post", string(generate.StageReport), "post_commit_stream_absorbed", res, p.PlanSHA256(), dest)

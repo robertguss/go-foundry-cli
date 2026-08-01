@@ -270,7 +270,7 @@ func TestTemplateJoinEdges(t *testing.T) {
 	}
 
 	// Empty parts.
-	got, err = render.TemplateJoinForTest(",", )
+	got, err = render.TemplateJoinForTest(",")
 	if err != nil {
 		log.Fail("empty", err.Error())
 	}
@@ -365,19 +365,19 @@ func TestGomodResidualEdges(t *testing.T) {
 
 	// isExactVersion residual arms.
 	exactCases := map[string]bool{
-		"":           false,
-		"latest":     false,
-		"LATEST":     false,
-		"master":     false,
-		"main":       false,
-		"head":       false,
-		"tip":        false,
-		"v1.0.0":     true,
-		">=v1.0.0":   false,
-		"~v1.0.0":    false,
-		"^v1.0.0":    false,
-		"*":          false,
-		"v1.0.0 x":   false,
+		"":                    false,
+		"latest":              false,
+		"LATEST":              false,
+		"master":              false,
+		"main":                false,
+		"head":                false,
+		"tip":                 false,
+		"v1.0.0":              true,
+		">=v1.0.0":            false,
+		"~v1.0.0":             false,
+		"^v1.0.0":             false,
+		"*":                   false,
+		"v1.0.0 x":            false,
 		"v1.2.3+incompatible": true,
 	}
 	for v, want := range exactCases {
@@ -519,7 +519,6 @@ func TestPathAndSourceUnsafeEdges(t *testing.T) {
 	log.Assert("src_dotdot", render.SourcePathUnsafeForTest("a/../b") != "", true, render.SourcePathUnsafeForTest("a/../b"))
 	log.Assert("src_empty_seg", render.SourcePathUnsafeForTest("a//b") != "", true, render.SourcePathUnsafeForTest("a//b"))
 	log.Assert("src_ok", render.SourcePathUnsafeForTest("core/files/x") == "", "", render.SourcePathUnsafeForTest("core/files/x"))
-
 
 	// MemoryWriter nil WriteFile + empty path + duplicate
 	var nw *render.MemoryWriter

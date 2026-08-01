@@ -19,6 +19,7 @@ import (
 // must fail deterministically without overwriting the committed destination
 // (bead go-foundry-cli-wet.3.5).
 func TestGenerateConcurrentDestinationConflict(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("concurrent_dest_conflict")
 
@@ -75,6 +76,7 @@ func TestGenerateConcurrentDestinationConflict(t *testing.T) {
 // fs.destination_exists, proving the mutation is harmless but overwrite is
 // still forbidden (bead go-foundry-cli-wet.3.5).
 func TestGenerateSpecMutationDetected(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("spec_mutation_detected")
 
@@ -121,6 +123,7 @@ func TestGenerateSpecMutationDetected(t *testing.T) {
 // equal name) — all must succeed with no stage debris — plus one concurrent
 // conflict against an already-claimed basename (bead go-foundry-cli-n0y.6).
 func TestGenerateConcurrentSameParentDistinctBasenames(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("concurrent_same_parent_distinct")
 

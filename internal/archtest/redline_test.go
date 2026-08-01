@@ -350,12 +350,14 @@ func TestSection58WindowsNegationAllowed(t *testing.T) {
 	log.PhaseEnd("act", testutil.OutcomeOK)
 
 	log.Phase("assert")
+	var windowsHits int
 	for _, v := range vs {
 		if v.ID == "RL-58-WINDOWS" {
+			windowsHits++
 			log.Fail("unexpected_windows", v.String())
 		}
 	}
-	log.Assert("no_windows_on_negation", true, true, true)
+	log.Assert("no_windows_on_negation", windowsHits == 0, 0, windowsHits)
 	log.PhaseEnd("assert", testutil.OutcomeOK)
 }
 
@@ -382,12 +384,14 @@ func TestSection58TestdataAllowlisted(t *testing.T) {
 	log.PhaseEnd("act", testutil.OutcomeOK)
 
 	log.Phase("assert")
+	var offlineHits int
 	for _, v := range vs {
 		if v.ID == "RL-58-OFFLINE" {
+			offlineHits++
 			log.Fail("testdata_not_skipped", v.String())
 		}
 	}
-	log.Assert("testdata_allowlisted", true, true, true)
+	log.Assert("testdata_allowlisted", offlineHits == 0, 0, offlineHits)
 	log.PhaseEnd("assert", testutil.OutcomeOK)
 }
 

@@ -28,7 +28,7 @@ func repoRoot(t *testing.T) string {
 // privateParent creates a 0700 custody-safe directory under sticky /tmp.
 func privateParent(t *testing.T) string {
 	t.Helper()
-	dir, err := os.MkdirTemp("/tmp", "foundry-tui-")
+	dir, err := os.MkdirTemp(stickyTempBase(), "foundry-tui-")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}
@@ -147,4 +147,17 @@ func itoa(n int) string {
 		n /= 10
 	}
 	return string(b[i:])
+}
+
+// stickyTempBase returns a directory suitable for custody-private parents.
+// On Unix prefer sticky /tmp when present (fsx §31.3 realism); elsewhere
+// use os.TempDir so windows-unit hygiene can compile and run without
+// hardcoded /tmp failures (go-foundry-cli-ipk.6).
+func stickyTempBase() string {
+	if runtime.GOOS != "windows" {
+		if st, err := os.Stat("/tmp"); err == nil && st.IsDir() {
+			return "/tmp"
+		}
+	}
+	return os.TempDir()
 }

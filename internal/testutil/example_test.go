@@ -1,6 +1,7 @@
 package testutil_test
 
 import (
+	"bytes"
 	"path/filepath"
 	"testing"
 
@@ -38,6 +39,7 @@ func TestExampleStepLog(t *testing.T) {
 	}
 	// Always compare against checked-in golden under this package.
 	testutil.CompareGolden(t, golden, planJSON)
-	log.Assert("plan_ok_field", true, true, true)
+	log.Assert("plan_ok_field", bytes.Contains(planJSON, []byte(`"ok":true`)), true, string(planJSON))
+	log.Assert("plan_schema", bytes.Contains(planJSON, []byte(`"schema":1`)), true, string(planJSON))
 	log.PhaseEnd("assert", testutil.OutcomeOK)
 }

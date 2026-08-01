@@ -22,6 +22,7 @@ import (
 //
 // Asserts commit, plan_sha256, process-tree ids, digests, go test, REQ-133 scan.
 func TestMatrixSuccessVerifyGit(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("matrix_success")
 
@@ -138,6 +139,7 @@ func TestMatrixSuccessVerifyGit(t *testing.T) {
 
 // TestMatrixSmokeCLI is the dogfood-adjacent fixture cell (soft-related to vu8).
 func TestMatrixSmokeCLI(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("smoke_cli")
 	parent := privateParent(t)
@@ -173,6 +175,7 @@ func TestMatrixSmokeCLI(t *testing.T) {
 
 // TestMatrixDoubleGeneration proves two successive generates → equal digests + plan_sha256 (REQ-010).
 func TestMatrixDoubleGeneration(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("double_generation")
 
@@ -210,6 +213,7 @@ func TestMatrixDoubleGeneration(t *testing.T) {
 
 // TestMatrixProcessTreeFakeRunner locks FakePlanRunner observations to plan external_steps.
 func TestMatrixProcessTreeFakeRunner(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("process_tree_fake")
 
@@ -258,6 +262,7 @@ func TestMatrixProcessTreeFakeRunner(t *testing.T) {
 
 // TestMatrixPlanGenerateEqualitySmoke re-checks plan_sha256 equality (full property: j8h.4).
 func TestMatrixPlanGenerateEqualitySmoke(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	log.Phase("plan_generate_eq")
 	parent := privateParent(t)

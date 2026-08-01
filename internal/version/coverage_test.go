@@ -10,6 +10,7 @@ import (
 )
 
 func TestReadShapeAndWithCatalog(t *testing.T) {
+	t.Parallel()
 	log := testutil.New(t)
 	log.Phase("read_shape")
 

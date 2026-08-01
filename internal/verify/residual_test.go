@@ -188,12 +188,8 @@ func TestPathSetOnlyStepsAndToolFailed(t *testing.T) {
 	opts.OnlySteps = []string{verify.CheckModuleMutation, verify.CheckGofmt, verify.CheckFinalConformance}
 	opts.Logger = nil
 	res := verify.Run(context.Background(), fake, opts)
-	if !res.OK() {
-		log.Fail("only_ok", errString(res.Err()))
-	} else {
-		log.Assert("only_ok", true, true, true)
-		log.Assert("frozen", res.Frozen, true, res.Frozen)
-	}
+	log.Assert("only_ok", res.OK(), true, errString(res.Err()))
+	log.Assert("frozen", res.Frozen, true, res.Frozen)
 	ids := fake.ObservedStepIDs()
 	log.Assert("no_externals", len(ids) == 0, 0, ids)
 	log.Step("only_steps", testutil.OutcomeOK, res.LogDetail())

@@ -34,8 +34,8 @@ func TestTUILifecycleOwnerMatrix(t *testing.T) {
 	}
 
 	cases := []struct {
-		path   string
-		wants  []string
+		path    string
+		wants   []string
 		forbids []string
 	}{
 		{
@@ -73,84 +73,87 @@ func TestTUILifecycleOwnerMatrix(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		var srcRel string
-		for _, f := range tui.Files {
-			if f.Path == tc.path {
-				srcRel = filepath.ToSlash(filepath.Join(tui.UnitDir, f.Source))
-				break
-			}
-		}
-		if srcRel == "" {
-			log.Fail("missing_"+tc.path, "not in manifest")
-		}
-		raw, err := c.Read(srcRel)
-		if err != nil {
-			log.Fail("read_"+tc.path, err.Error())
-		}
-		body := string(raw)
-		// Render if template.
-		if strings.HasSuffix(srcRel, ".tmpl") {
-			out, err := render.ExecuteTemplate(srcRel, raw, data, strings.TrimPrefix(tc.path, "cmd/{{binary}}/"))
-			if err != nil {
-				// main.go needs out path ending .go for format
-				outPath := "main.go"
-				if strings.Contains(tc.path, "app.go") {
-					outPath = "app.go"
+		tc := tc
+		t.Run(sanitizeName(tc.path), func(t *testing.T) {
+			var srcRel string
+			for _, f := range tui.Files {
+				if f.Path == tc.path {
+					srcRel = filepath.ToSlash(filepath.Join(tui.UnitDir, f.Source))
+					break
 				}
-				out, err = render.ExecuteTemplate(srcRel, raw, data, outPath)
 			}
+			if srcRel == "" {
+				log.Fail("missing_"+tc.path, "not in manifest")
+			}
+			raw, err := c.Read(srcRel)
 			if err != nil {
-				log.Fail("render_"+tc.path, err.Error())
+				log.Fail("read_"+tc.path, err.Error())
 			}
-			body = string(out)
-		}
-		log.Phase("file_" + sanitizeName(tc.path))
-		for _, w := range tc.wants {
-			present := strings.Contains(body, w)
-			log.Assert("want_"+sanitizeName(w), present, true, present)
-		}
-		for _, f := range tc.forbids {
-			// signal.Notify( without NotifyContext
-			if f == "signal.Notify(" {
-				// Allow NotifyContext; forbid bare Notify( for signals.
-				if strings.Contains(body, "signal.Notify(") && !strings.Contains(body, "signal.NotifyContext") {
-					log.Fail("forbidden_signal_notify", tc.path)
-				}
-				// Also reject signal.Notify( that is not NotifyContext
-				for _, line := range strings.Split(body, "\n") {
-					if strings.Contains(line, "signal.Notify(") && !strings.Contains(line, "NotifyContext") {
-						log.Fail("forbidden_signal_notify_line", line)
+			body := string(raw)
+			// Render if template.
+			if strings.HasSuffix(srcRel, ".tmpl") {
+				out, err := render.ExecuteTemplate(srcRel, raw, data, strings.TrimPrefix(tc.path, "cmd/{{binary}}/"))
+				if err != nil {
+					// main.go needs out path ending .go for format
+					outPath := "main.go"
+					if strings.Contains(tc.path, "app.go") {
+						outPath = "app.go"
 					}
+					out, err = render.ExecuteTemplate(srcRel, raw, data, outPath)
 				}
-				continue
+				if err != nil {
+					log.Fail("render_"+tc.path, err.Error())
+				}
+				body = string(out)
 			}
-			present := strings.Contains(body, f)
-			if present {
-				log.Fail("forbidden_"+sanitizeName(f), tc.path)
+			log.Phase("file_" + sanitizeName(tc.path))
+			for _, w := range tc.wants {
+				present := strings.Contains(body, w)
+				log.Assert("want_"+sanitizeName(w), present, true, present)
 			}
-			log.Assert("forbid_"+sanitizeName(f), !present, true, !present)
-		}
-		// AST: WithoutCatchPanics must not be called in app.go
-		if strings.Contains(tc.path, "app.go") {
-			fset := token.NewFileSet()
-			f, err := parser.ParseFile(fset, "app.go", body, 0)
-			if err != nil {
-				log.Fail("parse_app", err.Error())
+			for _, f := range tc.forbids {
+				// signal.Notify( without NotifyContext
+				if f == "signal.Notify(" {
+					// Allow NotifyContext; forbid bare Notify( for signals.
+					if strings.Contains(body, "signal.Notify(") && !strings.Contains(body, "signal.NotifyContext") {
+						log.Fail("forbidden_signal_notify", tc.path)
+					}
+					// Also reject signal.Notify( that is not NotifyContext
+					for _, line := range strings.Split(body, "\n") {
+						if strings.Contains(line, "signal.Notify(") && !strings.Contains(line, "NotifyContext") {
+							log.Fail("forbidden_signal_notify_line", line)
+						}
+					}
+					continue
+				}
+				present := strings.Contains(body, f)
+				if present {
+					log.Fail("forbidden_"+sanitizeName(f), tc.path)
+				}
+				log.Assert("forbid_"+sanitizeName(f), !present, true, !present)
 			}
-			ast.Inspect(f, func(n ast.Node) bool {
-				call, ok := n.(*ast.CallExpr)
-				if !ok {
+			// AST: WithoutCatchPanics must not be called in app.go
+			if strings.Contains(tc.path, "app.go") {
+				fset := token.NewFileSet()
+				f, err := parser.ParseFile(fset, "app.go", body, 0)
+				if err != nil {
+					log.Fail("parse_app", err.Error())
+				}
+				ast.Inspect(f, func(n ast.Node) bool {
+					call, ok := n.(*ast.CallExpr)
+					if !ok {
+						return true
+					}
+					sel, ok := call.Fun.(*ast.SelectorExpr)
+					if ok && sel.Sel.Name == "WithoutCatchPanics" {
+						log.Fail("ast_without_catch", "WithoutCatchPanics call forbidden")
+					}
 					return true
-				}
-				sel, ok := call.Fun.(*ast.SelectorExpr)
-				if ok && sel.Sel.Name == "WithoutCatchPanics" {
-					log.Fail("ast_without_catch", "WithoutCatchPanics call forbidden")
-				}
-				return true
-			})
-			log.Step("ast_options", testutil.OutcomeOK, "WithoutCatchPanics=absent")
-		}
-		log.PhaseEnd("file_"+sanitizeName(tc.path), testutil.OutcomeOK)
+				})
+				log.Step("ast_options", testutil.OutcomeOK, "WithoutCatchPanics=absent")
+			}
+			log.PhaseEnd("file_"+sanitizeName(tc.path), testutil.OutcomeOK)
+		})
 	}
 	log.PhaseEnd("lifecycle_owner", testutil.OutcomeOK)
 }

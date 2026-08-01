@@ -30,6 +30,7 @@ type productCell struct {
 // go-foundry-cli-79a.5 / 79a.4). TUI interactive PTY remains under
 // integration/tui with -tags=tui_pty (79a.6).
 func TestDogfoodProductMatrix(t *testing.T) {
+	skipIfShort(t)
 	goBin := pinnedGoBinary(t)
 	if goBin == "" {
 		testutil.New(t).Skip("pinned go1.26.x toolchain not found on host")
@@ -207,6 +208,7 @@ profiles = ["distribution"]
 // real CLI (JSON envelope) so product-e2e does not rely only on testscript
 // (go-foundry-cli-79a.4). Full invalid catalog remains writefree validate_invalid.
 func TestDogfoodExamplesInvalidMatrix(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	// Pure validate path — no generate tools required.
 	var opts cli.Options

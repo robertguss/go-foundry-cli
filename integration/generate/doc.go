@@ -30,6 +30,6 @@
 //
 // CI: jobs linux-generate-e2e and macos-generate-e2e in .github/workflows/ci.yml.
 //
-//	go test -count=1 -timeout 10m ./integration/generate/
+//	go test -count=1 -timeout 15m ./integration/generate/
 //	FOUNDRY_GENERATE_E2E_ARTIFACT_DIR=artifacts/generate-e2e go test -v ./integration/generate/
 package generatee2e

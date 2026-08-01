@@ -227,7 +227,7 @@ func generateHostSetup(e *testscript.Env, repo, tmpPrefix string) error {
 	if err := writeFreeSetup(e, repo); err != nil {
 		return err
 	}
-	genRoot, err := os.MkdirTemp("/tmp", tmpPrefix)
+	genRoot, err := os.MkdirTemp(stickyTempBase(), tmpPrefix)
 	if err != nil {
 		return fmt.Errorf("mktemp generate parent: %w", err)
 	}
@@ -632,4 +632,17 @@ func copyFile(src, dst string) error {
 		return err
 	}
 	return out.Close()
+}
+
+// stickyTempBase returns a directory suitable for custody-private parents.
+// On Unix prefer sticky /tmp when present (fsx §31.3 realism); elsewhere
+// use os.TempDir so windows-unit hygiene can compile and run without
+// hardcoded /tmp failures (go-foundry-cli-ipk.6).
+func stickyTempBase() string {
+	if runtime.GOOS != "windows" {
+		if st, err := os.Stat("/tmp"); err == nil && st.IsDir() {
+			return "/tmp"
+		}
+	}
+	return os.TempDir()
 }

@@ -15,6 +15,7 @@ import (
 // domain command manually (inventory), tests, and exercises text/JSON output
 // (Section 52.1 step 2 / REQ-245 / REQ-247).
 func TestDogfoodRepoMap(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	goBin := pinnedGoBinary(t)
 	if goBin == "" {

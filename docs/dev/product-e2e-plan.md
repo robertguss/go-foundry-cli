@@ -36,6 +36,12 @@ filesystem program. Those stay under [testing.md](testing.md) and
 - Human-driven interactive TUI sessions as a gate.
 - Inventing profiles beyond catalog `distribution`.
 
+**CI coverage statement (ipk.18):** PR CI never runs `make product-e2e` and
+never builds `//go:build tui_pty` tests. A green unit/generate-e2e matrix is
+**not** evidence that product-e2e or scripted TUI PTY passed. Local/agent
+evidence: this plan §2–3, `docs/evidence/product-e2e-macos.md`, and the
+intentional-gap table in [`testing.md`](testing.md#intentional-ci-gaps-product-e2e-and-tui_pty-ipk18).
+
 ---
 
 ## 2. How to run

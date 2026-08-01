@@ -428,7 +428,9 @@ func TestCommit_CaseSensitivityNative(t *testing.T) {
 		if err != nil || !exists || !id.Equal(altID) {
 			t.Fatalf("alt identity lost: exists=%v id=%s want=%s err=%v", exists, id, altID, err)
 		}
-		tl.Assert("case_insensitive_no_replace", true, true, true)
+		tl.Assert("case_insensitive_no_replace", res.Class != fsx.ClassCommitted, true, res.Class)
+		tl.Assert("case_insensitive_dest_exists_id", res.ErrorID() == diagnostic.IDFSDestinationExists, diagnostic.IDFSDestinationExists, res.ErrorID())
+		tl.Assert("case_insensitive_alt_kept", exists && id.Equal(altID), true, id)
 	} else {
 		// Case-sensitive: "proj" and "Proj" are distinct — commit succeeds.
 		tl.Assert("case_sensitive_committed", res.Class == fsx.ClassCommitted, fsx.ClassCommitted, res.Class)
@@ -440,7 +442,7 @@ func TestCommit_CaseSensitivityNative(t *testing.T) {
 		if err != nil || !exists || !id.Equal(altID) {
 			t.Fatalf("Proj sibling lost: exists=%v id=%s want=%s err=%v", exists, id, altID, err)
 		}
-		tl.Assert("case_sensitive_sibling_ok", true, true, true)
+		tl.Assert("case_sensitive_sibling_ok", exists && id.Equal(altID), true, id)
 	}
 	// No code path should have performed a case-fold scan; we only used ChildLookup
 	// for the exact basename "proj" and "Proj".

@@ -3,6 +3,7 @@ package generate_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"strings"
@@ -115,8 +116,11 @@ func TestStreamStepLoggerPhaseStreamExit(t *testing.T) {
 		generate.ClassifyStreamFailure(generate.StreamPostCommit, false, generate.OutcomeCommitted, generate.StreamStdout, "EPIPE", syscall.EPIPE),
 		generate.ClassifyStreamFailure(generate.StreamPostCommit, false, generate.OutcomeConflicted, generate.StreamStderr, "EIO", errors.New("input/output error")),
 	}
-	for _, sf := range cases {
-		generate.LogStreamDecision(rec, sf)
+	for i, sf := range cases {
+		sf := sf
+		t.Run(fmt.Sprintf("case_%d_%s", i, sf.Phase), func(t *testing.T) {
+			generate.LogStreamDecision(rec, sf)
+		})
 	}
 	log.Assert("steps", len(rec.Steps) == 3, 3, len(rec.Steps))
 
@@ -335,8 +339,11 @@ func TestErrnoTokenStable(t *testing.T) {
 		{errors.New("something else"), "unknown"},
 	}
 	for _, c := range cases {
-		got := generate.ErrnoToken(c.err)
-		log.Assert("token_"+c.want, got == c.want, c.want, got)
+		c := c
+		t.Run(c.want, func(t *testing.T) {
+			got := generate.ErrnoToken(c.err)
+			log.Assert("token_"+c.want, got == c.want, c.want, got)
+		})
 	}
 	log.Assert("is_broken", generate.IsBrokenPipe(syscall.EPIPE), true, true)
 	log.PhaseEnd("errno_token", testutil.OutcomeOK)

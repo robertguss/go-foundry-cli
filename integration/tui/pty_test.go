@@ -14,6 +14,33 @@ import (
 	"github.com/robertguss/go-foundry-cli/internal/testutil"
 )
 
+// reapProcess always SIGTERM then Kill+Wait so timeout paths cannot leave
+// orphan children or unjoined Wait goroutines (ipk.12).
+func reapProcess(cmd *exec.Cmd, done <-chan error) {
+	if cmd == nil || cmd.Process == nil {
+		return
+	}
+	_ = cmd.Process.Signal(syscall.SIGTERM)
+	select {
+	case <-done:
+		return
+	case <-time.After(500 * time.Millisecond):
+		_ = cmd.Process.Kill()
+	}
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		// Best-effort; OS reaps eventually.
+	}
+}
+
+// waitPTYStartup is an intentional wall-clock settle for alternate-screen
+// entry before input. Real-PTY readiness is OS-bound (ipk.12 / ipk.15);
+// e4 subprocess tests prefer waitForBytes markers where available.
+func waitPTYStartup() {
+	time.Sleep(200 * time.Millisecond)
+}
+
 // TestTUI_PTY_QuitRestore builds a generated TUI and checks the process exits
 // 0 after sending 'q' under a PTY (Section 18.6 smoke). Full E4 matrices remain
 // the reference for termios equality; this guards the generated shell binary.
@@ -32,8 +59,7 @@ func TestTUI_PTY_QuitRestore(t *testing.T) {
 	}
 	defer func() { _ = ptmx.Close() }()
 
-	// Give the program a moment to enter the alternate screen.
-	time.Sleep(200 * time.Millisecond)
+	waitPTYStartup()
 	if _, err := ptmx.Write([]byte("q")); err != nil {
 		log.Fail("write_q", err.Error())
 	}
@@ -53,7 +79,7 @@ func TestTUI_PTY_QuitRestore(t *testing.T) {
 		log.Assert("exit_0", code == 0, 0, code)
 		log.Step("pty_quit", testutil.OutcomeOK, "exit="+itoa(code))
 	case <-time.After(10 * time.Second):
-		_ = cmd.Process.Signal(syscall.SIGTERM)
+		reapProcess(cmd, done)
 		log.Fail("timeout", "TUI did not exit after q")
 	}
 	log.PhaseEnd("pty_quit", testutil.OutcomeOK)
@@ -74,7 +100,7 @@ func TestTUI_PTY_SIGINT(t *testing.T) {
 		log.Fail("pty_start", err.Error())
 	}
 	defer func() { _ = ptmx.Close() }()
-	time.Sleep(200 * time.Millisecond)
+	waitPTYStartup()
 	if err := cmd.Process.Signal(syscall.SIGINT); err != nil {
 		log.Fail("sigint", err.Error())
 	}
@@ -94,7 +120,7 @@ func TestTUI_PTY_SIGINT(t *testing.T) {
 		log.Assert("exit_130", code == 130, 130, code)
 		log.Step("pty_sigint", testutil.OutcomeOK, "exit="+itoa(code)+" path="+filepath.Base(bin))
 	case <-time.After(10 * time.Second):
-		_ = cmd.Process.Kill()
+		reapProcess(cmd, done)
 		log.Fail("timeout", "TUI did not exit after SIGINT")
 	}
 	log.PhaseEnd("pty_sigint", testutil.OutcomeOK)
@@ -118,7 +144,7 @@ func TestTUI_PTY_DistributionQuitRestore(t *testing.T) {
 	}
 	defer func() { _ = ptmx.Close() }()
 
-	time.Sleep(200 * time.Millisecond)
+	waitPTYStartup()
 	if _, err := ptmx.Write([]byte("q")); err != nil {
 		log.Fail("write_q", err.Error())
 	}
@@ -138,7 +164,7 @@ func TestTUI_PTY_DistributionQuitRestore(t *testing.T) {
 		log.Assert("exit_0", code == 0, 0, code)
 		log.Step("pty_dist_quit", testutil.OutcomeOK, "exit="+itoa(code))
 	case <-time.After(10 * time.Second):
-		_ = cmd.Process.Signal(syscall.SIGTERM)
+		reapProcess(cmd, done)
 		log.Fail("timeout", "dist TUI did not exit after q")
 	}
 	log.PhaseEnd("pty_dist_quit", testutil.OutcomeOK)

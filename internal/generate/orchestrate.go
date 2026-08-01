@@ -353,7 +353,7 @@ func (o *Orchestrator) stageGitInit(ctx context.Context, rt *Runtime) error {
 		return &StageError{
 			Exit:     diagnostic.ExitFailure,
 			Preserve: rt.StageExists,
-			Err: diagnostic.New(diagnostic.IDGitFailed, "git-init requires stage", diagnostic.Location{}),
+			Err:      diagnostic.New(diagnostic.IDGitFailed, "git-init requires stage", diagnostic.Location{}),
 		}
 	}
 	git := o.Plan.Git()
@@ -540,4 +540,3 @@ func FormatOrchestratorLog(o *Orchestrator) string {
 	}
 	return fmt.Sprintf("dest=%s stage=%v verify_done=%v", dest, o.stage != nil, o.verifyDone)
 }
-

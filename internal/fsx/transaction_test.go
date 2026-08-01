@@ -433,10 +433,10 @@ func TestTransaction_TwoProcessEEXIST(t *testing.T) {
 	}
 
 	var (
-		wg      sync.WaitGroup
-		resA    fsx.CommitResult
-		resB    fsx.CommitResult
-		start   = make(chan struct{})
+		wg    sync.WaitGroup
+		resA  fsx.CommitResult
+		resB  fsx.CommitResult
+		start = make(chan struct{})
 	)
 	wg.Add(2)
 	go func() {
@@ -509,17 +509,24 @@ func TestTransaction_NoDeleteAPI_Reflect(t *testing.T) {
 	_ = txn.DestName()
 	_ = txn.Parent()
 	_ = txn.Stage()
-	// Commit + Close exercised elsewhere; here we only prove the API compiles
-	// and that Close after abandon preserves stage (no delete method to call).
+	// Commit + Close exercised elsewhere; prove accessors return real values
+	// and Close after abandon preserves the stage (no delete method to call).
 	stageName := txn.StageName()
-	parentDir := filepath.Dir(txn.StagePath())
+	stagePath := txn.StagePath()
+	parentDir := filepath.Dir(stagePath)
+	tl.Assert("stage_name_set", stageName != "", true, stageName)
+	tl.Assert("stage_path_set", stagePath != "", true, stagePath)
+	tl.Assert("dest_name_set", txn.DestName() != "", true, txn.DestName())
+	tl.Assert("parent_set", txn.Parent() != nil, true, txn.Parent() != nil)
+	tl.Assert("stage_set", txn.Stage() != nil, true, txn.Stage() != nil)
 	if err := txn.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Lstat(filepath.Join(parentDir, stageName)); err != nil {
-		t.Fatalf("Close deleted stage: %v", err)
+	_, lstatErr := os.Lstat(filepath.Join(parentDir, stageName))
+	if lstatErr != nil {
+		t.Fatalf("Close deleted stage: %v", lstatErr)
 	}
-	tl.Assert("api_surface_ok", true, true, true)
+	tl.Assert("stage_preserved", lstatErr == nil, true, lstatErr)
 }
 
 // TestTransaction_SentinelOutsideStageSurvives ensures operations never

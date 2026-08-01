@@ -13,6 +13,7 @@ import (
 // compiles and tests when applied to a Foundry-generated smoke-cli tree
 // (REQ-066 / P2.6.c acceptance: extension path proven).
 func TestExtensionPathSubcommand(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	goBin := pinnedGoBinary(t)
 	if goBin == "" {

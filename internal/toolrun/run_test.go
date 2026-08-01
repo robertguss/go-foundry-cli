@@ -11,6 +11,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/robertguss/go-foundry-cli/internal/diagnostic"
@@ -252,7 +253,12 @@ func TestExecutor_FakeRunner_CapAndTimeout(t *testing.T) {
 	log.Assert("timed_out", resTO.TimedOut, true, resTO.TimedOut)
 	log.Assert("class", resTO.FailClass == toolrun.FailClassTimeout, toolrun.FailClassTimeout, resTO.FailClass)
 	o, e, ot, et := resTO.Replay()
-	log.Assert("replay_on_fail", resTO.ShouldReplay() && (o != nil || e != nil || true), true, resTO.ShouldReplay())
+	log.Assert("replay_on_fail", resTO.ShouldReplay(), true, resTO.ShouldReplay())
+	// Timeout path injects stderr "killed"; at least one stream should be non-nil for replay.
+	log.Assert("replay_streams", o != nil || e != nil, true, map[string]bool{"stdout": o != nil, "stderr": e != nil})
+	if e != nil {
+		log.Assert("replay_stderr_killed", strings.Contains(string(e), "killed"), true, string(e))
+	}
 	_ = ot
 	_ = et
 	log.PhaseEnd("timeout_path", testutil.OutcomeOK)
@@ -292,40 +298,56 @@ func TestExecutor_NonZeroExit_FailClassAndReplay(t *testing.T) {
 
 // TestExecutor_Cancel_KillsProcessGroup injects a StartChild that blocks until
 // the context is cancelled so the test does not spawn a real sleep process.
+// Uses testing/synctest so cancel scheduling is deterministic without a wall
+// clock Sleep (ipk.15).
 func TestExecutor_Cancel_KillsProcessGroup(t *testing.T) {
-	log := testutil.New(t)
-	stage := t.TempDir()
-	stageFD := openStageFD(t, stage)
-	ex := newExecutor(t, toolrun.BoundStarterOptions{
-		StartChild: func(ctx context.Context, _ string, _, _ []string, _ string, _ int, _ time.Duration) (int, func() ([]byte, []byte, error), error) {
-			<-ctx.Done()
-			return 10, func() ([]byte, []byte, error) { return nil, nil, ctx.Err() }, nil
-		},
-	})
-
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan toolrun.StepResult, 1)
-	go func() {
-		done <- ex.Run(ctx, toolrun.StepRequest{
-			StepID:  "cancel-step",
-			Binary:  "/fake/sleep",
-			Args:    []string{"60"},
-			Env:     map[string]string{"PATH": "/usr/bin:/bin"},
-			StageFD: stageFD,
-			Timeout: 2 * time.Minute,
+	synctest.Test(t, func(t *testing.T) {
+		log := testutil.New(t)
+		stage := t.TempDir()
+		stageFD := openStageFD(t, stage)
+		ex := newExecutor(t, toolrun.BoundStarterOptions{
+			StartChild: func(ctx context.Context, _ string, _, _ []string, _ string, _ int, _ time.Duration) (int, func() ([]byte, []byte, error), error) {
+				<-ctx.Done()
+				return 10, func() ([]byte, []byte, error) { return nil, nil, ctx.Err() }, nil
+			},
 		})
-	}()
-	time.Sleep(50 * time.Millisecond)
-	cancel()
 
-	select {
-	case res := <-done:
-		log.Step("cancelled", testutil.OutcomeOK, res.LogDetail())
-		log.Assert("cancelled_flag", res.Cancelled || res.FailClass != "", true, res.Cancelled)
-		log.Assert("not_ok", !res.OK(), false, res.OK())
-	case <-time.After(10 * time.Second):
-		log.Fail("cancel_wait", "executor did not return after cancel")
-	}
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan toolrun.StepResult, 1)
+		go func() {
+			done <- ex.Run(ctx, toolrun.StepRequest{
+				StepID:  "cancel-step",
+				Binary:  "/fake/sleep",
+				Args:    []string{"60"},
+				Env:     map[string]string{"PATH": "/usr/bin:/bin"},
+				StageFD: stageFD,
+				Timeout: 2 * time.Minute,
+			})
+		}()
+		// Advance fake time so the Run goroutine reaches StartChild and blocks.
+		time.Sleep(50 * time.Millisecond)
+		synctest.Wait()
+		cancel()
+		synctest.Wait()
+
+		select {
+		case res := <-done:
+			log.Step("cancelled", testutil.OutcomeOK, res.LogDetail())
+			log.Assert("cancelled_flag", res.Cancelled || res.FailClass != "", true, res.Cancelled)
+			log.Assert("not_ok", !res.OK(), false, res.OK())
+		default:
+			// One more wait in case result is still buffering.
+			synctest.Wait()
+			select {
+			case res := <-done:
+				log.Step("cancelled", testutil.OutcomeOK, res.LogDetail())
+				log.Assert("cancelled_flag", res.Cancelled || res.FailClass != "", true, res.Cancelled)
+				log.Assert("not_ok", !res.OK(), false, res.OK())
+			default:
+				log.Fail("cancel_wait", "executor did not return after cancel")
+			}
+		}
+	})
 }
 
 // TestExecutor_RunFromPlan_ArgvAndTimeout wires plan.ExternalStep fields.

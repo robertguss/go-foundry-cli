@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -21,22 +22,40 @@ import (
 // connections and never reads/writes/closes them, simulating a
 // deliberately slow or unreachable proxy without any real network
 // dependency (bead go-foundry-cli-wet.4.3).
+//
+// Accepted connections are tracked under a mutex and closed only from
+// test-scoped Cleanup on the test goroutine — never via t.Cleanup from
+// the Accept goroutine (go-foundry-cli-ipk.19).
 func blackHoleListener(t *testing.T) string {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("blackHoleListener: listen: %v", err)
 	}
-	t.Cleanup(func() { _ = ln.Close() })
+	var (
+		mu    sync.Mutex
+		conns []net.Conn
+	)
+	t.Cleanup(func() {
+		_ = ln.Close()
+		mu.Lock()
+		defer mu.Unlock()
+		for _, c := range conns {
+			_ = c.Close()
+		}
+		conns = nil
+	})
 	go func() {
 		for {
 			conn, acceptErr := ln.Accept()
 			if acceptErr != nil {
 				return
 			}
-			// Deliberately never read/write/close: the peer hangs until the
-			// caller's own timeout fires.
-			t.Cleanup(func() { _ = conn.Close() })
+			// Deliberately never read/write: the peer hangs until the
+			// caller's own timeout fires. Close is deferred to test Cleanup.
+			mu.Lock()
+			conns = append(conns, conn)
+			mu.Unlock()
 		}
 	}()
 	return ln.Addr().String()

@@ -220,6 +220,7 @@ func TestDoubleGenerationByteEquality(t *testing.T) {
 // + plan_sha256 equality within the Section 32.1 envelope (REQ-010).
 // Skips when pinned Go toolchain is unavailable on the host.
 func TestDoubleGenerationRealGenerate(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	goBin := pinnedGoBinary(t)
 	if goBin == "" {
@@ -277,6 +278,7 @@ func TestDoubleGenerationRealGenerate(t *testing.T) {
 
 // TestGenerateSmokeCLICompileTest generates once and runs go test on the result.
 func TestGenerateSmokeCLICompileTest(t *testing.T) {
+	skipIfShort(t)
 	log := testutil.New(t)
 	goBin := pinnedGoBinary(t)
 	if goBin == "" {

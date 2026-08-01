@@ -57,19 +57,19 @@ type Options struct {
 
 // StepOutcome is the recorded result of one verify step for logs/report.
 type StepOutcome struct {
-	ID              string
-	Kind            Kind
-	Argv            []string
-	Duration        time.Duration
-	ExitCode        int
-	StdoutBytes     int64
-	StderrBytes     int64
-	BaselineBefore  string
-	BaselineAfter   string
-	MutationPaths   []string
-	FailClass       string
-	OK              bool
-	Tool            toolrun.StepResult // zero when in-proc
+	ID             string
+	Kind           Kind
+	Argv           []string
+	Duration       time.Duration
+	ExitCode       int
+	StdoutBytes    int64
+	StderrBytes    int64
+	BaselineBefore string
+	BaselineAfter  string
+	MutationPaths  []string
+	FailClass      string
+	OK             bool
+	Tool           toolrun.StepResult // zero when in-proc
 }
 
 // Result is the outcome of Run (stages 11–14).

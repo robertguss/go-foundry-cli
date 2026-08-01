@@ -59,7 +59,7 @@ func repoMapOverlay(t *testing.T) string {
 // (fsx Section 31.3 — t.TempDir is often 0775 and fails namespace_not_private).
 func privateParent(t *testing.T) string {
 	t.Helper()
-	dir, err := os.MkdirTemp("/tmp", "foundry-dogfood-")
+	dir, err := os.MkdirTemp(stickyTempBase(), "foundry-dogfood-")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}
@@ -422,4 +422,17 @@ func capBody(s string, n int) string {
 		return s
 	}
 	return s[:n] + "…"
+}
+
+// stickyTempBase returns a directory suitable for custody-private parents.
+// On Unix prefer sticky /tmp when present (fsx §31.3 realism); elsewhere
+// use os.TempDir so windows-unit hygiene can compile and run without
+// hardcoded /tmp failures (go-foundry-cli-ipk.6).
+func stickyTempBase() string {
+	if runtime.GOOS != "windows" {
+		if st, err := os.Stat("/tmp"); err == nil && st.IsDir() {
+			return "/tmp"
+		}
+	}
+	return os.TempDir()
 }

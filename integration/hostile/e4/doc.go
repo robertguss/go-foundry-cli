@@ -1,5 +1,12 @@
 // Package e4 is the Phase-3-entry Bubble Tea v2 lifecycle spike (evidence gate E4).
 //
+// Concurrency test notes (ipk.10 / ipk.15):
+//   - goleak.VerifyTestMain runs after the suite; Bubble Tea eventLoop/readInputs
+//     top frames may be ignored when kill paths leave non-joinable readers.
+//   - WaitUntilIdle and CooperativeSleep cancel use testing/synctest in
+//     synctest_test.go (fake clock). Real-PTY / subprocess waits remain OS-bound
+//     wall clocks (creack/pty, termios, external process) and are not bubbleable.
+//
 // It proves Section 18.3 / FND-010 / REQ-070:
 //
 //  1. Single lifecycle owner in main via signal.NotifyContext(SIGINT, SIGTERM).

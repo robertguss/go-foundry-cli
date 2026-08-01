@@ -419,8 +419,11 @@ func TestStageHelpersCoverage(t *testing.T) {
 		{generate.LifeCancelled, generate.OutcomeCancelled},
 		{generate.LifePlanned, generate.OutcomeNotStarted},
 	} {
-		got := generate.OutcomeFromLifecycle(tc.life)
-		log.Assert("outcome_"+string(tc.life), got == tc.want, tc.want, got)
+		tc := tc
+		t.Run("outcome_"+string(tc.life), func(t *testing.T) {
+			got := generate.OutcomeFromLifecycle(tc.life)
+			log.Assert("outcome_"+string(tc.life), got == tc.want, tc.want, got)
+		})
 	}
 	log.PhaseEnd("stage_helpers", testutil.OutcomeOK)
 }
@@ -443,12 +446,12 @@ func TestOrchestratorHappyPathWithGit(t *testing.T) {
 	p := mustPlanCLI(t, dest, true)
 	rec := &generate.RecordingLogger{}
 	orch := &generate.Orchestrator{
-		Plan:     p,
-		Catalog:  cat,
-		Host:     toolrun.HostCaptureFromPlan(hostFromPlan(p)),
-		GoBinary: pinnedGo(t),
+		Plan:      p,
+		Catalog:   cat,
+		Host:      toolrun.HostCaptureFromPlan(hostFromPlan(p)),
+		GoBinary:  pinnedGo(t),
 		GitBinary: func() string { g, _ := exec.LookPath("git"); return g }(),
-		Log:      rec,
+		Log:       rec,
 	}
 	defer func() { _ = orch.Close() }()
 	m := generate.New(generate.Config{Stages: orch.Stages(), Log: rec})
@@ -470,7 +473,11 @@ func TestResidualMachineAndEventHelpers(t *testing.T) {
 		generate.OutcomeCommitted, generate.OutcomeConflicted, generate.OutcomeFailedPreserved,
 		generate.OutcomeAmbiguous, generate.OutcomeCancelled, generate.OutcomeNotStarted, generate.CommitOutcome("x"),
 	} {
-		_ = generate.LifecycleFromCommitOutcome(o)
+		o := o
+		t.Run("lifecycle_"+string(o), func(t *testing.T) {
+			got := generate.LifecycleFromCommitOutcome(o)
+			log.Assert("lifecycle_"+string(o), got != "", true, got)
+		})
 	}
 	// StageError Error/Unwrap
 	se := &generate.StageError{Detail: "d", Err: context.Canceled, Exit: 1}
@@ -491,11 +498,16 @@ func TestResidualMachineAndEventHelpers(t *testing.T) {
 	_ = m.Events()
 	_ = generate.FormatMachineDebug(m)
 	_ = generate.FormatMachineDebug(nil)
-	// Double-run should finish already
+	// Double-run should refuse: machine already finished.
 	res := m.Run(context.Background())
 	log.Assert("first_ok", res.Exit == 0, 0, res.Exit)
 	res2 := m.Run(context.Background())
-	log.Assert("second_finished", res2.Exit != 0 || res2.Err != nil || res2.Outcome != generate.OutcomeCommitted || true, true, res2.Exit)
+	log.Assert("second_exit", res2.Exit != 0, true, res2.Exit)
+	secondErr := ""
+	if res2.Err != nil {
+		secondErr = res2.Err.Error()
+	}
+	log.Assert("second_err", res2.Err != nil && strings.Contains(secondErr, "already finished"), true, secondErr)
 	// StepIDsMatchPlan / CollectPlanStepIDs
 	log.Assert("match_nil", generate.StepIDsMatchPlan(nil, nil), true, false)
 	log.Assert("match_diff", !generate.StepIDsMatchPlan([]string{"a"}, []string{"b"}), true, false)

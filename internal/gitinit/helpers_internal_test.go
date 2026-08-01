@@ -6,10 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
-	"unsafe"
 
 	"github.com/robertguss/go-foundry-cli/internal/diagnostic"
 	"github.com/robertguss/go-foundry-cli/internal/testutil"
@@ -48,9 +46,12 @@ func TestItoa(t *testing.T) {
 		{-99, "-99"},
 	}
 	for _, tc := range cases {
-		if got := itoa(tc.n); got != tc.want {
-			t.Fatalf("itoa(%d)=%q want %q", tc.n, got, tc.want)
-		}
+		tc := tc
+		t.Run(fmt.Sprintf("itoa_%d", tc.n), func(t *testing.T) {
+			if got := itoa(tc.n); got != tc.want {
+				t.Fatalf("itoa(%d)=%q want %q", tc.n, got, tc.want)
+			}
+		})
 	}
 	log.Step("itoa", testutil.OutcomeOK, "table")
 }
@@ -341,34 +342,10 @@ func TestMapStepFailure_CauseBranches(t *testing.T) {
 	log.Step("map_causes", testutil.OutcomeOK, "foundry+plain")
 }
 
-// stepWithErr builds a toolrun.StepResult with an injected error by running
-// through toolrun's BoundStarter failure — too heavy. Instead use the fact
-// we're in package gitinit and StepResult is from toolrun: we cannot set err.
-//
-// Work around: duplicate the three branches' observable outcomes via a local
-// copy of the decision tree is wrong. Use go:linkname? Prefer exporting a
-// test hook in this file via constructing Result.err manually and only testing
-// mapStepFailure by copying the function logic — no.
-//
-// toolrun.StepResult has exported fields except err. Looking at toolrun API...
-// Fail via Executor.Run is the way. For unit purity, define a test-only
-// constructor in toolrun — not allowed mid-flight if it changes product.
-//
-// Alternative: use reflection to set unexported field.
+// stepWithErr builds a toolrun.StepResult with an injected error via the
+// package-level test constructor (no reflect/unsafe field poking; ipk.9).
 func stepWithErr(err error, exit int, class string, stdout, stderr []byte) toolrun.StepResult {
-	s := toolrun.StepResult{
-		ExitCode:  exit,
-		FailClass: class,
-		Stdout:    stdout,
-		Stderr:    stderr,
-	}
-	setStepErr(&s, err)
-	return s
-}
-
-func setStepErr(s *toolrun.StepResult, err error) {
-	v := reflect.ValueOf(s).Elem().FieldByName("err")
-	reflect.NewAt(v.Type(), unsafe.Pointer(v.UnsafeAddr())).Elem().Set(reflect.ValueOf(err))
+	return toolrun.NewStepResultForTest(exit, class, stdout, stderr, err)
 }
 
 func TestInit_PrecheckBranches(t *testing.T) {

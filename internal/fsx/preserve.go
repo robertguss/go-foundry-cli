@@ -93,12 +93,12 @@ func (r CommitResult) Preserved() bool {
 // Remediation are set when the stage is preserved (not committed).
 func (r CommitResult) Report() PreserveReport {
 	pr := PreserveReport{
-		StagePath:  r.StagePath,
-		StageName:  r.StageName,
-		DestName:   r.DestName,
-		Class:      string(r.Class),
-		Exit:       r.Exit,
-		ErrorID:    string(r.ErrorID()),
+		StagePath: r.StagePath,
+		StageName: r.StageName,
+		DestName:  r.DestName,
+		Class:     string(r.Class),
+		Exit:      r.Exit,
+		ErrorID:   string(r.ErrorID()),
 	}
 	if pr.StagePath == "" {
 		pr.StagePath = StageLocation("", r.StageName)

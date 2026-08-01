@@ -70,7 +70,7 @@ func DefaultSteps() []Step {
 			// No -mod flag: go mod tidy rejects -mod=… (Go 1.16+). See plan.buildExternalSteps.
 			Argv:        []string{"go", "mod", "tidy"},
 			Description: "go mod tidy (network-may; mutates go.mod/go.sum only)",
-			When: "Always", Timeout: 600 * time.Second, NetworkMay: true,
+			When:        "Always", Timeout: 600 * time.Second, NetworkMay: true,
 			Mutates: []string{"go.mod", "go.sum"},
 		},
 		{
@@ -87,23 +87,23 @@ func DefaultSteps() []Step {
 		},
 		{
 			ID: CheckGoModVerify, Kind: KindExternal,
-			Argv: []string{"go", "mod", "verify"},
+			Argv:        []string{"go", "mod", "verify"},
 			Description: "go mod verify",
-			When: "Always", Timeout: 120 * time.Second,
+			When:        "Always", Timeout: 120 * time.Second,
 			AfterToolConform: true,
 		},
 		{
 			ID: CheckGoTest, Kind: KindExternal,
-			Argv: []string{"go", "test", "-count=1", "-buildvcs=false", "-mod=readonly", "./..."},
+			Argv:        []string{"go", "test", "-count=1", "-buildvcs=false", "-mod=readonly", "./..."},
 			Description: "go test uncached (-count=1)",
-			When: "Always", Timeout: 300 * time.Second,
+			When:        "Always", Timeout: 300 * time.Second,
 			AfterToolConform: true,
 		},
 		{
 			ID: CheckGoVet, Kind: KindExternal,
-			Argv: []string{"go", "vet", "-buildvcs=false", "-mod=readonly", "./..."},
+			Argv:        []string{"go", "vet", "-buildvcs=false", "-mod=readonly", "./..."},
 			Description: "go vet",
-			When: "Always", Timeout: 300 * time.Second,
+			When:        "Always", Timeout: 300 * time.Second,
 			AfterToolConform: true,
 		},
 		{
@@ -126,16 +126,16 @@ func StrictSteps() []Step {
 			out = append(out,
 				Step{
 					ID: CheckGoStaticcheck, Kind: KindExternal,
-					Argv: []string{"go", "tool", "staticcheck", "./..."},
+					Argv:        []string{"go", "tool", "staticcheck", "./..."},
 					Description: "go tool staticcheck",
-					When: "Strict", Timeout: 300 * time.Second,
+					When:        "Strict", Timeout: 300 * time.Second,
 					AfterToolConform: true,
 				},
 				Step{
 					ID: CheckGoGovulncheck, Kind: KindExternal,
-					Argv: []string{"go", "tool", "govulncheck", "./..."},
+					Argv:        []string{"go", "tool", "govulncheck", "./..."},
 					Description: "go tool govulncheck (network-may)",
-					When: "Strict", Timeout: 600 * time.Second, NetworkMay: true,
+					When:        "Strict", Timeout: 600 * time.Second, NetworkMay: true,
 					AfterToolConform: true,
 				},
 			)

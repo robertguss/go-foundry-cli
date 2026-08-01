@@ -164,8 +164,9 @@ func TestCustody_StickyWorldWritable_Permitted(t *testing.T) {
 		tl.Fail("sticky_tmp", err.Error())
 	}
 	t.Cleanup(func() { _ = parent.Close() })
-	tl.Assert("acquired", true, true, true)
-	tl.Assert("custody_pass", ml.Has("custody", "ok", "pass"), true, true)
+	tl.Assert("acquired", parent != nil && err == nil, true, err)
+	tl.Assert("authored_path", parent.AuthoredPath() != "", true, parent.AuthoredPath())
+	tl.Assert("custody_pass", ml.Has("custody", "ok", "pass"), true, ml.Has("custody", "ok", "pass"))
 }
 
 func TestCustody_OwnerPrivate_Matrix(t *testing.T) {
