@@ -1,4 +1,4 @@
-.PHONY: build test fmt vet hostile sentinel race integration perf flaky docs-validate
+.PHONY: build test fmt vet hostile sentinel race integration product-e2e perf flaky docs-validate
 
 # Default fast feedback loop (mirrors CI unit job).
 build:
@@ -37,6 +37,19 @@ race:
 integration:
 	go test -count=1 -timeout 15m ./integration/generate/
 	go test -count=1 -timeout 10m ./integration/dogfood/
+
+# Product E2E (go-foundry-cli-79a): public commands, examples, generate dogfood,
+# and scripted TUI PTY. Local/agent only — intentionally not wired into CI.
+# See docs/dev/product-e2e-plan.md. Requires go1.26.x for generate/dogfood cells
+# (FOUNDRY_GO_BIN or auto-discovery). macOS: run the same target on your MBP.
+product-e2e:
+	go test -count=1 -timeout 5m ./cmd/foundry -run 'TestWriteFree'
+	go test -count=1 -timeout 3m ./internal/cli/ -run 'TestSixCommands|TestHelp|TestFlag|TestVersion|TestSpec|TestQuiet|TestExit'
+	go test -count=1 -timeout 15m ./integration/generate/
+	go test -count=1 -timeout 25m ./integration/dogfood/
+	go test -count=1 -timeout 10m ./integration/tui/
+	go test -count=1 -timeout 15m -tags=tui_pty ./integration/tui/ -run 'TestTUI_PTY'
+	go test -count=1 -timeout 5m ./integration/fixtures/
 
 # Non-blocking flaky-test detector: runs key suites with -count=5, uploads a
 # JSON/text report, and exits non-zero only when a flake is found. CI runs this

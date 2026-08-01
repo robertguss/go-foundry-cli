@@ -2,13 +2,14 @@
 
 package toolrun
 
-import "golang.org/x/sys/unix"
-
-// sysconfARGMAX returns the host _SC_ARG_MAX value via sysconf. If the value
-// cannot be read, it falls back to a conservative 2 MiB upper bound.
+// sysconfARGMAX returns the host ARG_MAX budget used for early env-size checks.
+//
+// golang.org/x/sys/unix does not export Sysconf / SC_ARG_MAX on Linux (only on
+// Solaris), so we cannot call libc sysconf without cgo. Product builds are
+// CGO_ENABLED=0. Use the common Linux default of 2 MiB (2097152), which matches
+// getconf ARG_MAX on typical glibc hosts and the previous error-path fallback.
+//
+// Tests that need a tighter limit inject BoundStarterOptions.EnvSizeLimit.
 func sysconfARGMAX() int64 {
-	if n, err := unix.Sysconf(unix.SC_ARG_MAX); err == nil && n > 0 {
-		return int64(n)
-	}
 	return 2 << 20
 }

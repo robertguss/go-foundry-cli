@@ -99,3 +99,47 @@ func TestTUI_PTY_SIGINT(t *testing.T) {
 	}
 	log.PhaseEnd("pty_sigint", testutil.OutcomeOK)
 }
+
+// TestTUI_PTY_DistributionQuitRestore is product E2E C4: generated public TUI
+// with profiles=["distribution"] exits 0 after 'q' under a PTY
+// (go-foundry-cli-79a.6).
+func TestTUI_PTY_DistributionQuitRestore(t *testing.T) {
+	log := testutil.New(t)
+	log.Phase("pty_dist_quit")
+	dest := generateDistributionTUI(t, log)
+	bin := buildTUIBinary(t, log, dest, "dist-tui")
+
+	cmd := exec.Command(bin)
+	cmd.Dir = dest
+	cmd.Env = append(os.Environ(), "NO_COLOR=1", "TERM=xterm-256color")
+	ptmx, err := pty.Start(cmd)
+	if err != nil {
+		log.Fail("pty_start", err.Error())
+	}
+	defer func() { _ = ptmx.Close() }()
+
+	time.Sleep(200 * time.Millisecond)
+	if _, err := ptmx.Write([]byte("q")); err != nil {
+		log.Fail("write_q", err.Error())
+	}
+
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	select {
+	case err := <-done:
+		code := 0
+		if err != nil {
+			if ee, ok := err.(*exec.ExitError); ok {
+				code = ee.ExitCode()
+			} else {
+				log.Fail("wait", err.Error())
+			}
+		}
+		log.Assert("exit_0", code == 0, 0, code)
+		log.Step("pty_dist_quit", testutil.OutcomeOK, "exit="+itoa(code))
+	case <-time.After(10 * time.Second):
+		_ = cmd.Process.Signal(syscall.SIGTERM)
+		log.Fail("timeout", "dist TUI did not exit after q")
+	}
+	log.PhaseEnd("pty_dist_quit", testutil.OutcomeOK)
+}

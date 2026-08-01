@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -42,20 +43,58 @@ func privateParent(t *testing.T) string {
 // returns the destination path. Uses production pipeline (real verify).
 func generateMinimalTUI(t *testing.T, log *testutil.Logger) string {
 	t.Helper()
+	return generateTUI(t, log, tuiGenOpts{
+		name:     "smoke-tui",
+		profiles: nil,
+		public:   false,
+	})
+}
+
+// generateDistributionTUI generates a public TUI with the distribution profile
+// (product E2E C4 / go-foundry-cli-79a.6).
+func generateDistributionTUI(t *testing.T, log *testutil.Logger) string {
+	t.Helper()
+	return generateTUI(t, log, tuiGenOpts{
+		name:     "dist-tui",
+		profiles: []string{"distribution"},
+		public:   true,
+	})
+}
+
+type tuiGenOpts struct {
+	name     string
+	profiles []string
+	public   bool
+}
+
+func generateTUI(t *testing.T, log *testutil.Logger, o tuiGenOpts) string {
+	t.Helper()
 	parent := privateParent(t)
-	name := "smoke-tui"
+	name := o.name
 	dest := filepath.Join(parent, name)
+	prof := "[]"
+	if len(o.profiles) > 0 {
+		parts := make([]string, len(o.profiles))
+		for i, p := range o.profiles {
+			parts[i] = fmt.Sprintf("%q", p)
+		}
+		prof = "[" + strings.Join(parts, ", ") + "]"
+	}
+	vis := ""
+	if o.public {
+		vis = "visibility = \"public\"\n"
+	}
 	specBody := fmt.Sprintf(`schema = 1
 name = %q
 module = "github.com/example/%s"
-description = "TUI lifecycle matrix fixture"
+description = "TUI product e2e fixture"
 archetype = "tui"
 destination = %q
-profiles = []
+%sprofiles = %s
 [git]
 init = true
 initial_branch = "main"
-`, name, name, dest)
+`, name, name, dest, vis, prof)
 	specPath := filepath.Join(parent, "foundry.toml")
 	if err := os.WriteFile(specPath, []byte(specBody), 0o644); err != nil {
 		t.Fatalf("write spec: %v", err)
