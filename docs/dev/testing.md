@@ -193,7 +193,7 @@ See [`product-e2e-plan.md`](product-e2e-plan.md).
 | Platform | Product | CI role |
 | -------- | ------- | ------- |
 | Linux | Full support | Primary unit, race, hostile, generate-e2e |
-| macOS | Full support | unit matrix + generate-e2e + darwin-evidence; product-e2e on MBP (`go-foundry-cli-mpc`) |
+| macOS | Full support | unit matrix + generate-e2e + darwin-evidence; product-e2e green on MBP (`docs/evidence/product-e2e-macos.md`) |
 | Windows | **Not a product platform** | Hard-gated compile/vet of stubs only |
 
 ### Suite budget (agent guidance)

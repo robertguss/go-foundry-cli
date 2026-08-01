@@ -4,7 +4,7 @@
 - **Bead:** `go-foundry-cli-bjt` (register); refresh `go-foundry-cli-n0y.3`
 - **Authority:** SPEC-FOUNDRY-002 Section 55
 - **Dogfood:** CLI `docs/evidence/dogfood-cli-smoke.md` + TUI `docs/evidence/dogfood-tui-smoke.md`
-- **Product E2E:** Linux `docs/evidence/product-e2e-linux.md`; macOS operator `go-foundry-cli-mpc`
+- **Product E2E:** Linux `docs/evidence/product-e2e-linux.md`; macOS MBP `docs/evidence/product-e2e-macos.md` (`mpc` closed)
 
 Legend: **L/I** = Likelihood/Impact (H/M/L). **Mit** = mitigation implemented.
 **Test** = automated or evidence gate.
@@ -39,7 +39,7 @@ Legend: **L/I** = Likelihood/Impact (H/M/L). **Mit** = mitigation implemented.
 | ---- | ------ | -------- |
 | E1 Darwin/APFS live rename | **PASS** on GHA `macos-latest` | `docs/evidence/E1-descriptor-relative-transaction.md`; `darwin-evidence.yml` |
 | E3 Darwin race live | **PASS** on GHA `macos-latest` | `docs/evidence/E3-race-prerequisites.md`; `e3-logs/darwin/` |
-| Full `make product-e2e` on operator MBP | **Open** (`go-foundry-cli-mpc`) | Linux green; macOS still operator-run, no CI |
+| Full `make product-e2e` on operator MBP | **PASS** (`go-foundry-cli-mpc` closed) | Evidence `docs/evidence/product-e2e-macos.md`; still no CI job |
 
 ## Explicit measurement rows
 
