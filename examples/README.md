@@ -12,7 +12,11 @@ This page is the quick agent/human workflow for these fixture files.
 
 ## Agent workflow (validate → plan dry-run → generate)
 
-1. **Copy** a valid example (do not start from a blank file).
+1. **Scaffold or copy** a valid example (do not invent fields from memory):
+   ```bash
+   foundry init --out ./my-cli.toml --name my-cli --module github.com/you/my-cli
+   # or: cp examples/minimal-cli.toml ./my-cli.toml
+   ```
 2. **Edit** only what you need: `name`, `module` (final path segment **must**
    equal `name`), `description`, `destination` (basename **must** equal
    `name`), and optionally `archetype` (`cli` or `tui`).
@@ -28,22 +32,22 @@ This page is the quick agent/human workflow for these fixture files.
    or persistence by hand using the Section 21 recipes:
    [`docs/recipes/configuration.md`](../docs/recipes/configuration.md) and
    [`docs/recipes/local-persistence.md`](../docs/recipes/local-persistence.md).
-4. **Validate** (no filesystem writes):
+4. **Validate** (no project writes):
    ```bash
    foundry validate --spec examples/minimal-cli.toml
    # or: foundry validate --spec path/to/your.toml
    ```
-5. **Plan** — this is the **authoritative dry-run** (Generation Plan JSON;
-   still no writes). There is no separate `--dry-run` flag:
+5. **Plan** — authoritative dry-run (text summary; `--output json` for the
+   full plan). There is no separate `--dry-run` flag:
    ```bash
    foundry plan --spec examples/minimal-cli.toml
-   foundry plan --spec examples/minimal-cli.toml --verify default
-   foundry plan --spec examples/minimal-cli.toml --verify strict
+   foundry plan --spec examples/minimal-cli.toml --verbose
+   foundry plan --spec examples/minimal-cli.toml --verify strict --output json
    ```
-6. **Generate** only after plan looks right:
+6. **Generate** only after plan looks right (`git init` only — commit yourself):
    ```bash
    foundry generate --spec path/to/your.toml
-   # optional: --dest <path> overrides destination (recorded in plan; generate owns writes)
+   # optional: --dest <path> overrides destination (recorded in plan; generate owns project writes)
    ```
 
 Build the binary from the repo root first:

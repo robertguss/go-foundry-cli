@@ -1,8 +1,10 @@
-generate is the only mutating command. It constructs the same Generation Plan
-as plan (authoritative dry run), discloses network-capable steps, then stages,
-verifies, and commits the destination exclusively (no overwrite).
+generate is the only command that writes a Generated Project. It constructs the
+same Generation Plan as plan (authoritative dry run), discloses network-capable
+steps, then stages, verifies, and places the destination exclusively (no
+overwrite). Optional isolated git init runs in staging; Foundry never creates
+git commits or configures git identity — commit yourself after generate.
 
-Use plan first to inspect the complete Generation Plan without side effects.
+Use plan first to inspect the Generation Plan without side effects.
 --verify default|strict and --dest match plan so the executed plan is
 byte-equal to the inspected plan under the same flags.
 

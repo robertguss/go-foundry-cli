@@ -85,18 +85,21 @@ func (r *root) command() *cobra.Command {
 Foundry generates complete, verified Go CLI and TUI repositories from a
 declarative Project Specification (foundry.toml).
 
-Command surface (exactly six):
+Command surface:
+  init       write a Project Spec TOML to an explicit --out path
   validate   complete pure pipeline; discard plan
-  plan       authoritative dry run — full Generation Plan, no side effects
-  generate   execute the plan (staging, verify, exclusive commit)
+  plan       authoritative dry run — Generation Plan, no side effects
+  generate   execute the plan (staging, verify, exclusive filesystem place)
   catalog    list or show embedded catalog units
+  doctor     check Go pin / FOUNDRY_GO_BIN guidance (advisory)
   version    report version, commit, Go toolchain, catalog digest
 
-plan is the authoritative dry run: inspect the complete Generation Plan before
-any write. There is no separate dry run command or flag.
+plan is the authoritative dry run: inspect the Generation Plan before any
+project write. There is no separate dry run command or flag.
 
 The specification path is always explicit via --spec <path|-> (no implicit
-working-directory discovery). Stdin is selected with --spec -.
+working-directory discovery). Stdin is selected with --spec -. init requires
+an explicit --out path (also no discovery).
 `),
 		SilenceErrors: true,
 		SilenceUsage:  true,
@@ -118,18 +121,20 @@ working-directory discovery). Stdin is selected with --spec -.
 	}
 
 	cmd.AddCommand(
+		newInitCmd(r),
 		newValidateCmd(r),
 		newPlanCmd(r),
 		newGenerateCmd(r),
 		newCatalogCmd(r),
+		newDoctorCmd(r),
 		newVersionCmd(r),
 	)
 
 	// Disable the default completion command (Section 13.7: deferred).
 	cmd.CompletionOptions.DisableDefaultCmd = true
-	// Keep --help / -h flags. Hide the `help` verb from Available Commands
-	// (Section 13.1: exactly six public commands). Cobra's default usage
-	// template special-cases Name=="help", so override that clause.
+	// Keep --help / -h flags. Hide the `help` verb from Available Commands.
+	// Cobra's default usage template special-cases Name=="help", so override
+	// that clause.
 	cmd.SetHelpCommand(&cobra.Command{
 		Use:    "help [command]",
 		Hidden: true,
@@ -144,15 +149,15 @@ working-directory discovery). Stdin is selected with --spec -.
 			_ = target.Help()
 		},
 	})
-	cmd.SetUsageTemplate(sixCommandUsageTemplate())
+	cmd.SetUsageTemplate(hiddenHelpUsageTemplate())
 
 	return cmd
 }
 
-// sixCommandUsageTemplate is cobra's default usage template with the
+// hiddenHelpUsageTemplate is cobra's default usage template with the
 // `(eq .Name "help")` special-case removed so a Hidden help verb does not
-// appear under Available Commands (Section 13.1).
-func sixCommandUsageTemplate() string {
+// appear under Available Commands.
+func hiddenHelpUsageTemplate() string {
 	// Derived from cobra.Command.UsageTemplate(); keep layout stable for goldens.
 	return `Usage:{{if .Runnable}}
   {{.UseLine}}{{end}}{{if .HasAvailableSubCommands}}

@@ -2,9 +2,11 @@ package cli
 
 import (
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/robertguss/go-foundry-cli/internal/catalog"
+	"github.com/robertguss/go-foundry-cli/internal/toolrun"
 	"github.com/spf13/cobra"
 )
 
@@ -69,9 +71,13 @@ func newPlanCmd(r *root) *cobra.Command {
 		Use:   "plan",
 		Short: "Authoritative dry run: print the complete Generation Plan (no side effects)",
 		Long: strings.TrimSpace(`
-plan is the authoritative dry run. It produces the complete Generation Plan
-(human summary in text mode; full versioned plan document in JSON mode) without
+plan is the authoritative dry run. It produces the Generation Plan without
 filesystem writes, subprocesses, or network access.
+
+Text mode prints a human-readable summary: file paths, dependencies, verify
+checks, network-capable steps, and git init policy. --verbose expands digests,
+tools, and external-step argv. --output json emits the complete versioned plan
+document (machine-complete).
 
 There is no separate dry run command or flag — use plan to inspect exactly what
 generate would execute with the same flags.
@@ -83,6 +89,7 @@ Requires an explicit --spec <path|->. Use --spec - for stdin.
 
 Examples:
   foundry plan --spec foundry.toml
+  foundry plan --spec foundry.toml --verbose
   foundry plan --spec foundry.toml --verify strict --output json
   foundry plan --spec - < foundry.toml
 `),
@@ -98,7 +105,8 @@ Examples:
 			}
 			// JSON result is the complete Generation Plan (schema 1).
 			// Plan implements json.Marshaler with sealed canonical bytes.
-			return r.emitTextOrJSON(cmd, "plan", out.Plan, formatPlanSuccess(out))
+			// Text mode: multi-section summary; --verbose expands digests/argv.
+			return r.emitTextOrJSON(cmd, "plan", out.Plan, formatPlanSuccess(out, r.g.Verbose))
 		},
 	}
 	cmd.Flags().StringVar(&f.Spec, "spec", "", "path to Project Specification, or - for stdin (required)")
@@ -112,13 +120,15 @@ func newGenerateCmd(r *root) *cobra.Command {
 	f := &planGenerateFlags{Verify: VerifyDefault}
 	cmd := &cobra.Command{
 		Use:   "generate",
-		Short: "Execute the Generation Plan (staging, verify, commit)",
+		Short: "Execute the Generation Plan (staging, verify, place destination)",
 		Long: strings.TrimSpace(`
-generate is the only mutating command. It constructs the same Generation Plan
-as plan (authoritative dry run), discloses network-capable steps, then stages,
-verifies, and commits the destination exclusively (no overwrite).
+generate is the only command that writes a Generated Project. It constructs the
+same Generation Plan as plan (authoritative dry run), discloses network-capable
+steps, then stages, verifies, and places the destination exclusively (no
+overwrite). Optional isolated git init runs in staging; Foundry never creates
+git commits or configures git identity — commit yourself after generate.
 
-Use plan first to inspect the complete Generation Plan without side effects.
+Use plan first to inspect the Generation Plan without side effects.
 --verify default|strict and --dest match plan so the executed plan is
 byte-equal to the inspected plan under the same flags.
 
@@ -363,9 +373,11 @@ func newVersionCmd(r *root) *cobra.Command {
 		Short: "Print Foundry version, commit, Go toolchain, and catalog digest",
 		Long: strings.TrimSpace(`
 version reports semantic version, VCS commit (when stamped), Go runtime
-version, and the embedded catalog SHA-256 digest (REQ-035 / REQ-162).
+version, the embedded catalog SHA-256 digest, and the catalog Go pin plus
+FOUNDRY_GO_BIN guidance for generate (REQ-035 / REQ-162).
 
 Metadata comes from Go build settings (not linker-flag string injection).
+For a fuller toolchain probe, use foundry doctor.
 
 Examples:
   foundry version
@@ -377,9 +389,16 @@ Examples:
 				return err
 			}
 			info := r.versionInfo()
+			pin := toolrun.DefaultPinnedGoTag
+			envBin := strings.TrimSpace(os.Getenv(toolrun.EnvFoundryGoBin))
+			envLabel := "(unset)"
+			if envBin != "" {
+				envLabel = envBin
+			}
 			text := fmt.Sprintf(
-				"foundry %s\ncommit: %s\ngo: %s\ncatalog_digest: %s",
+				"foundry %s\ncommit: %s\ngo: %s\ncatalog_digest: %s\ncatalog_go_pin: %s\nFOUNDRY_GO_BIN: %s\nnote: generate requires exact %s; run foundry doctor or set FOUNDRY_GO_BIN if PATH differs",
 				info.Version, emptyDash(info.Commit), info.Go, emptyDash(info.CatalogDigest),
+				pin, envLabel, pin,
 			)
 			return r.emitTextOrJSON(cmd, "version", info, text)
 		},

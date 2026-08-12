@@ -76,8 +76,8 @@ func TestGenerateQuietMatrix(t *testing.T) {
 	log.Assert("quiet_exit_0", res.Code == 0, 0, res.Code)
 	log.Assert("no_progress", !strings.Contains(res.Stdout, "progress:"), true, res.Stdout)
 	log.Assert("network_present", strings.Contains(res.Stdout, "network disclosure:"), true, res.Stdout)
-	// Summary suppressed (generate: committed is summary).
-	log.Assert("no_summary", !strings.Contains(res.Stdout, "generate: committed"), true, res.Stdout)
+	// Summary suppressed (generate: wrote is summary).
+	log.Assert("no_summary", !strings.Contains(res.Stdout, "generate: wrote"), true, res.Stdout)
 
 	// Failure quiet: error + stage_path still present.
 	failStages := map[generate.StageID]generate.StageFunc{

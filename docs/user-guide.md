@@ -3,8 +3,9 @@
 Foundry is a command-line tool that generates ready-to-use, production-grade
 Go **CLI** or **TUI** project repositories from a small TOML file you write
 (a **Project Specification**). Point it at a spec, and it produces a
-complete, already-`git init`'d, already-tested Go module on disk — with CI,
-docs, and a working command tree or terminal UI — in seconds.
+complete, already-tested Go module on disk (with isolated `git init`, but
+**no** initial commit) — with CI, docs, and a working command tree or terminal
+UI — in seconds.
 
 This guide covers Foundry from an **end-user** point of view: installing it,
 writing a spec, and running the commands. It does not cover Foundry's own
@@ -23,10 +24,12 @@ internals or how it's built.
 - [Archetypes: `cli` and `tui`](#archetypes-cli-and-tui)
 - [Profiles: `distribution`](#profiles-distribution)
 - [Commands](#commands)
+  - [`foundry init`](#foundry-init)
   - [`foundry validate`](#foundry-validate)
   - [`foundry plan`](#foundry-plan)
   - [`foundry generate`](#foundry-generate)
   - [`foundry catalog list` / `foundry catalog show`](#foundry-catalog-list--foundry-catalog-show)
+  - [`foundry doctor`](#foundry-doctor)
   - [`foundry version`](#foundry-version)
 - [Global flags](#global-flags)
 - [What a generated project looks like](#what-a-generated-project-looks-like)
@@ -39,7 +42,7 @@ internals or how it's built.
 ```
 your-spec.toml  --validate-->  ok / error
                 --plan------->  Generation Plan (exactly what will be written; no writes yet)
-                --generate--->  a real Go repository on disk, git-initialized, verified
+                --generate--->  a real Go repository on disk, git-initialized (no commit), verified
 ```
 
 Foundry never writes anything to disk unless you run `generate`, and it
@@ -50,13 +53,14 @@ already exists, `generate` refuses and tells you.
 
 Foundry has not yet published tagged binary releases, so install it by
 building from source. You need Go **1.26.5** (the exact toolchain pin the
-project uses).
+project uses) to build Foundry and to run `generate`.
 
 ```bash
 git clone https://github.com/robertguss/go-foundry-cli.git
 cd go-foundry-cli
 CGO_ENABLED=0 go build -o foundry ./cmd/foundry
 ./foundry version
+./foundry doctor   # checks catalog pin + FOUNDRY_GO_BIN guidance
 ```
 
 Put the resulting `foundry` binary somewhere on your `PATH` (e.g.
@@ -69,45 +73,41 @@ cloned checkout is the most reliable path today.
 ### The Go toolchain Foundry needs to *run* `generate`
 
 `foundry generate` shells out to `go` (for `go mod tidy`, `gofmt`, etc.) and
-requires the **exact** Go version `go1.26.5`. If your `PATH` has a different
-Go version, `generate` fails closed with a `tool.wrong_version` error rather
-than silently using the wrong toolchain. `validate` and `plan` never invoke
-any tool, so they work regardless of your installed Go version.
+requires the **exact** Go version `go1.26.5`. Nearby versions fail closed with
+`tool.wrong_version`. `validate` and `plan` never invoke tools, so they work
+regardless of your installed Go version — but `version` and `doctor` still
+surface the pin and remediation early.
 
-If you hit `tool.wrong_version`, point Foundry at the right binary:
+**Before your first generate**, either put `go1.26.5` first on `PATH` or set:
 
 ```bash
 export FOUNDRY_GO_BIN=/path/to/go1.26.5/bin/go
 ```
 
-or install/select `go1.26.5` with your Go version manager of choice (e.g.
-`mise install go@1.26.5 && mise use go@1.26.5`).
+Examples: module-cache toolchain from `cmd/go`, or
+`mise install go@1.26.5 && mise use go@1.26.5`. Run `foundry doctor` anytime
+for the pin, `FOUNDRY_GO_BIN`, and a concrete path when one is nearby.
 
 ## Quickstart
 
 ```bash
-# 1. Write a spec (or copy one from examples/, see below)
-cat > my-cli.toml <<'EOF'
-schema = 1
-name = "my-cli"
-module = "github.com/yourname/my-cli"
-description = "My new command-line tool"
-archetype = "cli"
-destination = "./my-cli"
-profiles = []
-EOF
+# 1. Scaffold a Project Spec (explicit --out; or copy examples/minimal-cli.toml)
+foundry init --out my-cli.toml --name my-cli --module github.com/yourname/my-cli \
+  --description "My new command-line tool"
 
-# 2. Validate it — no files are written
+# 2. Validate it — no project files are written
 foundry validate --spec my-cli.toml
 
-# 3. Plan it — see exactly what would be written, still no files written
+# 3. Plan it — human-readable summary (use --output json for the full plan)
 foundry plan --spec my-cli.toml
+foundry plan --spec my-cli.toml --verbose   # expands digests / tools / argv
 
-# 4. Generate it — this is the only command that writes to disk
+# 4. Generate it — the only command that writes a Generated Project
 foundry generate --spec my-cli.toml
 
-# 5. Use your new project
+# 5. Commit and use your new project (Foundry ran git init only — no commits)
 cd my-cli
+git add . && git commit -m "Initial commit"
 go test ./...
 ```
 
@@ -176,6 +176,21 @@ Both archetypes come with: a tested `go.mod`/`go.sum`, GitHub Actions CI
 `AGENTS.md` file for AI coding agents, and human-facing docs
 (`README.md`, `docs/architecture.md`, `docs/commands.md`, `docs/testing.md`).
 
+### Why Cobra + pinned tools (house CLI baseline)
+
+Foundry stays **stdlib-first** for application logic, but the generated CLI
+shell uses Cobra because production Go CLIs need a battle-tested command tree
+(nested commands, `--help`/`-h`, shell completion, consistent usage errors)
+without each project reinventing flag parsing. Cobra is confined to
+`internal/cli`; domain packages must not import it.
+
+Pinned `staticcheck` and `govulncheck` (via `go tool` / catalog lock) are the
+house quality baseline: formatting and tests catch many mistakes, but
+staticcheck finds the rest of the common Go footguns, and govulncheck (strict
+/ weekly) keeps dependency CVEs visible. There is no separate "minimal /
+no-tools" profile — tiny personal tools still get this baseline so the first
+`generate` output is production-shaped rather than a second half-broken mode.
+
 ## Profiles: `distribution`
 
 `profiles = []` (the default) is correct for most projects. The only
@@ -209,13 +224,30 @@ actually exist.
 
 ## Commands
 
-Foundry has exactly six commands: `validate`, `plan`, `generate`,
-`catalog list`, `catalog show`, `version`. Run `foundry --help` or
+Foundry's public commands are: `init`, `validate`, `plan`, `generate`,
+`catalog list`, `catalog show`, `doctor`, `version`. Run `foundry --help` or
 `foundry <command> --help` any time for the built-in reference.
 
 Every spec-consuming command requires an explicit `--spec <path>` — Foundry
 never looks for a `foundry.toml` in your current directory. Use
 `--spec -` to pipe a spec in on stdin.
+
+### `foundry init`
+
+Writes one Project Specification TOML to an explicit `--out` path (flags
+only; no prompts; no cwd discovery). Refuses if `--out` already exists.
+Does **not** generate a project — next steps are still validate → plan →
+generate.
+
+```bash
+foundry init --out my-cli.toml --name my-cli --module github.com/you/my-cli
+foundry init --out app.toml --name app --module github.com/you/app --archetype tui
+```
+
+Flags: `--out` (required), `--name` (required), `--module` (required),
+`--archetype cli|tui` (default `cli`), `--description`, `--destination`
+(default `./<name>`), `--visibility private|public`, `--profile`
+(repeatable; only `distribution` today).
 
 ### `foundry validate`
 
@@ -235,15 +267,21 @@ check — this does not write anything).
 
 ### `foundry plan`
 
-The authoritative dry run. Prints the complete **Generation Plan** — every
-file that would be created, its content hash, dependencies, and the
-resolved project metadata — without writing anything, running any
-subprocess, or touching the network. There is no separate `--dry-run` flag;
-`plan` **is** the dry run, and it's guaranteed to be exactly what `generate`
-would do with the same flags.
+The authoritative dry run. Builds the same Generation Plan `generate` would
+execute, without writing anything, running any subprocess, or touching the
+network. There is no separate `--dry-run` flag; `plan` **is** the dry run.
+
+**Text mode** (default) prints a human-readable summary: project/destination,
+verify checks, file paths, dependencies, external steps (with `network=`),
+network reasons, and git init policy (init only — no commits). `--verbose`
+expands content digests, tools, and external-step argv.
+
+**`--output json`** emits the complete versioned plan document (machine-
+complete: every hash, env allowlist, step timeout, …).
 
 ```bash
 foundry plan --spec my-cli.toml                      # human-readable summary
+foundry plan --spec my-cli.toml --verbose             # expanded text summary
 foundry plan --spec my-cli.toml --output json         # full machine-readable plan
 foundry plan --spec my-cli.toml --verify strict       # plan including strict verification steps
 ```
@@ -255,12 +293,12 @@ verification step list generate will run — see below; default is
 
 ### `foundry generate`
 
-The **only** command that writes to disk. It builds the same plan as
-`plan`, then: stages the files in a temporary location, runs `go mod tidy`,
+The **only** command that writes a Generated Project. It builds the same plan
+as `plan`, then: stages the files in a temporary location, runs `go mod tidy`,
 renders every file, verifies the result (formatting, build, tests, and
-optionally staticcheck/govulncheck), runs `git init` and creates the first
-commit, and finally moves the finished tree into `destination` — atomically,
-and only if `destination` does not already exist.
+optionally staticcheck/govulncheck), runs isolated `git init` (no commits, no
+git identity), and finally moves the finished tree into `destination` —
+atomically, and only if `destination` does not already exist.
 
 ```bash
 foundry generate --spec my-cli.toml
@@ -277,8 +315,12 @@ progress: validate-spec
 network disclosure:
   go-mod-tidy: module resolution during go mod tidy on cold caches
 ...
-generate: committed destination=/path/to/my-cli plan_sha256=f028f6e3e856...
+generate: wrote destination=/path/to/my-cli plan_sha256=f028f6e3e856...
+generate: git initialized (no commits); run: git add . && git commit
 ```
+
+The word `wrote` means the filesystem transaction succeeded (exclusive
+rename into `destination`). It is **not** a git commit.
 
 The `network disclosure` line is Foundry telling you upfront which step(s)
 may reach the network (only `go mod tidy`, and only if your module cache
@@ -319,11 +361,24 @@ selectable in a spec today — `core` and archetypes are always applied
 automatically based on your `archetype` field; `distribution` is the only
 profile you can request via `profiles = [...]`.
 
+### `foundry doctor`
+
+Advisory toolchain check: catalog Go pin, this binary's Go version,
+`FOUNDRY_GO_BIN`, `PATH`'s `go`, and whether a pinned binary is discoverable
+for `generate`. Always exits 0 on success of the probe itself (warnings are
+reported in the body). May run closed `go version` probes; does not write
+files or use the network.
+
+```bash
+foundry doctor
+foundry doctor --output json
+```
+
 ### `foundry version`
 
 Prints the Foundry binary version, commit, the Go toolchain it was built
-with, and the digest of its embedded catalog (useful for confirming two
-machines/CI runs are using an identical Foundry build).
+with, the digest of its embedded catalog, the catalog Go pin, and
+`FOUNDRY_GO_BIN` guidance (useful before the first `generate`).
 
 ```bash
 foundry version
@@ -363,13 +418,14 @@ my-cli/
 │   └── dependabot.yml
 ├── go.mod / go.sum
 ├── .gitignore
-└── .git/                    # already initialized, with an initial commit
+└── .git/                    # isolated git init only — no commits yet
 ```
 
-It builds and passes tests immediately:
+It builds and passes tests immediately. Create the first commit yourself:
 
 ```bash
 cd my-cli
+git add . && git commit -m "Initial commit"
 go build ./...
 go test -count=1 ./...
 ```
@@ -441,8 +497,8 @@ non-existent path, or move/delete the old one yourself after inspecting it.
 Foundry will not merge into or overwrite it for you.
 
 **`tool.wrong_version`** — you have a `go` on `PATH` that isn't exactly
-`go1.26.5`. Set `FOUNDRY_GO_BIN` to a `go1.26.5` binary, or install that
-exact version.
+`go1.26.5`. Run `foundry doctor` for a concrete path when one is nearby, set
+`FOUNDRY_GO_BIN` to a `go1.26.5` binary, or install that exact version.
 
 **A profile I want isn't accepted** — run `foundry catalog list` to see
 what's actually implemented today. `distribution` is currently the only

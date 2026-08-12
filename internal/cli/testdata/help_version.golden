@@ -1,7 +1,9 @@
 version reports semantic version, VCS commit (when stamped), Go runtime
-version, and the embedded catalog SHA-256 digest (REQ-035 / REQ-162).
+version, the embedded catalog SHA-256 digest, and the catalog Go pin plus
+FOUNDRY_GO_BIN guidance for generate (REQ-035 / REQ-162).
 
 Metadata comes from Go build settings (not linker-flag string injection).
+For a fuller toolchain probe, use foundry doctor.
 
 Examples:
   foundry version

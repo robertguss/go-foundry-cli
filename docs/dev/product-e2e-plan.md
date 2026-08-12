@@ -52,7 +52,7 @@ intentional-gap table in [`testing.md`](testing.md#intentional-ci-gaps-product-e
 - For **`generate` / dogfood**: **exact** catalog-pinned Go (`go1.26.5` under
   `GOTOOLCHAIN=local`). See README / user guide (`FOUNDRY_GO_BIN` or auto
   discovery). Nearby versions fail closed with `tool.wrong_version`.
-- `git` on `PATH` (generate initializes a repo and first commit).
+- `git` on `PATH` (generate runs isolated `git init` only — no commits).
 - Optional for TUI PTY: unix PTY support (Linux/macOS; not Windows).
 
 ### One command
@@ -142,7 +142,7 @@ authoritative for follow-up beads.
 
 | ID | Case | Pass criteria | Automation | Status | Follow-up |
 | -- | ---- | ------------- | ---------- | ------ | --------- |
-| A1 | Root / command `--help` | Exit 0; six commands; plan = dry-run | `TestSixCommandsRegistered`, `TestHelpGoldens`, writefree `help.txt` | **covered** | — |
+| A1 | Root / command `--help` | Exit 0; public commands; plan = dry-run | `TestPublicCommandsRegistered`, `TestHelpGoldens`, writefree `help.txt` | **covered** | — |
 | A2 | `validate --spec` success | Exit 0; plan_sha256 | writefree `validate_examples.txt` | **covered** | — |
 | A3 | `plan --spec` text + json | Exit 0; no writes | writefree `plan.txt`; purity snapshot | **covered** | — |
 | A4 | `generate --spec` success | Commit + dest | `integration/generate` matrices | **covered** (generate) | dogfood depth → C\* |

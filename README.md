@@ -24,15 +24,20 @@ Prefer a **dry-run** workflow — validate and plan before any filesystem write:
 
 ```bash
 CGO_ENABLED=0 go build -o foundry ./cmd/foundry
+./foundry doctor   # catalog Go pin + FOUNDRY_GO_BIN guidance
 
-# 1. Validate the specification (no writes)
+# 0. Scaffold a Project Spec (or copy examples/minimal-cli.toml)
+./foundry init --out ./project.toml --name my-cli --module github.com/you/my-cli
+
+# 1. Validate the specification (no project writes)
 ./foundry validate --spec ./project.toml
 
-# 2. Plan: show the Generation Plan (no writes)
+# 2. Plan: show the Generation Plan (no writes; --output json for full plan)
 ./foundry plan --spec ./project.toml
 
-# 3. Generate: the only command that writes to disk
+# 3. Generate: the only command that writes a Generated Project
 ./foundry generate --spec ./project.toml
+# git init only — commit yourself: cd <dest> && git add . && git commit
 ```
 
 See the [User Guide](docs/user-guide.md) for a complete walkthrough,
