@@ -40,7 +40,7 @@ Final selections, after integrating all nineteen Stage 5 findings:
 | Decision area            | Final selection                                                                                                                                                                                                                                                             |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Implementation language  | Go 1.26.5 exactly, for the Foundry and as the generated toolchain pin (`go 1.26.0` directive, `toolchain go1.26.5`). Go 1.26.5 is additionally required because it fixes an `os.Root` symlink escape (CVE-2026-39822) that the transaction contract depends on.               |
-| Command surface          | Exactly six commands: `validate`, `plan`, `generate`, `catalog list`, `catalog show`, `version`. `generate` is the only mutating command. One output selector `--output text\|json`; JSON mode owns stdout exclusively and rejects human-mode flags. There is no `--offline` flag and no whole-process network-isolation claim.                        |
+| Command surface          | Commands: `init`, `validate`, `plan`, `generate`, `catalog list`, `catalog show`, `doctor`, `version`. `generate` is the only command that writes a Generated Project; `init` may write one Project Spec TOML to an explicit `--out`; `doctor` is advisory and may probe `go version`. One output selector `--output text\|json`; JSON mode owns stdout exclusively and rejects human-mode flags. There is no `--offline` flag and no whole-process network-isolation claim.                        |
 | Project Specification    | Strict TOML, integer `schema = 1`, position-independent fields, product intent only, secret-free.                                                                                                                                                                             |
 | Archetypes               | Exactly two: `cli` (Cobra v1.10.2) and `tui` (Bubble Tea v2.0.8, Bubbles v2.1.1, Lip Gloss v2.0.5). Exactly one per project.                                                                                                                                                  |
 | Generated vertical slice | Minimal compiling, tested shells: CLI owns root help/version/completion; TUI owns one static help/quit screen with a total single-owner lifecycle. No `greet` demo service and no synthetic asynchronous initialization; rich examples live in Foundry integration fixtures. |
@@ -215,7 +215,7 @@ immediately.
 
 ### 3.7 What did not change
 
-Product identity, locked decisions, the six-command surface, strict TOML
+Product identity, locked decisions, the command surface, strict TOML
 schema 1, the immutable Generation Plan, the Git-visible embedded catalog,
 one-owner ordinary files, verification-before-placement with no bypass, narrow
 Git behavior, no persistent provenance, macOS/Linux-only scope, generated
@@ -504,8 +504,10 @@ corrective edits must not weaken them:
 - **Exactly one Project Archetype** (`cli` or `tui`), one primary interaction
   model, and one primary binary per Generated Project.
 - **Strict non-interactive input and a write-free inspectable plan.** `plan`
-  is the authoritative dry run; there is no separate `dry-run`, `init`,
-  `doctor`, `completion`, `publish`, or recovery command.
+  is the authoritative dry run; there is no separate `dry-run`,
+  `completion`, `publish`, or recovery command. Optional `init` writes only a
+  Project Spec TOML to an explicit `--out` (flags only, no prompts). Optional
+  `doctor` is an advisory toolchain probe.
 - **Git-visible embedded catalog** with no runtime plugins, remote catalogs,
   user templates, hooks, or profile scripts; development loading remains
   build-tag restricted.
@@ -843,21 +845,29 @@ exit.
 
 ### 13.1 Command Surface
 
-Exactly six commands. No other public command, alias, or hidden verb exists.
+Public commands (no aliases or hidden verbs):
 
 ```text
+foundry init     --out <path> --name <name> --module <module> [flags]
 foundry validate --spec <path|-> [--dest <path>]
 foundry plan     --spec <path|-> [--dest <path>] [--verify default|strict]
 foundry generate --spec <path|-> [--dest <path>] [--verify default|strict]
 foundry catalog list
 foundry catalog show <core|archetype|profile-id>
+foundry doctor
 foundry version
 ```
 
 The specification path is always explicit; there is no implicit
-working-directory `foundry.toml` discovery. `--dest <path>` overrides the
-specification's `destination` field under identical validation rules; the
-resolved destination is recorded in the plan.
+working-directory `foundry.toml` discovery. `init --out` is likewise
+explicit (no default path). `--dest <path>` overrides the specification's
+`destination` field under identical validation rules; the resolved
+destination is recorded in the plan.
+
+`init` writes exactly one Project Spec TOML (validated before write; refuse
+if `--out` exists). It does not generate a project. `doctor` reports catalog
+Go pin / `FOUNDRY_GO_BIN` guidance and may probe candidate `go` binaries
+under `GOTOOLCHAIN=local`; it is advisory (does not fail validate/plan).
 
 Global flags:
 
@@ -880,19 +890,22 @@ or verification-bypass flag.
 
 | Command        | Reads                              | Writes                          | Tools invoked                                    | Network                                                                 | Exit codes        |
 | -------------- | ---------------------------------- | ------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------- | ----------------- |
+| `init`         | None (flags only)                  | One Project Spec TOML at `--out` (no overwrite) | None | None                                                                    | 0, 2, 130         |
 | `validate`     | Spec file or stdin, embedded catalog, destination metadata (read-only) | None | None                                             | None                                                                    | 0, 1, 2, 130      |
 | `plan`         | Spec, embedded catalog, destination metadata (read-only) | None            | None                                             | None                                                                    | 0, 1, 2, 130      |
 | `generate`     | Spec, embedded catalog, filesystem | Staging, then destination       | `go` (version, mod tidy, mod verify, test, vet; strict: staticcheck, govulncheck), optional `git` | Possible for module resolution and vulnerability data; disclosed in the plan before staging | 0, 1, 2, 130      |
 | `catalog list` | Embedded catalog                   | None                            | None                                             | None                                                                    | 0, 1, 130         |
 | `catalog show` | Embedded catalog                   | None                            | None                                             | None                                                                    | 0, 1, 2, 130      |
-| `version`      | Embedded build info                | None                            | None                                             | None                                                                    | 0, 2              |
+| `doctor`       | Env, PATH, optional go probe       | None                            | Optional closed `go version` probes              | None                                                                    | 0, 2, 130         |
+| `version`      | Embedded build info / env          | None                            | None                                             | None                                                                    | 0, 2              |
 
 Write-free commands (`validate`, `plan`, `catalog`, `version`) MUST perform
 zero filesystem writes, zero subprocess executions, and zero network access.
 Read-only destination metadata observation (`lstat` of the destination and
 its parent) is permitted for `validate` and `plan` and is labeled
 non-binding: only `generate` re-establishes destination state authoritatively
-inside the transaction.
+inside the transaction. `init` may write one Project Spec TOML; `doctor` may
+probe `go` binaries under a closed environment.
 
 ### 13.3 Validate and Plan Semantics
 
@@ -903,12 +916,14 @@ unknown profiles, file collisions, and destination problems, not merely TOML
 shape errors, and there is no divergent partial-validation code path: a
 specification that validates is exactly a specification that plans.
 
-`plan` is the authoritative dry run. It prints the complete Generation Plan
-(human summary in text mode; the full versioned plan document in JSON mode).
-`--verify default|strict` selects which verification step list the plan
-records, so the plan a user inspects is byte-equal to the plan `generate`
-executes with the same flags. `generate` constructs its plan through the same
-pure code path; plan/generate divergence is a defect class tested explicitly.
+`plan` is the authoritative dry run. Text mode prints a human-readable
+summary (file paths, dependencies, verify checks, network-capable steps, git
+init policy); `--verbose` expands digests/tools/argv. `--output json` emits
+the full versioned plan document. `--verify default|strict` selects which
+verification step list the plan records, so the plan a user inspects is
+byte-equal to the plan `generate` executes with the same flags. `generate`
+constructs its plan through the same pure code path; plan/generate divergence
+is a defect class tested explicitly.
 
 ### 13.4 Non-Interactive Contract
 
@@ -942,11 +957,9 @@ if cancellation arrived during the rename.
 
 | Rejected command/flag                 | Reason                                                                  |
 | ------------------------------------- | ----------------------------------------------------------------------- |
-| `init` (spec scaffolding)             | Redundant with documented examples; second source of schema truth       |
 | `dry-run`                             | `plan` is the authoritative dry run                                     |
-| `doctor` / environment probe          | Preflight already reports exact failures at generation time             |
 | `clean` / stage collection            | Automatic deletion is prohibited; preservation reporting is explicit    |
-| `completion` (Foundry shell)          | Deferred until the six-command surface grows or demand is measured      |
+| `completion` (Foundry shell)          | Deferred until demand is measured                                       |
 | `publish` / release                   | GitHub/release mutation is out of scope (`DEC-010`)                     |
 | `update` / `upgrade` / `migrate`      | New projects only (`DEC-003`)                                           |
 | `plugin` / `template`                 | No extension platform (Section 9.2)                                     |
@@ -2645,7 +2658,7 @@ to Phase 2 dogfood).
 
 The MVP is the Phase 3 exit state:
 
-1. All six commands complete per Section 13 on macOS and Linux.
+1. All public commands complete per Section 13 on macOS and Linux.
 2. `generate` produces both archetypes with `profiles = []`, fully verified,
    Git-initialized, committed atomically per Section 31.
 3. Generated projects pass their own reduced CI (Section 16.6) unmodified.
@@ -2790,12 +2803,12 @@ evidence gates (Section 51.2); **P1–P4** = implementation phases
 
 | ID      | Normative requirement                                                                                                                                                                                                              | Phase | Verification                                                                 |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------ |
-| REQ-030 | The command surface MUST be exactly `validate`, `plan`, `generate`, `catalog list`, `catalog show`, `version` with global flags `--output text\|json`, `--quiet`, `--verbose`, `--color` per Section 13.1 (quiet/verbose mutually exclusive; JSON mode rejects human-mode flags). No `--offline`, `--force`, or bypass flag exists anywhere; `--spec` is always explicit with no implicit discovery. | P1    | Help/usage goldens; flag-conflict rejection tests; no `offline` token in surface |
-| REQ-031 | `generate` MUST be the only command that writes to the filesystem, starts subprocesses, or may use the network; all other commands MUST be proven write-, subprocess-, and network-free (read-only destination observation excepted).     | P1    | Syscall/subprocess audit tests; network-disabled host runs                       |
+| REQ-030 | The command surface MUST be `init`, `validate`, `plan`, `generate`, `catalog list`, `catalog show`, `doctor`, `version` with global flags `--output text\|json`, `--quiet`, `--verbose`, `--color` per Section 13.1 (quiet/verbose mutually exclusive; JSON mode rejects human-mode flags). No `--offline`, `--force`, or bypass flag exists anywhere; `--spec` and `init --out` are always explicit with no implicit discovery. | P1    | Help/usage goldens; flag-conflict rejection tests; no `offline` token in surface |
+| REQ-031 | `generate` MUST be the only command that writes a Generated Project, starts generate-pipeline subprocesses, or may use the network for generation. Exceptions: `init` may create one Project Spec TOML at an explicit `--out` (no overwrite); `doctor` may probe `go version` under a closed environment. All other commands MUST be proven write-, subprocess-, and network-free (read-only destination observation excepted). | P1    | Syscall/subprocess audit tests; network-disabled host runs; init overwrite refusal |
 | REQ-032 | `validate` MUST execute the complete pure pipeline (parse, validate, resolve, plan construction, non-binding destination observation) through the same code path as `plan`, discard the plan, aggregate independent field errors in source order, and exit 0/1/2/130. | P1    | Table-driven validation tests over every error identifier; validate/plan single-code-path test |
 | REQ-033 | `plan` MUST be the authoritative dry run: it produces the complete Generation Plan without side effects, accepts `--verify` so the recorded step list matches generation, and is byte-equal to the plan `generate` executes; no separate dry-run command or flag exists. | P1    | Plan golden tests; plan/generate equality tests; absence-of-writes audit         |
 | REQ-034 | `generate` MUST execute exactly the plan (Section 29), disclose possible network steps before staging, and place output only through the Section 31 transaction.                                                                          | P2    | End-to-end generation tests; disclosure output goldens; process-tree audit       |
-| REQ-035 | `catalog list`/`catalog show` MUST render only embedded catalog metadata (including `core`); `version` MUST report version, commit, Go version, and catalog digest.                                                                       | P1    | Output goldens against embedded catalog                                          |
+| REQ-035 | `catalog list`/`catalog show` MUST render only embedded catalog metadata (including `core`); `version` MUST report version, commit, Go version, catalog digest, and catalog Go pin / `FOUNDRY_GO_BIN` guidance; `doctor` MUST report pin / path / guidance without failing validate/plan. | P1    | Output goldens against embedded catalog                                          |
 | REQ-036 | The Foundry MUST own SIGINT/SIGTERM through one `signal.NotifyContext`; cancellation before any stage exists exits 130 with nothing on disk; cancellation after stage creation stops tools, **preserves the stage**, reports its location, and exits 130; cancellation racing commit is classified solely by the commit result (Section 31.9). | P2    | Cancellation-injection tests at every lifecycle stage with exact no-stage/preserved-stage assertions; commit-race tests |
 | REQ-037 | `--output json` MUST emit exactly one stable versioned deterministic JSON document on stdout with empty stderr after flag recognition and identical exit codes to text mode.                                                              | P1    | JSON schema tests; stream-separation and empty-stderr tests                      |
 

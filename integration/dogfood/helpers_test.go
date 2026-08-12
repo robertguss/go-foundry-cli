@@ -203,7 +203,7 @@ func logProc(log *testutil.Logger, name string, res proc, wantCode int) {
 }
 
 func planSHAFromText(stdout string) string {
-	// "generate: committed destination=... plan_sha256=<hex>"
+	// "generate: wrote destination=... plan_sha256=<hex>"
 	const marker = "plan_sha256="
 	for _, ln := range strings.Split(stdout, "\n") {
 		if i := strings.Index(ln, marker); i >= 0 {

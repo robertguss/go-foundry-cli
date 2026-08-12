@@ -83,7 +83,7 @@ func GenerateNextStepsForTest(p *plan.Plan) []string {
 
 // FormatGenerateSuccessForTest exposes formatGenerateSuccess.
 func FormatGenerateSuccessForTest(r report.GenerateResult) string {
-	return formatGenerateSuccess(r)
+	return formatGenerateSuccess(r, true)
 }
 
 // ReportSinkOnEventForTest exercises reportSink.OnEvent including nil receiver.

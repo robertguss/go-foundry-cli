@@ -33,6 +33,13 @@ This is a **CLI** project: Cobra is confined to `internal/cli`. Application
 logic added later must not import Cobra. Root help, `version`, and shell
 completion are the minimal working shell; grow by adding constructor-built
 subcommands and responsibility packages.
+
+**Why Cobra (not raw `flag`):** production CLIs need nested commands, stable
+`--help`/`-h`, shell completion, and consistent usage-error exit mapping.
+Cobra is the house baseline for that shell; keep domain code stdlib-first and
+Cobra-free. **Why pinned `staticcheck` / `govulncheck`:** they are the catalog
+quality baseline (PR CI + weekly strict) so every generated project starts
+production-shaped — there is no separate "minimal / no-tools" mode.
 [[ else if eq .Archetype "tui" -]]
 This is a **TUI** project: the Elm-style model/update/view cycle lives under
 `internal/tui` with the Section 18.2 file set (`app`, `state`, `update`, `view`,

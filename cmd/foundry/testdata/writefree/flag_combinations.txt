@@ -28,6 +28,8 @@ stdout 'validate: ok'
 exec foundry plan --spec examples/minimal-cli.toml --verbose
 stdout 'plan_sha256'
 stdout 'plan: project='
+stdout 'files:'
+stdout 'dependencies:'
 
 # --- generate flag surface: invalid combinations rejected before staging ---
 mkdir $WORK/bad-gen
@@ -41,6 +43,8 @@ stdout 'validate: ok'
 
 exec foundry plan --spec examples/minimal-cli.toml --color auto
 stdout 'plan: project='
+stdout 'files:'
+stdout 'dependencies:'
 
 exec foundry catalog list --color always
 ! stderr .

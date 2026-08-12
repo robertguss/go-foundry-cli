@@ -15,18 +15,20 @@ import (
 	"github.com/robertguss/go-foundry-cli/internal/version"
 )
 
-func TestSixCommandsRegistered(t *testing.T) {
+func TestPublicCommandsRegistered(t *testing.T) {
 	log := testutil.New(t)
-	log.Phase("six_commands")
+	log.Phase("public_commands")
 	root := cli.NewRoot(cli.Options{SkipCatalogLoad: true})
 
-	// Public surface: root + five top-level verbs; catalog contributes list+show.
-	// Exactly: validate, plan, generate, catalog list, catalog show, version.
+	// Public surface: init, validate, plan, generate, catalog, doctor, version;
+	// catalog contributes list+show.
 	wantTop := map[string]bool{
+		"init":     false,
 		"validate": false,
 		"plan":     false,
 		"generate": false,
 		"catalog":  false,
+		"doctor":   false,
 		"version":  false,
 	}
 	for _, c := range root.Commands() {
@@ -65,7 +67,7 @@ func TestSixCommandsRegistered(t *testing.T) {
 
 	names := cli.PublicCommandNames(root)
 	log.Step("public_names", testutil.OutcomeInfo, strings.Join(names, ","))
-	log.PhaseEnd("six_commands", testutil.OutcomeOK)
+	log.PhaseEnd("public_commands", testutil.OutcomeOK)
 }
 
 func TestHelpTeachesPlanIsDryRun(t *testing.T) {
@@ -110,9 +112,11 @@ func TestHelpGoldens(t *testing.T) {
 		args []string
 	}{
 		{name: "root", args: []string{"--help"}},
+		{name: "init", args: []string{"init", "--help"}},
 		{name: "plan", args: []string{"plan", "--help"}},
 		{name: "validate", args: []string{"validate", "--help"}},
 		{name: "generate", args: []string{"generate", "--help"}},
+		{name: "doctor", args: []string{"doctor", "--help"}},
 		{name: "version", args: []string{"version", "--help"}},
 		{name: "catalog", args: []string{"catalog", "--help"}},
 	}
@@ -195,7 +199,7 @@ func TestVersionTextAndJSON(t *testing.T) {
 
 	res := runCLI(t, "version")
 	log.Assert("exit_0", res.Code == 0, 0, res.Code)
-	for _, field := range []string{"foundry ", "commit:", "go:", "catalog_digest:"} {
+	for _, field := range []string{"foundry ", "commit:", "go:", "catalog_digest:", "catalog_go_pin:", "FOUNDRY_GO_BIN:"} {
 		log.Assert("text_"+field, strings.Contains(res.Stdout, strings.TrimSpace(field)), true, res.Stdout)
 	}
 
@@ -237,7 +241,8 @@ func TestExitCodeTable(t *testing.T) {
 
 	// 2 — usage
 	log.Assert("missing_spec_2", runCLI(t, "validate").Code == diagnostic.ExitUsage, diagnostic.ExitUsage, runCLI(t, "validate").Code)
-	log.Assert("unknown_cmd_2", runCLI(t, "init").Code == diagnostic.ExitUsage, diagnostic.ExitUsage, runCLI(t, "init").Code)
+	log.Assert("unknown_cmd_2", runCLI(t, "not-a-real-command").Code == diagnostic.ExitUsage, diagnostic.ExitUsage, runCLI(t, "not-a-real-command").Code)
+	log.Assert("doctor_0", runCLI(t, "doctor").Code == 0, 0, runCLI(t, "doctor").Code)
 	log.Assert("quiet_verbose_2", runCLI(t, "version", "--quiet", "--verbose").Code == diagnostic.ExitUsage, diagnostic.ExitUsage, 2)
 	// Missing/invalid generate spec still exits 2 (usage/read).
 	log.Assert("generate_missing_spec_2", runCLI(t, "generate", "--spec", "x-missing-spec.toml").Code == diagnostic.ExitUsage, diagnostic.ExitUsage, 2)

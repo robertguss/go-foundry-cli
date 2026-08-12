@@ -1,12 +1,14 @@
 # Write-free e2e: help-text regression for all subcommands
 # (bead go-foundry-cli-wet.2.1).
 
-# Root help exposes exactly the six documented subcommands and no banned flags.
+# Root help exposes the documented subcommands and no banned flags.
 exec foundry --help
+stdout 'init'
 stdout 'validate'
 stdout 'plan'
 stdout 'generate'
 stdout 'catalog'
+stdout 'doctor'
 stdout 'version'
 stdout 'authoritative dry run'
 stdout 'no separate dry run'
@@ -16,15 +18,27 @@ stdout 'no separate dry run'
 ! stdout '--dry-run'
 
 exec foundry help
+stdout 'init'
 stdout 'validate'
 stdout 'plan'
 stdout 'generate'
 stdout 'catalog'
+stdout 'doctor'
 stdout 'version'
 ! stdout 'completion'
 ! stdout '--offline'
 ! stdout '--force'
 ! stdout '--dry-run'
+
+# init help requires explicit --out (no discovery) and no banned flags.
+exec foundry init --help
+stdout '--out'
+stdout '--name'
+stdout '--module'
+! stdout '--offline'
+! stdout '--force'
+! stdout '--dry-run'
+! stdout 'completion'
 
 # validate help describes the pure pipeline and rejects banned flags.
 exec foundry validate --help
@@ -46,11 +60,19 @@ stdout '--spec'
 ! stdout '--dry-run'
 ! stdout 'completion'
 
-# generate help warns about mutating execution and still has no banned flags.
+# generate help describes project writes and still has no banned flags.
 exec foundry generate --help
-stdout 'mutating command'
+stdout 'Generated Project'
 stdout '--verify'
 stdout '--spec'
+! stdout '--offline'
+! stdout '--force'
+! stdout '--dry-run'
+! stdout 'completion'
+
+# doctor help is advisory toolchain guidance.
+exec foundry doctor --help
+stdout 'FOUNDRY_GO_BIN'
 ! stdout '--offline'
 ! stdout '--force'
 ! stdout '--dry-run'

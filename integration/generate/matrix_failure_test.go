@@ -356,7 +356,7 @@ func TestMatrixQuietAndProgressNames(t *testing.T) {
 	logProc(log, "generate_quiet", resQ, 0)
 	log.Assert("no_progress", !strings.Contains(resQ.Stdout, "progress:"), true, resQ.Stdout)
 	log.Assert("network_kept", strings.Contains(resQ.Stdout, "network disclosure:"), true, resQ.Stdout)
-	log.Assert("no_summary", !strings.Contains(resQ.Stdout, "generate: committed"), true, resQ.Stdout)
+	log.Assert("no_summary", !strings.Contains(resQ.Stdout, "generate: wrote"), true, resQ.Stdout)
 
 	// Quiet failure still shows error + stage_path.
 	parent3 := privateParent(t)

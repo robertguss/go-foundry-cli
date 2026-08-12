@@ -166,7 +166,7 @@ func (r *root) finishGenerate(enc *report.Encoder, p *plan.Plan, res generate.Re
 			NetworkDisclosure:         networkIDs,
 			NextSteps:                 generateNextSteps(p),
 		}
-		text := formatGenerateSuccess(result)
+		text := formatGenerateSuccess(result, p.Git().Init)
 		// Post-commit stream failure is absorbed by MarkCommitted (exit 0).
 		_ = enc.Success("generate", result, text)
 		return nil
@@ -220,20 +220,28 @@ func generateNextSteps(p *plan.Plan) []string {
 	if dest == "" {
 		dest = p.Project().Name
 	}
-	return []string{
+	steps := []string{
 		fmt.Sprintf("cd %s", dest),
-		"go test ./...",
 	}
+	if p.Git().Init {
+		steps = append(steps, `git add . && git commit -m "Initial commit"`)
+	}
+	steps = append(steps, "go test ./...")
+	return steps
 }
 
-func formatGenerateSuccess(r report.GenerateResult) string {
+func formatGenerateSuccess(r report.GenerateResult, gitInit bool) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "generate: committed destination=%s", r.Destination)
+	// "wrote" = filesystem transaction succeeded (exclusive rename). Not a git commit.
+	fmt.Fprintf(&b, "generate: wrote destination=%s", r.Destination)
 	if r.PlanSHA256 != "" {
 		fmt.Fprintf(&b, " plan_sha256=%s", r.PlanSHA256)
 	}
 	if r.StagePath != "" {
 		fmt.Fprintf(&b, " stage_path=%s", r.StagePath)
+	}
+	if gitInit {
+		fmt.Fprintf(&b, "\ngenerate: git initialized (no commits); run: git add . && git commit")
 	}
 	return b.String()
 }

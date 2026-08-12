@@ -523,13 +523,86 @@ func formatValidateSuccess(out *pipelineOutcome) (validateResult, string) {
 	return res, text
 }
 
-// formatPlanSuccess builds text summary for plan; JSON uses the full Plan.
-func formatPlanSuccess(out *pipelineOutcome) string {
+// formatPlanSuccess builds a human-readable plan summary for text mode.
+// JSON mode emits the complete Generation Plan document separately.
+// When verbose is true, file digests, tools, and external-step argv expand.
+func formatPlanSuccess(out *pipelineOutcome, verbose bool) string {
 	p := out.Plan
+	if p == nil {
+		return "plan: <nil>"
+	}
 	proj := p.Project()
-	dest := p.Destination().Path
-	return fmt.Sprintf(
-		"plan: project=%s destination=%s files=%d plan_sha256=%s verify=%s",
-		proj.Name, dest, p.FileCount(), p.PlanSHA256(), p.Verification().Mode,
-	)
+	dest := p.Destination()
+	ver := p.Verification()
+	net := p.Network()
+	git := p.Git()
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "plan: project=%s archetype=%s destination=%s\n", proj.Name, proj.Archetype, dest.Path)
+	fmt.Fprintf(&b, "plan_sha256=%s\n", p.PlanSHA256())
+	fmt.Fprintf(&b, "verify: %s", ver.Mode)
+	if len(ver.Checks) > 0 {
+		fmt.Fprintf(&b, " (%s)", strings.Join(ver.Checks, ", "))
+	}
+	b.WriteByte('\n')
+	if profiles := p.Profiles(); len(profiles) > 0 {
+		fmt.Fprintf(&b, "profiles: %s\n", strings.Join(profiles, ", "))
+	} else {
+		b.WriteString("profiles: []\n")
+	}
+	fmt.Fprintf(&b, "destination_observation: %s\n", dest.Observation)
+
+	files := p.Files()
+	fmt.Fprintf(&b, "files: %d\n", len(files))
+	for _, f := range files {
+		if verbose {
+			fmt.Fprintf(&b, "  %s owner=%s render=%s content_sha256=%s\n",
+				f.Path, f.Owner, f.Render, f.ContentSHA256)
+		} else {
+			fmt.Fprintf(&b, "  %s\n", f.Path)
+		}
+	}
+
+	deps := p.Dependencies()
+	fmt.Fprintf(&b, "dependencies: %d\n", len(deps))
+	for _, d := range deps {
+		fmt.Fprintf(&b, "  %s %s scope=%s\n", d.Module, d.Version, d.Scope)
+	}
+
+	if verbose {
+		tools := p.Tools()
+		fmt.Fprintf(&b, "tools: %d\n", len(tools))
+		for _, t := range tools {
+			name := t.Name
+			if name == "" {
+				name = t.Module
+			}
+			fmt.Fprintf(&b, "  %s %s\n", name, t.Version)
+		}
+	}
+
+	steps := p.ExternalSteps()
+	fmt.Fprintf(&b, "external_steps: %d\n", len(steps))
+	for _, s := range steps {
+		if verbose {
+			fmt.Fprintf(&b, "  %s network=%s argv=%q\n", s.ID, s.Network, strings.Join(s.Argv, " "))
+		} else {
+			fmt.Fprintf(&b, "  %s network=%s\n", s.ID, s.Network)
+		}
+	}
+
+	fmt.Fprintf(&b, "network: may_be_required=%v\n", net.MayBeRequired)
+	for _, reason := range net.Reasons {
+		fmt.Fprintf(&b, "  - %s\n", reason)
+	}
+
+	fmt.Fprintf(&b, "git: init=%v branch=%s\n", git.Init, git.InitialBranch)
+	if git.Init {
+		b.WriteString("git: isolated init only (no commits, no identity); after generate run git add && git commit\n")
+	}
+
+	fmt.Fprintf(&b, "go_pin: %s (generate requires exact pin; set FOUNDRY_GO_BIN if PATH differs)\n",
+		toolrun.DefaultPinnedGoTag)
+
+	return strings.TrimRight(b.String(), "\n")
 }

@@ -2,15 +2,17 @@
 // for the Foundry process boundary (SPEC-FOUNDRY-002 Sections 13, 17.4, 36–38;
 // REQ-030, REQ-162, REQ-181, REQ-186).
 //
-// Command surface (exactly six; no aliases or hidden verbs):
+// Command surface (no aliases or hidden verbs):
 //
-//	validate, plan, generate, catalog list, catalog show, version
+//	init, validate, plan, generate, catalog list, catalog show, doctor, version
 //
 // Global flags: --output text|json, --quiet, --verbose, --color never|always|auto.
 // JSON mode rejects human-mode flags (--quiet/--verbose/explicit --color).
-// --spec is always explicit (path or "-" for stdin). There is no network-
-// isolation flag, destination-replacement flag, or separate dry run flag;
-// plan is the authoritative dry run.
+// --spec is always explicit (path or "-" for stdin). init requires explicit
+// --out. There is no network-isolation flag, destination-replacement flag, or
+// separate dry run flag; plan is the authoritative dry run.
+// generate is the only command that writes a Generated Project; init may write
+// one Project Spec TOML; doctor may probe go binaries (advisory).
 //
 // Output formatting is delegated to internal/report (REQ-186). This package
 // selects mode flags and constructs a report.Encoder per invocation; it does

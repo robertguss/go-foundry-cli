@@ -28,9 +28,12 @@ func TestNewRootNoArgsHelp(t *testing.T) {
 	if !strings.Contains(out, "version") {
 		t.Fatalf("help missing version command: %q", out)
 	}
-	// completion is Hidden — must not appear under Available Commands.
+	// completion and help are Hidden — must not appear under Available Commands.
 	if strings.Contains(out, "\n  completion ") || strings.Contains(out, "\n  completion\t") {
 		t.Fatalf("hidden completion leaked into help: %q", out)
+	}
+	if strings.Contains(out, "\n  help ") || strings.Contains(out, "\n  help\t") {
+		t.Fatalf("hidden help leaked into help listing: %q", out)
 	}
 	if stderr.Len() != 0 {
 		t.Fatalf("unexpected stderr: %q", stderr.String())

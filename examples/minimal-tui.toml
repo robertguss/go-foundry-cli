@@ -1,18 +1,14 @@
-# Minimal private TUI — shape-valid Project Spec (SPEC-FOUNDRY-002 Appendix B).
-# Schema is complete and strict; do not weaken fields for early phases.
-#
-# Phase 1 behavior (until TUI catalog content lands in Phase 3):
-#   - `foundry validate` accepts this document (spec field contract only), OR
-#   - the pure pipeline (validate≡plan path) may reject at resolution with an
-#     exact machine-readable error if the embedded TUI archetype is not yet
-#     available — e2e treats either full plan success OR that exact error as OK.
-# Phase 3+: validate + plan + generate succeed with profiles = [].
+# Minimal private TUI — fully valid Project Spec (SPEC-FOUNDRY-002 Appendix B).
+# Copy, then edit name / module / destination (basename MUST equal name).
+# Or scaffold with: foundry init --out ./my.toml --name … --module … --archetype tui
 schema = 1
 name = "minimal-tui"
 module = "github.com/example/minimal-tui"
 description = "Minimal Foundry TUI example for validate, plan, and generate"
 archetype = "tui"
 destination = "./minimal-tui"
+# Empty profiles is the default. The only selectable optional profile today is
+# "distribution" (requires visibility=public and github.com/<owner>/<name>).
 profiles = []
 
 [git]

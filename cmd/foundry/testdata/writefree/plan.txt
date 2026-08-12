@@ -1,12 +1,15 @@
 # Write-free e2e: plan (authoritative dry run) — schema, verify modes, sha stability.
 
-# Text summary includes project + plan_sha256 + verify mode.
+# Text summary includes project + plan_sha256 + verify mode + file/deps lists.
 exec foundry plan --spec examples/minimal-cli.toml
 stdout 'plan:'
 stdout 'project=minimal-cli'
 stdout 'plan_sha256='
-stdout 'verify=default'
-stdout 'files=21'
+stdout 'verify: default'
+stdout 'files: 21'
+stdout 'dependencies:'
+stdout 'external_steps:'
+stdout 'go_pin:'
 ! stderr .
 dump_digest stdout
 

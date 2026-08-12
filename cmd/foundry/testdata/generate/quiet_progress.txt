@@ -7,7 +7,7 @@ exec foundry generate --spec examples/minimal-cli.toml --dest $GEN_ROOT/parent-q
 ! stdout 'progress:'
 stdout 'network disclosure:'
 stdout 'go-mod-tidy'
-! stdout 'generate: committed'
+! stdout 'generate: wrote'
 exists $GEN_ROOT/parent-quiet/minimal-cli/go.mod
 
 # Full progress names present without --quiet (sample Section 29.2 ids).
@@ -18,4 +18,6 @@ stdout 'progress: tool-preflight'
 stdout 'progress: report-plan-network'
 stdout 'progress: create-stage'
 stdout 'progress: commit'
-stdout 'generate: committed'
+stdout 'generate: wrote'
+stdout 'git initialized'
+stdout 'no commits'
